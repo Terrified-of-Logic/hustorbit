@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import { PRESET_QUESTIONS, answerPreset, buildSystemPrompt } from '../src/chat';
+import type { ChatContext } from '../src/chat';
+import { rankCompetitions } from '../src/competitions';
+import { weightedScore } from '../src/academic';
+import { competition, course, curriculum, policy, profile } from './helpers';
+
+const today = '2026-12-08';
+const courses = [
+  course({ id: 'm1', code: 'M1', name: '微积分', credits: 5, semester: 1, score: 82 }),
+  course({ id: 'm2', code: 'M2', name: '数据结构', credits: 5, semester: 3, status: 'in_progress', score: null }),
+];
+const p = profile();
+const pol = policy({ recognized: { c1: 'A' } });
+const ranked = rankCompetitions(p, [competition({ registrationEnd: '2027-01-20' })], pol, { today });
+
+const ctx: ChatContext = {
+  profile: p,
+  policy: pol,
+  curriculum: curriculum(),
+  courses,
+  ranked,
+  weighted: weightedScore(courses, pol),
+  target: 88,
+};
+
+describe('answerPreset', () => {
+  it('三个预置问题都有非空答案', () => {
+    expect(PRESET_QUESTIONS).toHaveLength(3);
+    for (const preset of PRESET_QUESTIONS) {
+      expect(answerPreset(preset.id, ctx).length).toBeGreaterThan(0);
+    }
+  });
+
+  it('加权答案带当前加权、差距和本学期需要的平均分', () => {
+    const text = answerPreset('weighted', ctx);
+    expect(text).toContain('82.0');
+    expect(text).toContain('还差 6.0 分');
+    expect(text).toContain('平均需达到');
+  });
+
+  it('比赛答案带截止天数和理由', () => {
+    const text = answerPreset('competitions', ctx);
+    expect(text).toContain('测试比赛');
+    expect(text).toContain('天后截止');
+    expect(text).toContain('数据截至 2026-12-08');
+  });
+
+  it('没有课程时给出说明而不是空答案', () => {
+    const empty: ChatContext = { ...ctx, courses: [], weighted: weightedScore([], pol) };
+    expect(answerPreset('weighted', empty)).toContain('暂无已出分课程');
+    expect(answerPreset('review', empty)).toContain('没有在修课程');
+  });
+});
+
+describe('buildSystemPrompt', () => {
+  it('只放结论摘要，不含整份 JSON', () => {
+    const prompt = buildSystemPrompt(ctx);
+    expect(prompt).toContain('计算机科学与技术学院');
+    expect(prompt).toContain('数据结构(5学分)');
+    expect(prompt.length).toBeLessThan(600);
+  });
+});

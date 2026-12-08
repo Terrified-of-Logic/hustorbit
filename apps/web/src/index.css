@@ -1,0 +1,253 @@
+@import "tailwindcss";
+@import "shadcn/tailwind.css";
+@import "tw-animate-css";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-bright: var(--brand-bright);
+  --color-brand-deep: var(--brand-deep);
+  --color-brand-pastel: var(--brand-pastel);
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+
+  /* 三块各一个色相：比赛蓝、课程绿、学业紫。形状也各一个：三角、方、圆。 */
+  --color-competition: var(--competition);
+  --color-competition-ink: var(--competition-ink);
+  --color-competition-soft: var(--competition-soft);
+  --color-course: var(--course);
+  --color-course-ink: var(--course-ink);
+  --color-course-soft: var(--course-soft);
+  --color-academic: var(--academic);
+  --color-academic-ink: var(--academic-ink);
+  --color-academic-soft: var(--academic-soft);
+  --color-team: var(--team);
+  --color-team-ink: var(--team-ink);
+  --color-team-soft: var(--team-soft);
+
+  --color-success: var(--success);
+  --color-success-ink: var(--success-ink);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-ink: var(--warning-ink);
+  --color-warning-soft: var(--warning-soft);
+
+  /* 夜空带：星轨只画在这上面。 */
+  --color-night: var(--night);
+  --color-night-2: var(--night-2);
+  --color-night-line: var(--night-line);
+  --color-night-ink: var(--night-ink);
+  --color-night-ink-2: var(--night-ink-2);
+  --color-night-cyan: var(--night-cyan);
+
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+}
+
+@theme {
+  --font-sans:
+    'Inter Variable', 'Inter', 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui,
+    sans-serif;
+  --font-mono:
+    'JetBrains Mono Variable', 'JetBrains Mono', 'Noto Sans SC', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+/*
+ * 视觉方向：品牌蓝主轴、直角体系、星轨。
+ * 中性灰阶和粉彩取自 Kimi 品牌手册（#E1E3E6 #C3C3C3 #8D9390 #707070 #121212 #FFFFFF，
+ * 粉彩 #FFD1D4 #B3F4A8 #A0DAF7 #F4F9A7 #DFC8F5），主轴是品牌蓝 #007CFF。
+ * 规则：粉彩做面，高饱和只做点和线；彩色面积不超过 5%。
+ * 夜空带用深海军蓝 #002F5B，星轨是绕极点的同心圆弧，不做 3D、WebGL、粒子。
+ */
+:root {
+  --radius: 0px;
+
+  /* 中性 */
+  --paper: #faf9f7;
+  --paper-2: #eef0f2;
+  --ink: #121212;
+  --ink-2: #707070;
+  --ink-3: #8d9390;
+  --line: #e1e3e6;
+  --line-strong: #c3c3c3;
+
+  /* 主轴 */
+  --brand: #007cff;
+  --brand-deep: #0a5fd0;
+  --brand-bright: #00a1ff;
+  --brand-soft: #d9ecff;
+  --brand-pastel: #a0daf7;
+
+  /* shadcn */
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: #ffffff;
+  --card-foreground: var(--ink);
+  --popover: #ffffff;
+  --popover-foreground: var(--ink);
+  --primary: var(--brand-deep);
+  --primary-foreground: #ffffff;
+  --secondary: var(--paper-2);
+  --secondary-foreground: var(--ink);
+  --muted: var(--paper-2);
+  --muted-foreground: var(--ink-2);
+  --accent: var(--brand-soft);
+  --accent-foreground: var(--brand-deep);
+  --destructive: #c21f2b;
+  --border: var(--line);
+  --input: var(--line-strong);
+  --ring: var(--brand);
+
+  /* 三块 */
+  --competition: #007cff;
+  --competition-ink: #0a5fd0;
+  --competition-soft: #d9ecff;
+  --course: #0e9a44;
+  --course-ink: #0b7a35;
+  --course-soft: #b3f4a8;
+  --academic: #8b5cf6;
+  --academic-ink: #6d3fd6;
+  --academic-soft: #dfc8f5;
+  --team: #ff3849;
+  --team-ink: #c21f2b;
+  --team-soft: #ffd1d4;
+
+  /* 状态 */
+  --success: #16c456;
+  --success-ink: #0b7a35;
+  --success-soft: #b3f4a8;
+  --warning: #ffd230;
+  --warning-ink: #8a6a00;
+  --warning-soft: #f4f9a7;
+
+  /* 夜空 */
+  --night: #002f5b;
+  --night-2: #0a3a66;
+  --night-line: rgba(255, 255, 255, 0.14);
+  --night-ink: #ffffff;
+  --night-ink-2: #a0daf7;
+  --night-cyan: #00f6ff;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+}
+
+/* 直角：shadcn 组件统一去掉圆角，开关保留胶囊形。 */
+[data-slot='card'],
+[data-slot='button'],
+[data-slot='badge'],
+[data-slot='input'],
+[data-slot='textarea'],
+[data-slot='select-trigger'],
+[data-slot='select-content'],
+[data-slot='select-item'],
+[data-slot='tabs-list'],
+[data-slot='tabs-trigger'],
+[data-slot='dialog-content'],
+[data-slot='sheet-content'],
+[data-slot='alert'],
+[data-slot='dropdown-menu-content'],
+[data-slot='dropdown-menu-item'],
+[data-slot='progress'],
+[data-slot='slider-track'],
+[data-slot='slider-thumb'],
+[data-slot='skeleton'] {
+  border-radius: 0;
+}
+
+/* 无阴影：卡片靠底色区分，不画边线。 */
+[data-slot='card'],
+[data-slot='dialog-content'],
+[data-slot='sheet-content'],
+[data-slot='select-content'],
+[data-slot='dropdown-menu-content'] {
+  box-shadow: none;
+}
+
+[data-slot='card'] {
+  --tw-ring-shadow: 0 0 #0000;
+}
+
+/* 元信息：等宽、小号、大写。 */
+.kicker {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* 章节编号：极浅的大数字，和标题基线对齐。 */
+.section-number {
+  font-size: 56px;
+  font-weight: 800;
+  line-height: 0.8;
+  color: var(--line);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 点阵网格：纸色上用墨色点，夜空上用白点。 */
+.dot-grid {
+  background-image: radial-gradient(rgba(18, 18, 18, 0.16) 1px, transparent 1.5px);
+  background-size: 22px 22px;
+}
+
+.dot-grid-light {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.18) 1px, transparent 1.5px);
+  background-size: 22px 22px;
+}
+
+/* 夜空底上的按钮：白底蓝字，和描边白字。写在 @layer 之外，压过组件自带样式。 */
+.btn-on-brand,
+.btn-on-brand:hover {
+  background-color: #ffffff;
+  color: var(--primary);
+}
+
+.btn-on-brand:hover {
+  background-color: rgba(255, 255, 255, 0.9);
+}
+
+.btn-ghost-on-brand,
+.btn-ghost-on-brand:hover {
+  background-color: transparent;
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+.btn-ghost-on-brand:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+}
