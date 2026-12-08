@@ -23,6 +23,8 @@ tags:
     description: 冰岩 Key 的连接
   - name: courses
     description: 课表、已修课程、资料、评价
+  - name: content
+    description: 竞赛、培养方案、推免细则的只读托管
 paths:
   /auth/register:
     post:
@@ -226,6 +228,63 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/UpstreamRateLimited' }
         '503': { $ref: '#/components/responses/UpstreamUnavailable' }
+  /content/competitions:
+    get:
+      tags: [content]
+      summary: 竞赛库，只读
+      description: 给 CLI 用；前端继续用打包进来的 JSON。数据源是仓库里的内容 JSON。
+      security: []
+      responses:
+        '200':
+          description: 全部竞赛
+          headers:
+            ETag: { schema: { type: string } }
+            Cache-Control: { schema: { type: string } }
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Competition' }
+        '304':
+          description: 内容未变化
+  /content/curricula/{college}:
+    get:
+      tags: [content]
+      summary: 培养方案，只读
+      security: []
+      parameters:
+        - name: college
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: 培养方案
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Curriculum' }
+        '304':
+          description: 内容未变化
+        '404': { $ref: '#/components/responses/NotFound' }
+  /content/policies/{college}:
+    get:
+      tags: [content]
+      summary: 推免细则，只读
+      security: []
+      parameters:
+        - name: college
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: 推免细则
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdmissionPolicy' }
+        '304':
+          description: 内容未变化
+        '404': { $ref: '#/components/responses/NotFound' }
   /plan:
     get:
       tags: [account]
@@ -289,6 +348,100 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
   schemas:
+    Competition:
+      type: object
+      required: [id, name, level, category, organizer, registrationStart, registrationEnd, eventStart, eventEnd, eligibleGrades, requirements, pastBest, prepWeeks, tags, sourceUrl, sourceCollege, crawledAt]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        level: { type: string, enum: [国家级, 省级, 校级] }
+        category: { type: string }
+        organizer: { type: string }
+        registrationStart: { type: string, format: date }
+        registrationEnd: { type: string, format: date }
+        eventStart: { type: string, format: date }
+        eventEnd: { type: string, format: date }
+        eligibleGrades:
+          type: array
+          items: { type: string, enum: [大一, 大二, 大三, 大四] }
+        requirements:
+          type: array
+          items: { type: string }
+        pastBest:
+          type: object
+          required: [year, team, award, college]
+          properties:
+            year: { type: integer }
+            team: { type: string }
+            award: { type: string }
+            college: { type: string }
+        prepWeeks: { type: integer, minimum: 1 }
+        tags:
+          type: array
+          items: { type: string }
+        sourceUrl: { type: string, format: uri }
+        sourceCollege: { type: string }
+        crawledAt: { type: string, format: date }
+    CurriculumCourse:
+      type: object
+      required: [code, name, credits, category, semester]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        credits: { type: number }
+        category: { type: string, enum: [必修, 限选, 任选, 实践] }
+        semester: { type: integer, minimum: 1, maximum: 8 }
+    Curriculum:
+      type: object
+      required: [college, collegeName, major, version, sourceUrl, crawledAt, categories, courses]
+      properties:
+        college: { type: string }
+        collegeName: { type: string }
+        major: { type: string }
+        version: { type: string }
+        sourceUrl: { type: string, format: uri }
+        crawledAt: { type: string, format: date }
+        categories:
+          type: array
+          items:
+            type: object
+            required: [name, requiredCredits]
+            properties:
+              name: { type: string, enum: [必修, 限选, 任选, 实践] }
+              requiredCredits: { type: number }
+        courses:
+          type: array
+          items: { $ref: '#/components/schemas/CurriculumCourse' }
+    AdmissionPolicy:
+      type: object
+      required: [college, collegeName, year, sourceUrl, crawledAt, weighted, tiers, recognized]
+      properties:
+        college: { type: string }
+        collegeName: { type: string }
+        year: { type: integer }
+        sourceUrl: { type: string, format: uri }
+        crawledAt: { type: string, format: date }
+        weighted:
+          type: object
+          required: [description, includedCategories, note]
+          properties:
+            description: { type: string }
+            includedCategories:
+              type: array
+              items: { type: string, enum: [必修, 限选, 任选, 实践] }
+            note: { type: string }
+        tiers:
+          type: array
+          items:
+            type: object
+            required: [tier, score, cap]
+            properties:
+              tier: { type: string, enum: [A, B, C] }
+              score: { type: number }
+              cap: { type: number }
+        recognized:
+          type: object
+          additionalProperties: { type: string, enum: [A, B, C] }
     Credentials:
       type: object
       required: [nickname, password]
