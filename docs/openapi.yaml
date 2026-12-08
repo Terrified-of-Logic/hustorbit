@@ -1,12 +1,14 @@
 openapi: 3.1.0
 info:
   title: Hustorbit API
-  version: 0.1.0
-  summary: 前端到 Go 后端的接口契约
+  version: 1.0.0
+  summary: 前端到 Go 后端的接口契约（P0）
   description: |
-    Go 和 TS 没有共享类型，这份文件和 docs/接口契约.md 是三条线唯一的对齐点。
+    Go 和 TS 没有共享类型，这份文件和 docs/前后端契约.md 是两边唯一的对齐点。
+    本文件覆盖 P0 接口；P1、P2（通知、成绩导入、线索、AI 同意、数据管理、运营后台）
+    只在 Markdown 里定义，排期确定后再补进来。
     字段一律 camelCase；日期 YYYY-MM-DD；时间戳 RFC 3339 带 +08:00；空值用 null。
-    成功直接返回资源，错误统一用 Error。
+    /bingyan/* 透传层原样返回上游字段（snake_case），不做改写。
 servers:
   - url: http://localhost:8080/api/v1
     description: 本地
@@ -17,14 +19,20 @@ security:
 tags:
   - name: auth
     description: 注册和登录
-  - name: account
-    description: 账号、画像、手动课程、计划
+  - name: profile
+    description: 画像、候选、确认、撤销
   - name: bingyan
-    description: 冰岩 Key 的连接
+    description: 冰岩连接和透传
   - name: courses
-    description: 课表、已修课程、资料、评价
+    description: 课程、学分、资料、评价
+  - name: competitions
+    description: 竞赛、认定、收藏、备赛计划
+  - name: academic
+    description: 培养方案、成绩、口径
+  - name: scenarios
+    description: 推演场景
   - name: content
-    description: 竞赛、培养方案、推免细则的只读托管
+    description: 内容数据只读托管
 paths:
   /auth/register:
     post:
@@ -61,15 +69,11 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/AuthResult' }
         '400': { $ref: '#/components/responses/ValidationFailed' }
-        '401':
-          description: 昵称或密码错误
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /me:
     get:
-      tags: [account]
-      summary: 当前账号、画像和冰岩绑定状态
+      tags: [profile]
+      summary: 当前账号、画像、绑定、同意状态
       responses:
         '200':
           description: 当前账号
@@ -79,8 +83,8 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
   /profile:
     put:
-      tags: [account]
-      summary: 更新画像三格和目标加权
+      tags: [profile]
+      summary: 写已确认的画像字段，整体覆盖
       requestBody:
         required: true
         content:
@@ -88,46 +92,95 @@ paths:
             schema: { $ref: '#/components/schemas/Profile' }
       responses:
         '200':
+          description: 更新后的画像和字段元信息
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProfileResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /profile/candidates:
+    get:
+      tags: [profile]
+      summary: 待确认的画像候选，来自冰岩资料或 AI 对话
+      responses:
+        '200':
+          description: 候选列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Candidate' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /profile/candidates/{id}/accept:
+    post:
+      tags: [profile]
+      summary: 接受候选，写入画像并重算
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '200':
           description: 更新后的画像
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Profile' }
-        '400': { $ref: '#/components/responses/ValidationFailed' }
+              schema: { $ref: '#/components/schemas/ProfileResponse' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-  /profile/manual-courses:
+        '404': { $ref: '#/components/responses/NotFound' }
+  /profile/candidates/{id}:
+    delete:
+      tags: [profile]
+      summary: 拒绝候选
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '204': { description: 已拒绝 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /profile/fields/{field}/revert:
+    post:
+      tags: [profile]
+      summary: 撤销到上一个已确认值
+      parameters:
+        - name: field
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: 撤销结果
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [field, value, previousValue]
+                properties:
+                  field: { type: string }
+                  value: {}
+                  previousValue: {}
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /profile/personalization:
     put:
-      tags: [account]
-      summary: 手动课程和成绩，整体覆盖
+      tags: [profile]
+      summary: 开关个性化
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [courses]
+              required: [enabled]
               properties:
-                courses:
-                  type: array
-                  items: { $ref: '#/components/schemas/ManualCourse' }
+                enabled: { type: boolean }
       responses:
-        '200':
-          description: 带 id 的手动课程列表
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [courses]
-                properties:
-                  courses:
-                    type: array
-                    items: { $ref: '#/components/schemas/ManualCourse' }
-        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '204': { description: 已保存 }
         '401': { $ref: '#/components/responses/Unauthorized' }
   /bingyan/connect:
     post:
       tags: [bingyan]
       summary: 校验并保存冰岩 API Key
-      description: 后端用这个 Key 调上游 GET /v1/me 校验，通过后 AES-256-GCM 加密存入 binding。
       requestBody:
         required: true
         content:
@@ -136,43 +189,155 @@ paths:
               type: object
               required: [apiKey]
               properties:
-                apiKey:
-                  type: string
-                  minLength: 8
-                  maxLength: 200
+                apiKey: { type: string, minLength: 8, maxLength: 200 }
       responses:
         '200':
           description: 连接成功
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Binding' }
-        '400':
-          description: Key 无效或已撤销
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
+        '400': { $ref: '#/components/responses/BingyanKeyInvalid' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '403':
-          description: Key 缺少权限，details.requiredScope 给出权限名
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
+        '403': { $ref: '#/components/responses/BingyanScopeMissing' }
         '429': { $ref: '#/components/responses/UpstreamRateLimited' }
         '503': { $ref: '#/components/responses/UpstreamUnavailable' }
     delete:
       tags: [bingyan]
-      summary: 断开连接并清空由它读到的数据
+      summary: 断开并清空由它读到的数据
       responses:
-        '204':
-          description: 已断开
+        '204': { description: 已断开 }
         '401': { $ref: '#/components/responses/Unauthorized' }
+  /bingyan/me:
+    get:
+      tags: [bingyan]
+      summary: 上游个人资料，原样透传
+      responses:
+        '200': { $ref: '#/components/responses/Upstream' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/BingyanNotConnected' }
+  /bingyan/schedule/terms:
+    get:
+      tags: [bingyan]
+      summary: 学期列表，原样透传
+      responses:
+        '200': { $ref: '#/components/responses/Upstream' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/BingyanNotConnected' }
+  /bingyan/schedule/terms/{termId}:
+    get:
+      tags: [bingyan]
+      summary: 整学期课表，原样透传
+      parameters:
+        - name: termId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/Upstream' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/BingyanNotConnected' }
+  /bingyan/schedule/days:
+    get:
+      tags: [bingyan]
+      summary: 每日课表，原样透传
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        '200': { $ref: '#/components/responses/Upstream' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/BingyanNotConnected' }
+  /bingyan/courses/completed:
+    get:
+      tags: [bingyan]
+      summary: 已修课程，原样透传
+      responses:
+        '200': { $ref: '#/components/responses/Upstream' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/BingyanNotConnected' }
+  /bingyan/courses/search:
+    get:
+      tags: [bingyan]
+      summary: 课程搜索，原样透传
+      parameters:
+        - { name: keyword, in: query, required: true, schema: { type: string } }
+        - { name: type, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer } }
+        - { name: page_size, in: query, schema: { type: integer } }
+      responses:
+        '200': { $ref: '#/components/responses/Upstream' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/BingyanNotConnected' }
+  /bingyan/courses/detail:
+    get:
+      tags: [bingyan]
+      summary: 课程详情与评价，原样透传
+      parameters:
+        - { name: name, in: query, required: true, schema: { type: string } }
+        - { name: teacher, in: query, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/Upstream' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/BingyanNotConnected' }
+  /bingyan/courses/reviews/{reviewId}:
+    get:
+      tags: [bingyan]
+      summary: 评价及回复，原样透传
+      parameters:
+        - { name: reviewId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/Upstream' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/BingyanNotConnected' }
+  /bingyan/wiki/search:
+    get:
+      tags: [bingyan]
+      summary: 1037wiki 资料搜索，原样透传
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: category_id, in: query, schema: { type: string } }
+        - { name: sort, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer } }
+        - { name: page_size, in: query, schema: { type: integer } }
+      responses:
+        '200': { $ref: '#/components/responses/Upstream' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/BingyanNotConnected' }
+  /bingyan/wiki/pages/{pageId}:
+    get:
+      tags: [bingyan]
+      summary: 资料详情，原样透传
+      parameters:
+        - { name: pageId, in: path, required: true, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/Upstream' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/BingyanNotConnected' }
+  /bingyan/hot/posts:
+    get:
+      tags: [bingyan]
+      summary: 热点动态，原样透传
+      responses:
+        '200': { $ref: '#/components/responses/Upstream' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/BingyanNotConnected' }
+  /bingyan/hot/search:
+    get:
+      tags: [bingyan]
+      summary: 热点搜索，原样透传
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+      responses:
+        '200': { $ref: '#/components/responses/Upstream' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/BingyanNotConnected' }
   /courses:
     get:
       tags: [courses]
-      summary: 本学期课表和已修课程
-      description: |
-        上游限流或不可用时返回缓存快照，stale 为 true，notice 给出原因。
-        上游 Key 失效时 binding.status 为 expired，有快照则一并返回。
+      summary: 本学期课表和已修课程，带学分候选状态
       responses:
         '200':
           description: 课表和已修课程
@@ -185,19 +350,11 @@ paths:
   /courses/{courseId}/materials:
     get:
       tags: [courses]
-      summary: 1037wiki 资料
-      description: 后端用课程名调上游 GET /v1/wiki/search，缓存 24 小时。前端打开 items[0].url。
+      summary: 1037wiki 资料，按课程名查
       parameters:
-        - name: courseId
-          in: path
-          required: true
-          schema: { type: string }
-        - name: page
-          in: query
-          schema: { type: integer, minimum: 1, default: 1 }
-        - name: pageSize
-          in: query
-          schema: { type: integer, minimum: 1, maximum: 20, default: 5 }
+        - $ref: '#/components/parameters/CourseId'
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, default: 5, maximum: 20 } }
       responses:
         '200':
           description: 资料列表
@@ -212,12 +369,8 @@ paths:
     get:
       tags: [courses]
       summary: 课程评价摘要
-      description: 后端用课程名和老师调上游 GET /v1/courses/detail，缓存 24 小时。
       parameters:
-        - name: courseId
-          in: path
-          required: true
-          schema: { type: string }
+        - $ref: '#/components/parameters/CourseId'
       responses:
         '200':
           description: 评价摘要
@@ -228,43 +381,422 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/UpstreamRateLimited' }
         '503': { $ref: '#/components/responses/UpstreamUnavailable' }
+  /courses/{courseId}/credits:
+    get:
+      tags: [courses]
+      summary: 学分候选列表，含来源和歧义说明
+      parameters:
+        - $ref: '#/components/parameters/CourseId'
+      responses:
+        '200':
+          description: 学分候选
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [courseId, candidates]
+                properties:
+                  courseId: { type: string }
+                  candidates:
+                    type: array
+                    items: { $ref: '#/components/schemas/CreditsCandidate' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /courses/{courseId}/credits/confirm:
+    post:
+      tags: [courses]
+      summary: 确认学分
+      parameters:
+        - $ref: '#/components/parameters/CourseId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [value, source]
+              properties:
+                value: { type: number, minimum: 0.5, maximum: 10 }
+                source: { type: string, enum: [transcript, curriculum, catalog, user] }
+      responses:
+        '200':
+          description: 确认后的学分
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CreditsInfo' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /competitions:
+    get:
+      tags: [competitions]
+      summary: 竞赛列表，按状态分组
+      description: 后端做字段筛选和状态分组；资格判定、排序、推荐理由由调用方用 packages/rules 计算。
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [open, upcoming, unannounced, closed] } }
+        - { name: direction, in: query, schema: { type: string } }
+        - { name: grade, in: query, schema: { type: string } }
+        - { name: level, in: query, schema: { type: string } }
+        - { name: teamMode, in: query, schema: { type: string } }
+        - { name: recognition, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string } }
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 分组后的竞赛列表
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompetitionListResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /competitions/{id}:
+    get:
+      tags: [competitions]
+      summary: 竞赛详情、关键节点、来源、往届战绩
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '200':
+          description: 竞赛详情
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompetitionDetail' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /competitions/{id}/recognitions:
+    get:
+      tags: [competitions]
+      summary: 学院认定规则条目
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - { name: college, in: query, schema: { type: string } }
+        - { name: cohort, in: query, schema: { type: integer } }
+      responses:
+        '200':
+          description: 认定规则
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/RecognitionRule' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /favorites:
+    get:
+      tags: [competitions]
+      summary: 收藏的竞赛
+      responses:
+        '200':
+          description: 收藏列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/CompetitionItem' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /favorites/competitions/{id}:
+    post:
+      tags: [competitions]
+      summary: 收藏竞赛
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '204': { description: 已收藏 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [competitions]
+      summary: 取消收藏
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '204': { description: 已取消 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /plans/{competitionId}:
+    get:
+      tags: [competitions]
+      summary: 备赛计划，官方节点和个人任务分开
+      parameters:
+        - $ref: '#/components/parameters/CompetitionId'
+      responses:
+        '200':
+          description: 备赛计划
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Plan' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /plans/{competitionId}/tasks:
+    put:
+      tags: [competitions]
+      summary: 整体覆盖个人任务
+      parameters:
+        - $ref: '#/components/parameters/CompetitionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tasks]
+              properties:
+                tasks:
+                  type: array
+                  items: { $ref: '#/components/schemas/PlanTask' }
+      responses:
+        '200':
+          description: 更新后的计划
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Plan' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /plans/{competitionId}/acknowledge:
+    post:
+      tags: [competitions]
+      summary: 确认官方节点更新后的调整
+      parameters:
+        - $ref: '#/components/parameters/CompetitionId'
+      responses:
+        '204': { description: 已确认 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /curricula:
+    get:
+      tags: [academic]
+      summary: 候选培养方案
+      parameters:
+        - { name: college, in: query, required: true, schema: { type: string } }
+        - { name: major, in: query, schema: { type: string } }
+        - { name: enrollmentYear, in: query, schema: { type: integer } }
+        - { name: direction, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 候选方案
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/CurriculumSummary' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /curricula/{id}:
+    get:
+      tags: [academic]
+      summary: 培养方案详情
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '200':
+          description: 方案详情
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Curriculum' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /curricula/select:
+    post:
+      tags: [academic]
+      summary: 确认使用哪套培养方案
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [curriculumId]
+              properties:
+                curriculumId: { type: string }
+      responses:
+        '204': { description: 已确认 }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /grades:
+    get:
+      tags: [academic]
+      summary: 已确认的成绩记录
+      responses:
+        '200':
+          description: 成绩列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/GradeRecord' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [academic]
+      summary: 录入一条成绩
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GradeInput' }
+      responses:
+        '201':
+          description: 已录入
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GradeRecord' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /grades/{id}:
+    put:
+      tags: [academic]
+      summary: 修改成绩
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GradeInput' }
+      responses:
+        '200':
+          description: 已修改
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GradeRecord' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [academic]
+      summary: 删除成绩
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '204': { description: 已删除 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /academic/policies:
+    get:
+      tags: [academic]
+      summary: 学院推免学业成绩口径
+      parameters:
+        - { name: college, in: query, schema: { type: string } }
+        - { name: cohort, in: query, schema: { type: integer } }
+      responses:
+        '200':
+          description: 口径配置
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Policy' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /scenarios:
+    get:
+      tags: [scenarios]
+      summary: 推演场景列表
+      responses:
+        '200':
+          description: 场景列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Scenario' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [scenarios]
+      summary: 新建推演场景
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ScenarioInput' }
+      responses:
+        '201':
+          description: 已创建
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Scenario' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /scenarios/{id}:
+    put:
+      tags: [scenarios]
+      summary: 覆盖推演场景
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ScenarioInput' }
+      responses:
+        '200':
+          description: 已保存
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Scenario' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [scenarios]
+      summary: 删除推演场景
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '204': { description: 已删除 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /content/competitions:
     get:
       tags: [content]
       summary: 竞赛库，只读
-      description: 给 CLI 用；前端继续用打包进来的 JSON。数据源是仓库里的内容 JSON。
+      description: 给 CLI 用；前端继续用打包进来的 JSON。字段和 packages/rules/src/types.ts 一致。
       security: []
       responses:
         '200':
           description: 全部竞赛
-          headers:
-            ETag: { schema: { type: string } }
-            Cache-Control: { schema: { type: string } }
           content:
             application/json:
               schema:
                 type: array
-                items: { $ref: '#/components/schemas/Competition' }
-        '304':
-          description: 内容未变化
+                items: { $ref: '#/components/schemas/ContentCompetition' }
+        '304': { description: 内容未变化 }
   /content/curricula/{college}:
     get:
       tags: [content]
       summary: 培养方案，只读
       security: []
       parameters:
-        - name: college
-          in: path
-          required: true
-          schema: { type: string }
+        - $ref: '#/components/parameters/College'
       responses:
         '200':
-          description: 培养方案
+          description: 该学院全部方案
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/Curriculum' }
-        '304':
-          description: 内容未变化
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ContentCurriculum' }
+        '304': { description: 内容未变化 }
         '404': { $ref: '#/components/responses/NotFound' }
   /content/policies/{college}:
     get:
@@ -272,43 +804,17 @@ paths:
       summary: 推免细则，只读
       security: []
       parameters:
-        - name: college
-          in: path
-          required: true
-          schema: { type: string }
+        - $ref: '#/components/parameters/College'
       responses:
         '200':
-          description: 推免细则
+          description: 该学院全部细则
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/AdmissionPolicy' }
-        '304':
-          description: 内容未变化
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ContentPolicy' }
+        '304': { description: 内容未变化 }
         '404': { $ref: '#/components/responses/NotFound' }
-  /plan:
-    get:
-      tags: [account]
-      summary: 备战计划进度（P1）
-      responses:
-        '200':
-          description: 计划进度
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Plan' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-    put:
-      tags: [account]
-      summary: 覆盖备战计划进度（P1）
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/Plan' }
-      responses:
-        '204':
-          description: 已保存
-        '400': { $ref: '#/components/responses/ValidationFailed' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
 components:
   securitySchemes:
     bearerAuth:
@@ -316,6 +822,27 @@ components:
       scheme: bearer
       bearerFormat: JWT
       description: 登录返回的 JWT，7 天有效，不做 refresh。
+  parameters:
+    PathId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string }
+    CourseId:
+      name: courseId
+      in: path
+      required: true
+      schema: { type: string }
+    CompetitionId:
+      name: competitionId
+      in: path
+      required: true
+      schema: { type: string }
+    College:
+      name: college
+      in: path
+      required: true
+      schema: { type: string }
   responses:
     Unauthorized:
       description: 没带、带错或已过期的 JWT
@@ -323,7 +850,7 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
     ValidationFailed:
-      description: 参数不合法，details.fields 给出字段级原因
+      description: 参数不合法，details.fields 给字段级原因
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
@@ -337,6 +864,21 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
+    BingyanKeyInvalid:
+      description: 连接时 Key 无效或已撤销
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    BingyanScopeMissing:
+      description: Key 缺权限，details.requiredScope 给出权限名
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    BingyanNotConnected:
+      description: 没连接冰岩，调不了透传接口
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
     UpstreamRateLimited:
       description: 上游限流且没有缓存，details.retryAfterSeconds 给出等待秒数
       content:
@@ -347,101 +889,17 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
+    Upstream:
+      description: 上游原样返回，字段见冰岩开放平台 OpenAPI
+      headers:
+        ETag: { schema: { type: string } }
+        Cache-Control: { schema: { type: string } }
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: true
   schemas:
-    Competition:
-      type: object
-      required: [id, name, level, category, organizer, registrationStart, registrationEnd, eventStart, eventEnd, eligibleGrades, requirements, pastBest, prepWeeks, tags, sourceUrl, sourceCollege, crawledAt]
-      properties:
-        id: { type: string }
-        name: { type: string }
-        level: { type: string, enum: [国家级, 省级, 校级] }
-        category: { type: string }
-        organizer: { type: string }
-        registrationStart: { type: string, format: date }
-        registrationEnd: { type: string, format: date }
-        eventStart: { type: string, format: date }
-        eventEnd: { type: string, format: date }
-        eligibleGrades:
-          type: array
-          items: { type: string, enum: [大一, 大二, 大三, 大四] }
-        requirements:
-          type: array
-          items: { type: string }
-        pastBest:
-          type: object
-          required: [year, team, award, college]
-          properties:
-            year: { type: integer }
-            team: { type: string }
-            award: { type: string }
-            college: { type: string }
-        prepWeeks: { type: integer, minimum: 1 }
-        tags:
-          type: array
-          items: { type: string }
-        sourceUrl: { type: string, format: uri }
-        sourceCollege: { type: string }
-        crawledAt: { type: string, format: date }
-    CurriculumCourse:
-      type: object
-      required: [code, name, credits, category, semester]
-      properties:
-        code: { type: string }
-        name: { type: string }
-        credits: { type: number }
-        category: { type: string, enum: [必修, 限选, 任选, 实践] }
-        semester: { type: integer, minimum: 1, maximum: 8 }
-    Curriculum:
-      type: object
-      required: [college, collegeName, major, version, sourceUrl, crawledAt, categories, courses]
-      properties:
-        college: { type: string }
-        collegeName: { type: string }
-        major: { type: string }
-        version: { type: string }
-        sourceUrl: { type: string, format: uri }
-        crawledAt: { type: string, format: date }
-        categories:
-          type: array
-          items:
-            type: object
-            required: [name, requiredCredits]
-            properties:
-              name: { type: string, enum: [必修, 限选, 任选, 实践] }
-              requiredCredits: { type: number }
-        courses:
-          type: array
-          items: { $ref: '#/components/schemas/CurriculumCourse' }
-    AdmissionPolicy:
-      type: object
-      required: [college, collegeName, year, sourceUrl, crawledAt, weighted, tiers, recognized]
-      properties:
-        college: { type: string }
-        collegeName: { type: string }
-        year: { type: integer }
-        sourceUrl: { type: string, format: uri }
-        crawledAt: { type: string, format: date }
-        weighted:
-          type: object
-          required: [description, includedCategories, note]
-          properties:
-            description: { type: string }
-            includedCategories:
-              type: array
-              items: { type: string, enum: [必修, 限选, 任选, 实践] }
-            note: { type: string }
-        tiers:
-          type: array
-          items:
-            type: object
-            required: [tier, score, cap]
-            properties:
-              tier: { type: string, enum: [A, B, C] }
-              score: { type: number }
-              cap: { type: number }
-        recognized:
-          type: object
-          additionalProperties: { type: string, enum: [A, B, C] }
     Credentials:
       type: object
       required: [nickname, password]
@@ -461,59 +919,79 @@ components:
       properties:
         token: { type: string }
         account: { $ref: '#/components/schemas/Account' }
-    Profile:
+    Me:
       type: object
-      required: [college, grade, interests, target]
+      required: [account, roles, profile, binding, consent, personalization]
       properties:
-        college:
-          type: string
-          maxLength: 20
-          description: 当前合法值 cs ee opt elec mech，全量院系以 packages/data/src/colleges.ts 为准。
-        grade:
-          type: string
-          enum: [大一, 大二, 大三, 大四]
-        interests:
-          type: array
-          maxItems: 8
-          uniqueItems: true
-          items:
-            type: string
-            enum: [算法, 硬件, 数模, 创业, 写作, 设计, 机器人, 数据分析]
-        target:
-          type: number
-          minimum: 60
-          maximum: 100
-          multipleOf: 0.5
-          description: 目标加权。
+        account: { $ref: '#/components/schemas/Account' }
+        roles: { type: array, items: { type: string, enum: [student, operator, admin] } }
+        profile:
+          oneOf:
+            - $ref: '#/components/schemas/ProfileResponse'
+            - type: 'null'
+        binding: { $ref: '#/components/schemas/Binding' }
+        consent: { $ref: '#/components/schemas/Consent' }
+        personalization: { type: boolean }
     Binding:
       type: object
       required: [status, keyMasked, updatedAt]
       properties:
-        status:
-          type: string
-          enum: [disconnected, connected, expired]
+        status: { type: string, enum: [disconnected, connected, expired] }
         keyMasked: { type: string }
-        updatedAt:
-          type: [string, 'null']
-          format: date-time
-          description: 快照时间；未连接时为 null。
-    Me:
+        updatedAt: { type: [string, 'null'], format: date-time }
+    Consent:
       type: object
-      required: [account, profile, binding]
+      required: [shareProfile, shareCourses, shareGrades, shareSchedule]
       properties:
-        account: { $ref: '#/components/schemas/Account' }
-        profile:
-          oneOf:
-            - $ref: '#/components/schemas/Profile'
-            - type: 'null'
-        binding: { $ref: '#/components/schemas/Binding' }
+        shareProfile: { type: boolean }
+        shareCourses: { type: boolean }
+        shareGrades: { type: boolean }
+        shareSchedule: { type: boolean }
+    Profile:
+      type: object
+      required: [college, major, enrollmentYear, grade, targetCohort]
+      properties:
+        college: { type: string, description: 学院中文名，和内容数据一致 }
+        major: { type: string }
+        enrollmentYear: { type: integer, minimum: 2000, maximum: 2100 }
+        grade: { type: string, enum: [大一, 大二, 大三, 大四] }
+        targetCohort: { type: integer, description: 推免届别（毕业年份） }
+        interests: { type: array, maxItems: 8, uniqueItems: true, items: { type: string } }
+        competitionExperience: { type: string, maxLength: 500 }
+        weeklyHours: { type: number, minimum: 0, maximum: 60 }
+        teamPreference: { type: string, maxLength: 50 }
+        improveCourses: { type: array, maxItems: 20, items: { type: string } }
+        target: { type: number, minimum: 60, maximum: 100, multipleOf: 0.5 }
+        recommendationIntent: { type: boolean }
+    ProfileResponse:
+      allOf:
+        - $ref: '#/components/schemas/Profile'
+        - type: object
+          required: [meta]
+          properties:
+            meta:
+              type: object
+              additionalProperties:
+                type: object
+                required: [source]
+                properties:
+                  source: { type: string, enum: [user, bingyan, ai, derived] }
+                  confirmedAt: { type: string, format: date-time }
+    Candidate:
+      type: object
+      required: [id, field, value, source, createdAt]
+      properties:
+        id: { type: string }
+        field: { type: string }
+        value: {}
+        source: { type: string, enum: [bingyan, ai] }
+        reason: { type: string }
+        createdAt: { type: string, format: date-time }
     Notice:
       type: object
       required: [code]
       properties:
-        code:
-          type: string
-          enum: [BINGYAN_RATE_LIMITED, BINGYAN_UNAVAILABLE]
+        code: { type: string, enum: [BINGYAN_RATE_LIMITED, BINGYAN_UNAVAILABLE] }
         retryAfterSeconds: { type: integer, minimum: 0 }
     Term:
       type: object
@@ -525,47 +1003,52 @@ components:
         endDate: { type: string, format: date }
         weeks: { type: integer }
         current: { type: boolean }
-    ScheduleLesson:
+    CreditsInfo:
       type: object
-      required: [weekday, weeks, startPeriod, endPeriod]
+      required: [status]
       properties:
-        weekday: { type: integer, minimum: 1, maximum: 7, description: 1 是周一 }
-        weeks: { type: array, items: { type: integer, minimum: 1 } }
-        startPeriod: { type: integer, minimum: 1 }
-        endPeriod: { type: integer, minimum: 1 }
-        teacher: { type: string }
-        location: { type: string }
-    ScheduleCourse:
+        value: { type: [number, 'null'] }
+        source: { type: string, enum: [transcript, curriculum, catalog, user] }
+        status: { type: string, enum: [confirmed, candidate, missing] }
+    CreditsCandidate:
       type: object
-      required: [id, name, custom, lessons]
+      required: [value, source, basis]
+      properties:
+        value: { type: number }
+        source: { type: string, enum: [transcript, curriculum, catalog, user] }
+        basis: { type: string, description: 匹配依据 }
+        ambiguity: { type: string, description: 歧义说明 }
+    CourseItem:
+      type: object
+      required: [id, name, teacher, credits]
       properties:
         id: { type: string, description: by- 加 sha1(name|teacher) 前 12 位 }
         name: { type: string }
         teacher: { type: string }
-        custom: { type: boolean, description: 是否用户在 App 里手动添加 }
+        custom: { type: boolean }
         lessons:
           type: array
-          items: { $ref: '#/components/schemas/ScheduleLesson' }
-    CompletedCourse:
-      type: object
-      required: [id, name, teacher, type, term, matched]
-      properties:
-        id: { type: string }
-        name: { type: string }
-        teacher: { type: string }
-        type:
-          type: string
-          enum: [pe, re, me, le, phy]
-          description: pe 公选，re 体育与中国语文，me 专业选修，le 劳动教育，phy 物理实验。
+          items:
+            type: object
+            required: [weekday, weeks, startPeriod, endPeriod]
+            properties:
+              weekday: { type: integer, minimum: 1, maximum: 7 }
+              weeks: { type: array, items: { type: integer, minimum: 1 } }
+              startPeriod: { type: integer, minimum: 1 }
+              endPeriod: { type: integer, minimum: 1 }
+              teacher: { type: string }
+              location: { type: string }
+        type: { type: string, enum: [pe, re, me, le, phy] }
         term: { type: string }
-        matched: { type: boolean, description: 爱选修是否收录 }
-        quality: { type: number, description: 课程质量 1 到 3，越低越好 }
+        matched: { type: boolean }
+        quality: { type: number }
+        credits: { $ref: '#/components/schemas/CreditsInfo' }
     CoursesResponse:
       type: object
       required: [binding, stale, notice, term, schedule, completed]
       properties:
         binding: { $ref: '#/components/schemas/Binding' }
-        stale: { type: boolean, description: true 表示返回的是缓存快照 }
+        stale: { type: boolean }
         notice:
           oneOf:
             - $ref: '#/components/schemas/Notice'
@@ -574,24 +1057,8 @@ components:
           oneOf:
             - $ref: '#/components/schemas/Term'
             - type: 'null'
-        schedule:
-          type: array
-          items: { $ref: '#/components/schemas/ScheduleCourse' }
-        completed:
-          type: array
-          items: { $ref: '#/components/schemas/CompletedCourse' }
-    ManualCourse:
-      type: object
-      required: [id, name, credits, category, semester, status, score]
-      properties:
-        id: { type: string, description: mn- 前缀，前端生成 }
-        name: { type: string, minLength: 1, maxLength: 50 }
-        credits: { type: number, minimum: 0.5, maximum: 10 }
-        category: { type: string, enum: [必修, 限选, 任选, 实践] }
-        semester: { type: integer, minimum: 1, maximum: 8 }
-        status: { type: string, enum: [completed, in_progress] }
-        score: { type: [number, 'null'], minimum: 0, maximum: 100 }
-        difficulty: { type: string, enum: [吃力, 正常, 轻松] }
+        schedule: { type: array, items: { $ref: '#/components/schemas/CourseItem' } }
+        completed: { type: array, items: { $ref: '#/components/schemas/CourseItem' } }
     MaterialItem:
       type: object
       required: [id, title, url, tags, downloadCount, updatedAt]
@@ -607,26 +1074,10 @@ components:
       type: object
       required: [items, page, pageSize, hasMore]
       properties:
-        items:
-          type: array
-          items: { $ref: '#/components/schemas/MaterialItem' }
+        items: { type: array, items: { $ref: '#/components/schemas/MaterialItem' } }
         page: { type: integer }
         pageSize: { type: integer }
         hasMore: { type: boolean }
-    ReviewItem:
-      type: object
-      required: [id, rating, content, author, anonymous, finalExamIntel, likes, replyCount, time]
-      properties:
-        id: { type: string }
-        rating: { type: string, enum: [很赞, 一般, 糟糕, 没听] }
-        content: { type: string }
-        author: { type: string }
-        anonymous: { type: boolean }
-        finalExamIntel: { type: boolean }
-        likes: { type: integer }
-        replyCount: { type: integer }
-        time: { type: string, format: date-time }
-        imageUrl: { type: string, format: uri }
     EvaluationResponse:
       type: object
       required: [name, teacher, quality, reviewCount, completionCount, ratings, reviews, cachedAt]
@@ -646,20 +1097,373 @@ components:
             没听: { type: integer }
         reviews:
           type: array
-          items: { $ref: '#/components/schemas/ReviewItem' }
+          maxItems: 20
+          items:
+            type: object
+            required: [id, rating, content, author, anonymous, finalExamIntel, likes, replyCount, time]
+            properties:
+              id: { type: string }
+              rating: { type: string, enum: [很赞, 一般, 糟糕, 没听] }
+              content: { type: string }
+              author: { type: string }
+              anonymous: { type: boolean }
+              finalExamIntel: { type: boolean }
+              likes: { type: integer }
+              replyCount: { type: integer }
+              time: { type: string, format: date-time }
         cachedAt: { type: string, format: date-time }
+    CompetitionItem:
+      type: object
+      required: [id, name, edition, level, category, organizer, registrationStart, registrationEnd, eventStart, eventEnd, eligibleGrades, teamMode, crawledAt]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        edition: { type: integer }
+        level: { type: string, enum: [国家级, 省级, 校级] }
+        category: { type: string }
+        organizer: { type: string }
+        registrationStart: { type: [string, 'null'], format: date }
+        registrationEnd: { type: [string, 'null'], format: date }
+        deadlineTime: { type: [string, 'null'], format: date-time, description: 官方明确到时分时才有 }
+        eventStart: { type: [string, 'null'], format: date }
+        eventEnd: { type: [string, 'null'], format: date }
+        eligibleGrades: { type: array, items: { type: string, enum: [大一, 大二, 大三, 大四] } }
+        teamMode: { type: string, enum: [solo, team, both] }
+        hasInternalSelection: { type: boolean }
+        internalDeadline: { type: [string, 'null'], format: date }
+        direction: { type: array, items: { type: string } }
+        prepWeeks: { type: integer }
+        crawledAt: { type: string, format: date }
+    CompetitionGroup:
+      type: object
+      required: [status, label, items]
+      properties:
+        status: { type: string, enum: [open, upcoming, unannounced, closed] }
+        label: { type: string }
+        items: { type: array, items: { $ref: '#/components/schemas/CompetitionItem' } }
+    CompetitionListResponse:
+      type: object
+      required: [asOf, groups, nextCursor]
+      properties:
+        asOf: { type: string, format: date }
+        groups: { type: array, items: { $ref: '#/components/schemas/CompetitionGroup' } }
+        nextCursor: { type: [string, 'null'] }
+    CompetitionDetail:
+      allOf:
+        - $ref: '#/components/schemas/CompetitionItem'
+        - type: object
+          required: [nodes, sources, results]
+          properties:
+            nodes:
+              type: array
+              items:
+                type: object
+                required: [kind, label]
+                properties:
+                  kind: { type: string, enum: [internal_registration, team_deadline, submission, event] }
+                  label: { type: string }
+                  date: { type: [string, 'null'], format: date }
+                  sourceId: { type: string }
+            sources:
+              type: array
+              items:
+                type: object
+                required: [id, title, url, publisher, verifiedAt]
+                properties:
+                  id: { type: string }
+                  title: { type: string }
+                  url: { type: string, format: uri }
+                  publisher: { type: string }
+                  publishedAt: { type: string, format: date }
+                  verifiedAt: { type: string, format: date }
+            results:
+              type: array
+              items:
+                type: object
+                required: [edition, award]
+                properties:
+                  edition: { type: integer }
+                  track: { type: string }
+                  award: { type: string }
+                  team: { type: string }
+                  url: { type: string, format: uri }
+    RecognitionRule:
+      type: object
+      required: [id, college, cohort, competitionId, status, publishedYear, historical]
+      properties:
+        id: { type: string }
+        college: { type: string }
+        majors: { type: array, items: { type: string } }
+        cohort: { type: integer }
+        competitionId: { type: string }
+        track: { type: string }
+        awardLevel: { type: string }
+        memberOrder: { type: string }
+        score: { type: number }
+        cap: { type: number }
+        status: { type: string, enum: [listed, applicable, excluded, unverified] }
+        conditions: { type: array, items: { type: string } }
+        mutuallyExclusiveWith: { type: array, items: { type: string } }
+        clause:
+          type: object
+          required: [sourceId]
+          properties:
+            sourceId: { type: string }
+            page: { type: integer }
+            quote: { type: string }
+        publishedYear: { type: integer }
+        historical: { type: boolean }
+    PlanNode:
+      type: object
+      required: [id, kind, label, changed]
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [internal_registration, team_deadline, submission, event] }
+        label: { type: string }
+        date: { type: [string, 'null'], format: date }
+        sourceId: { type: string }
+        changed: { type: boolean, description: 官方节点更新后为 true，学生确认后清零 }
+    PlanTask:
+      type: object
+      required: [id, title, done]
+      properties:
+        id: { type: string }
+        title: { type: string, maxLength: 100 }
+        dueDate: { type: [string, 'null'], format: date }
+        done: { type: boolean }
+        affectedBy: { type: [string, 'null'], description: 受影响的官方节点 id }
     Plan:
       type: object
-      required: [competitionIds, checkedNodes]
+      required: [competitionId, officialNodes, tasks, assumptions, updatedAt]
       properties:
-        competitionIds:
-          type: array
-          items: { type: string }
-        checkedNodes:
+        competitionId: { type: string }
+        officialNodes: { type: array, items: { $ref: '#/components/schemas/PlanNode' } }
+        tasks: { type: array, items: { $ref: '#/components/schemas/PlanTask' } }
+        assumptions:
           type: object
-          additionalProperties:
-            type: array
-            items: { type: string }
+          properties:
+            weeklyHours: { type: number }
+            unannouncedNodes: { type: array, items: { type: string } }
+        updatedAt: { type: string, format: date-time }
+    CurriculumSummary:
+      type: object
+      required: [id, college, major, version, status, coverage]
+      properties:
+        id: { type: string }
+        college: { type: string }
+        major: { type: string }
+        version: { type: string }
+        status: { type: string, enum: [draft, pending_review, published, expired] }
+        effectiveFrom: { type: integer }
+        coverage: { type: string, description: 覆盖状态说明 }
+        sourceUrl: { type: string, format: uri }
+    Curriculum:
+      allOf:
+        - $ref: '#/components/schemas/CurriculumSummary'
+        - type: object
+          required: [modules, electiveGroups, practice, substitutions, verifiedAt]
+          properties:
+            file:
+              type: object
+              properties:
+                path: { type: string }
+                pages: { type: string }
+                sha256: { type: string }
+            modules:
+              type: array
+              items:
+                type: object
+                required: [id, name, requiredCredits, courses]
+                properties:
+                  id: { type: string }
+                  name: { type: string }
+                  requiredCredits: { type: number }
+                  courses:
+                    type: array
+                    items:
+                      type: object
+                      required: [code, name, credits, semester]
+                      properties:
+                        code: { type: string }
+                        name: { type: string }
+                        credits: { type: number }
+                        semester: { type: integer, minimum: 1, maximum: 8 }
+            electiveGroups:
+              type: array
+              items:
+                type: object
+                required: [id, name, minCredits, options]
+                properties:
+                  id: { type: string }
+                  name: { type: string }
+                  minCredits: { type: number }
+                  options: { type: array, items: { type: string } }
+            practice:
+              type: array
+              items:
+                type: object
+                required: [name, credits, semester]
+                properties:
+                  name: { type: string }
+                  credits: { type: number }
+                  semester: { type: integer }
+            substitutions:
+              type: array
+              items:
+                type: object
+                required: [from, to]
+                properties:
+                  from: { type: string }
+                  to: { type: string }
+                  condition: { type: string }
+            verifiedAt: { type: string, format: date }
+    GradeInput:
+      type: object
+      required: [name, term, score, credits]
+      properties:
+        courseId: { type: string }
+        name: { type: string, maxLength: 50 }
+        term: { type: string }
+        score: { type: number, minimum: 0, maximum: 100 }
+        credits: { type: number, minimum: 0.5, maximum: 10 }
+        courseCode: { type: string }
+        retake: { type: boolean }
+    GradeRecord:
+      allOf:
+        - $ref: '#/components/schemas/GradeInput'
+        - type: object
+          required: [id, source, confirmedAt]
+          properties:
+            id: { type: string }
+            source: { type: string, enum: [manual, import] }
+            confirmedAt: { type: string, format: date-time }
+    Policy:
+      type: object
+      required: [id, status, includedCategories, precision]
+      properties:
+        id: { type: string }
+        college: { type: string }
+        cohort: { type: integer }
+        status: { type: string, enum: [draft, pending_review, published, expired, unverified] }
+        includedCategories: { type: array, items: { type: string, enum: [必修, 限选, 任选, 实践] } }
+        retake: { type: string }
+        gradeScale: { type: string }
+        termCutoff: { type: string, format: date }
+        precision: { type: integer }
+        clauses:
+          type: array
+          items:
+            type: object
+            required: [sourceId]
+            properties:
+              sourceId: { type: string }
+              page: { type: integer }
+              quote: { type: string }
+        verifiedAt: { type: string, format: date }
+    ScenarioInput:
+      type: object
+      required: [name, courseIds, expected]
+      properties:
+        name: { type: string, maxLength: 50 }
+        policyId: { type: string }
+        courseIds: { type: array, items: { type: string } }
+        expected:
+          type: object
+          additionalProperties: { type: number, minimum: 0, maximum: 100 }
+    Scenario:
+      allOf:
+        - $ref: '#/components/schemas/ScenarioInput'
+        - type: object
+          required: [id, stale, updatedAt]
+          properties:
+            id: { type: string }
+            stale: { type: boolean, description: 成绩更新后为 true，提示用户核对 }
+            updatedAt: { type: string, format: date-time }
+    ContentCompetition:
+      type: object
+      required: [id, name, level, category, organizer, registrationStart, registrationEnd, eventStart, eventEnd, eligibleGrades, requirements, pastBest, prepWeeks, tags, sourceUrl, sourceCollege, crawledAt]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        level: { type: string, enum: [国家级, 省级, 校级] }
+        category: { type: string }
+        organizer: { type: string }
+        registrationStart: { type: string, format: date }
+        registrationEnd: { type: string, format: date }
+        eventStart: { type: string, format: date }
+        eventEnd: { type: string, format: date }
+        eligibleGrades: { type: array, items: { type: string } }
+        requirements: { type: array, items: { type: string } }
+        pastBest:
+          type: object
+          required: [year, team, award, college]
+          properties:
+            year: { type: integer }
+            team: { type: string }
+            award: { type: string }
+            college: { type: string }
+        prepWeeks: { type: integer }
+        tags: { type: array, items: { type: string } }
+        sourceUrl: { type: string, format: uri }
+        sourceCollege: { type: string }
+        crawledAt: { type: string, format: date }
+    ContentCurriculum:
+      type: object
+      required: [college, collegeName, major, version, sourceUrl, crawledAt, categories, courses]
+      properties:
+        college: { type: string }
+        collegeName: { type: string }
+        major: { type: string }
+        version: { type: string }
+        sourceUrl: { type: string, format: uri }
+        crawledAt: { type: string, format: date }
+        categories:
+          type: array
+          items:
+            type: object
+            required: [name, requiredCredits]
+            properties:
+              name: { type: string, enum: [必修, 限选, 任选, 实践] }
+              requiredCredits: { type: number }
+        courses:
+          type: array
+          items:
+            type: object
+            required: [code, name, credits, category, semester]
+            properties:
+              code: { type: string }
+              name: { type: string }
+              credits: { type: number }
+              category: { type: string, enum: [必修, 限选, 任选, 实践] }
+              semester: { type: integer, minimum: 1, maximum: 8 }
+    ContentPolicy:
+      type: object
+      required: [college, collegeName, year, sourceUrl, crawledAt, weighted, tiers, recognized]
+      properties:
+        college: { type: string }
+        collegeName: { type: string }
+        year: { type: integer }
+        sourceUrl: { type: string, format: uri }
+        crawledAt: { type: string, format: date }
+        weighted:
+          type: object
+          required: [description, includedCategories, note]
+          properties:
+            description: { type: string }
+            includedCategories: { type: array, items: { type: string } }
+            note: { type: string }
+        tiers:
+          type: array
+          items:
+            type: object
+            required: [tier, score, cap]
+            properties:
+              tier: { type: string, enum: [A, B, C] }
+              score: { type: number }
+              cap: { type: number }
+        recognized:
+          type: object
+          additionalProperties: { type: string, enum: [A, B, C] }
     Error:
       type: object
       required: [error]
@@ -674,14 +1478,21 @@ components:
                 - VALIDATION_FAILED
                 - BINGYAN_KEY_INVALID
                 - BINGYAN_SCOPE_MISSING
+                - BINGYAN_NOT_CONNECTED
                 - BINGYAN_RATE_LIMITED
                 - BINGYAN_UNAVAILABLE
                 - AUTH_REQUIRED
                 - AUTH_INVALID_CREDENTIALS
                 - AUTH_TOKEN_EXPIRED
+                - FORBIDDEN
                 - NOT_FOUND
                 - NICKNAME_TAKEN
+                - CONFLICT
+                - IMPORT_CONFLICT
                 - INTERNAL
             message: { type: string, description: 面向用户的中文说明 }
-            details: { type: object, additionalProperties: true }
+            details:
+              type: object
+              additionalProperties: true
+              description: 字段级原因、retryAfterSeconds、requiredScope、upstream 原始错误
             requestId: { type: string }
