@@ -8,3 +8,4 @@ coverage/
 .DS_Store
 .tmp/
 docs/material/
+__pycache__/
