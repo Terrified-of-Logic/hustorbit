@@ -1,0 +1,534 @@
+openapi: 3.1.0
+info:
+  title: Hustorbit API
+  version: 0.1.0
+  summary: 前端到 Go 后端的接口契约
+  description: |
+    Go 和 TS 没有共享类型，这份文件和 docs/接口契约.md 是三条线唯一的对齐点。
+    字段一律 camelCase；日期 YYYY-MM-DD；时间戳 RFC 3339 带 +08:00；空值用 null。
+    成功直接返回资源，错误统一用 Error。
+servers:
+  - url: http://localhost:8080/api/v1
+    description: 本地
+  - url: https://api.hustorbit.example/api/v1
+    description: 部署（域名待定）
+security:
+  - bearerAuth: []
+tags:
+  - name: auth
+    description: 注册和登录
+  - name: account
+    description: 账号、画像、手动课程、计划
+  - name: bingyan
+    description: 冰岩 Key 的连接
+  - name: courses
+    description: 课表、已修课程、资料、评价
+paths:
+  /auth/register:
+    post:
+      tags: [auth]
+      summary: 注册
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Credentials' }
+      responses:
+        '201':
+          description: 注册成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResult' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '409': { $ref: '#/components/responses/NicknameTaken' }
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: 登录
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Credentials' }
+      responses:
+        '200':
+          description: 登录成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResult' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401':
+          description: 昵称或密码错误
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /me:
+    get:
+      tags: [account]
+      summary: 当前账号、画像和冰岩绑定状态
+      responses:
+        '200':
+          description: 当前账号
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /profile:
+    put:
+      tags: [account]
+      summary: 更新画像三格和目标加权
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Profile' }
+      responses:
+        '200':
+          description: 更新后的画像
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Profile' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /profile/manual-courses:
+    put:
+      tags: [account]
+      summary: 手动课程和成绩，整体覆盖
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [courses]
+              properties:
+                courses:
+                  type: array
+                  items: { $ref: '#/components/schemas/ManualCourse' }
+      responses:
+        '200':
+          description: 带 id 的手动课程列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [courses]
+                properties:
+                  courses:
+                    type: array
+                    items: { $ref: '#/components/schemas/ManualCourse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /bingyan/connect:
+    post:
+      tags: [bingyan]
+      summary: 校验并保存冰岩 API Key
+      description: 后端用这个 Key 调上游 GET /v1/me 校验，通过后 AES-256-GCM 加密存入 binding。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [apiKey]
+              properties:
+                apiKey:
+                  type: string
+                  minLength: 8
+                  maxLength: 200
+      responses:
+        '200':
+          description: 连接成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Binding' }
+        '400':
+          description: Key 无效或已撤销
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: Key 缺少权限，details.requiredScope 给出权限名
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/UpstreamRateLimited' }
+        '503': { $ref: '#/components/responses/UpstreamUnavailable' }
+    delete:
+      tags: [bingyan]
+      summary: 断开连接并清空由它读到的数据
+      responses:
+        '204':
+          description: 已断开
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /courses:
+    get:
+      tags: [courses]
+      summary: 本学期课表和已修课程
+      description: |
+        上游限流或不可用时返回缓存快照，stale 为 true，notice 给出原因。
+        上游 Key 失效时 binding.status 为 expired，有快照则一并返回。
+      responses:
+        '200':
+          description: 课表和已修课程
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CoursesResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/UpstreamRateLimited' }
+        '503': { $ref: '#/components/responses/UpstreamUnavailable' }
+  /courses/{courseId}/materials:
+    get:
+      tags: [courses]
+      summary: 1037wiki 资料
+      description: 后端用课程名调上游 GET /v1/wiki/search，缓存 24 小时。前端打开 items[0].url。
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 20, default: 5 }
+      responses:
+        '200':
+          description: 资料列表
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MaterialsResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/UpstreamRateLimited' }
+        '503': { $ref: '#/components/responses/UpstreamUnavailable' }
+  /courses/{courseId}/evaluation:
+    get:
+      tags: [courses]
+      summary: 课程评价摘要
+      description: 后端用课程名和老师调上游 GET /v1/courses/detail，缓存 24 小时。
+      parameters:
+        - name: courseId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: 评价摘要
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EvaluationResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/UpstreamRateLimited' }
+        '503': { $ref: '#/components/responses/UpstreamUnavailable' }
+  /plan:
+    get:
+      tags: [account]
+      summary: 备战计划进度（P1）
+      responses:
+        '200':
+          description: 计划进度
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Plan' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      tags: [account]
+      summary: 覆盖备战计划进度（P1）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Plan' }
+      responses:
+        '204':
+          description: 已保存
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: 登录返回的 JWT，7 天有效，不做 refresh。
+  responses:
+    Unauthorized:
+      description: 没带、带错或已过期的 JWT
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ValidationFailed:
+      description: 参数不合法，details.fields 给出字段级原因
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NicknameTaken:
+      description: 昵称已注册
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: 资源不存在
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    UpstreamRateLimited:
+      description: 上游限流且没有缓存，details.retryAfterSeconds 给出等待秒数
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    UpstreamUnavailable:
+      description: 上游不可用且没有缓存
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Credentials:
+      type: object
+      required: [nickname, password]
+      properties:
+        nickname: { type: string, minLength: 2, maxLength: 20 }
+        password: { type: string, minLength: 6, maxLength: 72 }
+    Account:
+      type: object
+      required: [id, nickname, createdAt]
+      properties:
+        id: { type: string }
+        nickname: { type: string }
+        createdAt: { type: string, format: date-time }
+    AuthResult:
+      type: object
+      required: [token, account]
+      properties:
+        token: { type: string }
+        account: { $ref: '#/components/schemas/Account' }
+    Profile:
+      type: object
+      required: [college, grade, interests, target]
+      properties:
+        college:
+          type: string
+          maxLength: 20
+          description: 当前合法值 cs ee opt elec mech，全量院系以 packages/data/src/colleges.ts 为准。
+        grade:
+          type: string
+          enum: [大一, 大二, 大三, 大四]
+        interests:
+          type: array
+          maxItems: 8
+          uniqueItems: true
+          items:
+            type: string
+            enum: [算法, 硬件, 数模, 创业, 写作, 设计, 机器人, 数据分析]
+        target:
+          type: number
+          minimum: 60
+          maximum: 100
+          multipleOf: 0.5
+          description: 目标加权。
+    Binding:
+      type: object
+      required: [status, keyMasked, updatedAt]
+      properties:
+        status:
+          type: string
+          enum: [disconnected, connected, expired]
+        keyMasked: { type: string }
+        updatedAt:
+          type: [string, 'null']
+          format: date-time
+          description: 快照时间；未连接时为 null。
+    Me:
+      type: object
+      required: [account, profile, binding]
+      properties:
+        account: { $ref: '#/components/schemas/Account' }
+        profile:
+          oneOf:
+            - $ref: '#/components/schemas/Profile'
+            - type: 'null'
+        binding: { $ref: '#/components/schemas/Binding' }
+    Notice:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          enum: [BINGYAN_RATE_LIMITED, BINGYAN_UNAVAILABLE]
+        retryAfterSeconds: { type: integer, minimum: 0 }
+    Term:
+      type: object
+      required: [id, name, startDate, endDate, weeks, current]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        weeks: { type: integer }
+        current: { type: boolean }
+    ScheduleLesson:
+      type: object
+      required: [weekday, weeks, startPeriod, endPeriod]
+      properties:
+        weekday: { type: integer, minimum: 1, maximum: 7, description: 1 是周一 }
+        weeks: { type: array, items: { type: integer, minimum: 1 } }
+        startPeriod: { type: integer, minimum: 1 }
+        endPeriod: { type: integer, minimum: 1 }
+        teacher: { type: string }
+        location: { type: string }
+    ScheduleCourse:
+      type: object
+      required: [id, name, custom, lessons]
+      properties:
+        id: { type: string, description: by- 加 sha1(name|teacher) 前 12 位 }
+        name: { type: string }
+        teacher: { type: string }
+        custom: { type: boolean, description: 是否用户在 App 里手动添加 }
+        lessons:
+          type: array
+          items: { $ref: '#/components/schemas/ScheduleLesson' }
+    CompletedCourse:
+      type: object
+      required: [id, name, teacher, type, term, matched]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        teacher: { type: string }
+        type:
+          type: string
+          enum: [pe, re, me, le, phy]
+          description: pe 公选，re 体育与中国语文，me 专业选修，le 劳动教育，phy 物理实验。
+        term: { type: string }
+        matched: { type: boolean, description: 爱选修是否收录 }
+        quality: { type: number, description: 课程质量 1 到 3，越低越好 }
+    CoursesResponse:
+      type: object
+      required: [binding, stale, notice, term, schedule, completed]
+      properties:
+        binding: { $ref: '#/components/schemas/Binding' }
+        stale: { type: boolean, description: true 表示返回的是缓存快照 }
+        notice:
+          oneOf:
+            - $ref: '#/components/schemas/Notice'
+            - type: 'null'
+        term:
+          oneOf:
+            - $ref: '#/components/schemas/Term'
+            - type: 'null'
+        schedule:
+          type: array
+          items: { $ref: '#/components/schemas/ScheduleCourse' }
+        completed:
+          type: array
+          items: { $ref: '#/components/schemas/CompletedCourse' }
+    ManualCourse:
+      type: object
+      required: [id, name, credits, category, semester, status, score]
+      properties:
+        id: { type: string, description: mn- 前缀，前端生成 }
+        name: { type: string, minLength: 1, maxLength: 50 }
+        credits: { type: number, minimum: 0.5, maximum: 10 }
+        category: { type: string, enum: [必修, 限选, 任选, 实践] }
+        semester: { type: integer, minimum: 1, maximum: 8 }
+        status: { type: string, enum: [completed, in_progress] }
+        score: { type: [number, 'null'], minimum: 0, maximum: 100 }
+        difficulty: { type: string, enum: [吃力, 正常, 轻松] }
+    MaterialItem:
+      type: object
+      required: [id, title, url, tags, downloadCount, updatedAt]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        url: { type: string, format: uri, description: 1037wiki 资料详情页 }
+        category: { type: string }
+        tags: { type: array, items: { type: string } }
+        downloadCount: { type: integer }
+        updatedAt: { type: string, format: date-time }
+    MaterialsResponse:
+      type: object
+      required: [items, page, pageSize, hasMore]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/MaterialItem' }
+        page: { type: integer }
+        pageSize: { type: integer }
+        hasMore: { type: boolean }
+    ReviewItem:
+      type: object
+      required: [id, rating, content, author, anonymous, finalExamIntel, likes, replyCount, time]
+      properties:
+        id: { type: string }
+        rating: { type: string, enum: [很赞, 一般, 糟糕, 没听] }
+        content: { type: string }
+        author: { type: string }
+        anonymous: { type: boolean }
+        finalExamIntel: { type: boolean }
+        likes: { type: integer }
+        replyCount: { type: integer }
+        time: { type: string, format: date-time }
+        imageUrl: { type: string, format: uri }
+    EvaluationResponse:
+      type: object
+      required: [name, teacher, quality, reviewCount, completionCount, ratings, reviews, cachedAt]
+      properties:
+        name: { type: string }
+        teacher: { type: string }
+        quality: { type: [number, 'null'], description: 1 到 3，越低越好 }
+        reviewCount: { type: integer }
+        completionCount: { type: integer }
+        ratings:
+          type: object
+          required: [很赞, 一般, 糟糕, 没听]
+          properties:
+            很赞: { type: integer }
+            一般: { type: integer }
+            糟糕: { type: integer }
+            没听: { type: integer }
+        reviews:
+          type: array
+          items: { $ref: '#/components/schemas/ReviewItem' }
+        cachedAt: { type: string, format: date-time }
+    Plan:
+      type: object
+      required: [competitionIds, checkedNodes]
+      properties:
+        competitionIds:
+          type: array
+          items: { type: string }
+        checkedNodes:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - VALIDATION_FAILED
+                - BINGYAN_KEY_INVALID
+                - BINGYAN_SCOPE_MISSING
+                - BINGYAN_RATE_LIMITED
+                - BINGYAN_UNAVAILABLE
+                - AUTH_REQUIRED
+                - AUTH_INVALID_CREDENTIALS
+                - AUTH_TOKEN_EXPIRED
+                - NOT_FOUND
+                - NICKNAME_TAKEN
+                - INTERNAL
+            message: { type: string, description: 面向用户的中文说明 }
+            details: { type: object, additionalProperties: true }
+            requestId: { type: string }
