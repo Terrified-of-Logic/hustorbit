@@ -9,3 +9,4 @@ coverage/
 .tmp/
 docs/material/
 __pycache__/
+AGENTS.md
