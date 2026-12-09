@@ -59,8 +59,8 @@ venv/
 .ruff_cache/
 
 # ---- 设计过程产物：本地保留，不入库 ----
-# 只放中间稿、脚本、试错导出。最终品牌资产放仓库根目录和 icons/，照常入库；
-# 定稿规范与导出图放 docs/spec/design，照常入库。
+# 只放中间稿、脚本、试错导出。新 logo 源文件在 design/Hustorbit-icon.svg（本地）；
+# app 实际使用的双色派生 SVG 在 apps/web/src/assets/logo-*.svg，照常入库。
 /docs/design/
 /design/
 /archive/

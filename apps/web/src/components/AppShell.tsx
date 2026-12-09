@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { motion, LayoutGroup } from 'framer-motion';
+import { motion, LayoutGroup, useReducedMotion } from 'framer-motion';
 import { cn } from 'cn';
 import { FlaskConical, LogOut, MessageSquare, User } from 'lucide-react';
-import { NavLink, Navigate, Outlet, useNavigate } from 'react-router';
+import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { CandidatesProvider } from '@/app/ai-candidates';
 import { useApp, useBingyan, useProfile, useQa } from '@/app/store';
 import type { BingyanStatus } from '@/app/store';
@@ -23,11 +23,11 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 import { Switch } from '@/components/ui/switch';
 
 const NAV = [
-  { to: '/app/competitions', label: '比赛' },
-  { to: '/app/plan', label: '备战计划' },
-  { to: '/app/courses', label: '课程' },
-  { to: '/app/academic', label: '学业' },
-  { to: '/app/teams', label: '组队' },
+  { to: '/app/competitions', label: '比赛', color: 'var(--competition)' },
+  { to: '/app/plan', label: '备战计划', color: 'var(--warning)' },
+  { to: '/app/courses', label: '课程', color: 'var(--course)' },
+  { to: '/app/academic', label: '学业', color: 'var(--academic)' },
+  { to: '/app/teams', label: '组队', color: 'var(--team)' },
 ];
 
 const STATUS_OPTIONS: { value: BingyanStatus; label: string }[] = [
@@ -44,9 +44,9 @@ function QaPanel() {
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button variant="outline" size="sm">
+        <Button variant="outline" size="sm" aria-label="演示状态">
           <FlaskConical className="size-3.5" />
-          演示状态
+          <span className="hidden sm:inline">演示状态</span>
         </Button>
       </SheetTrigger>
       <SheetContent side="right">
@@ -88,29 +88,30 @@ function QaPanel() {
   );
 }
 
-function TopNav() {
+function TopNav({ onChat }: { onChat: () => void }) {
   const { account, logout } = useApp();
+  const reduce = useReducedMotion();
   const navigate = useNavigate();
   return (
-    <header className="sticky top-0 z-30 border-b-2 border-ink bg-paper">
+    <header className="sticky top-0 z-30 border-b border-line bg-paper">
       <div className="mx-auto flex h-14 w-full max-w-[1480px] items-center gap-6 px-4 lg:px-6">
         <NavLink to="/">
           <Logo />
         </NavLink>
         <LayoutGroup>
-          <nav className="flex items-center gap-0.5">
+          <nav className="hidden items-center gap-0.5 md:flex">
             {NAV.map((item) => (
-              <NavLink key={item.to} to={item.to} className="relative px-3 py-1.5 text-sm">
+              <NavLink key={item.to} to={item.to} className="relative px-3 py-1.5 text-[14px] leading-[20px]">
                 {({ isActive }) => (
                   <>
                     {isActive ? (
                       <motion.span
                         layoutId="nav-active"
                         className="absolute inset-0 bg-ink"
-                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                        transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 34 }}
                       />
                     ) : null}
-                    <span className={cn('relative', isActive ? 'text-paper' : 'text-muted-foreground hover:text-ink')}>{item.label}</span>
+                    <span className={cn('relative', isActive ? 'text-paper' : 'text-ink-2 hover:text-ink')}>{item.label}</span>
                   </>
                 )}
               </NavLink>
@@ -118,12 +119,15 @@ function TopNav() {
           </nav>
         </LayoutGroup>
         <div className="ml-auto flex items-center gap-2">
+          <Button variant="ghost" size="icon" className="xl:hidden" aria-label="打开对话" onClick={onChat}>
+            <MessageSquare />
+          </Button>
           <QaPanel />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm">
                 <User className="size-3.5" />
-                {account?.nickname}
+                <span className="hidden sm:inline">{account?.nickname}</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-44">
@@ -147,9 +151,34 @@ function TopNav() {
   );
 }
 
+function MobileNav() {
+  return (
+    <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-paper md:hidden" aria-label="工作区导航">
+      {NAV.map((item) => (
+        <NavLink key={item.to} to={item.to} className="flex min-h-14 flex-col items-center justify-center gap-1 py-2">
+          {({ isActive }) => (
+            <>
+              <span
+                aria-hidden
+                className="size-1.5"
+                style={{ backgroundColor: item.color, opacity: isActive ? 1 : 0.35 }}
+              />
+              <span className={cn('text-[12px] leading-[16px]', isActive ? 'font-medium text-ink' : 'text-ink-2')}>
+                {item.label}
+              </span>
+            </>
+          )}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
 export function AppShell() {
   const { account } = useApp();
   const { profile } = useProfile();
+  const location = useLocation();
+  const reduce = useReducedMotion();
   const [chatOpen, setChatOpen] = useState(false);
 
   if (!account) return <Navigate to="/auth" replace />;
@@ -158,33 +187,34 @@ export function AppShell() {
   return (
     <CandidatesProvider key={account.id}>
     <div className="min-h-screen bg-paper">
-      <div className="bg-ink px-4 py-2 text-center">
-        <p className="kicker text-paper">演示数据：竞赛、培养方案、课表和成绩均为示例</p>
+      <div className="border-b border-line bg-paper-2 px-4 py-2 text-center">
+        <p className="meta-zh">预览数据：竞赛、培养方案、课表和成绩均为示例</p>
       </div>
-      <TopNav />
+      <TopNav onChat={() => setChatOpen(true)} />
       <ProfileBand />
-      <div className="mx-auto flex w-full max-w-[1480px] items-start gap-6 px-4 py-8 lg:px-6">
+      <div className="mx-auto flex w-full max-w-[1480px] items-start gap-6 px-4 py-8 pb-24 md:pb-8 lg:px-6">
         <main className="min-w-0 flex-1 space-y-8">
-          <Outlet />
+          <motion.div
+            key={location.pathname}
+            initial={reduce ? false : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <Outlet />
+          </motion.div>
         </main>
         <aside className="sticky top-20 hidden w-[360px] shrink-0 xl:block">
           <ChatPanel />
         </aside>
       </div>
-      <div className="fixed right-4 bottom-4 xl:hidden">
-        <Sheet open={chatOpen} onOpenChange={setChatOpen}>
-          <SheetTrigger asChild>
-            <Button size="icon" className="size-11" aria-label="打开对话">
-              <MessageSquare />
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="right" className="w-full gap-0 p-0 sm:max-w-[380px]">
-            <SheetTitle className="sr-only">对话</SheetTitle>
-            <SheetDescription className="sr-only">向 Hustorbit 助手提问</SheetDescription>
-            <ChatPanel onOpenSettings={() => setChatOpen(false)} />
-          </SheetContent>
-        </Sheet>
-      </div>
+      <Sheet open={chatOpen} onOpenChange={setChatOpen}>
+        <SheetContent side="right" className="w-full gap-0 p-0 sm:max-w-[380px]">
+          <SheetTitle className="sr-only">对话</SheetTitle>
+          <SheetDescription className="sr-only">向 Hustorbit 助手提问</SheetDescription>
+          <ChatPanel onOpenSettings={() => setChatOpen(false)} />
+        </SheetContent>
+      </Sheet>
+      <MobileNav />
     </div>
     </CandidatesProvider>
   );

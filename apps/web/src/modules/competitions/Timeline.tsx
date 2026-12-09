@@ -21,7 +21,7 @@ export function Timeline({ nodes, checked, onToggle }: Props) {
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className={cn('font-medium', done && 'text-muted-foreground line-through')}>{node.title}</span>
               <span className="text-xs text-muted-foreground tabular-nums">{shortDate(node.date)}</span>
-              <Badge variant="outline" className="text-[10px] text-muted-foreground">
+              <Badge variant="outline" className="text-[11px] leading-[16px] text-muted-foreground">
                 {node.kind}
               </Badge>
               {node.past ? <Badge variant="outline">{done ? '已完成' : '已过期'}</Badge> : null}

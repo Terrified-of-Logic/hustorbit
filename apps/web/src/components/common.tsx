@@ -15,6 +15,14 @@ const ACCENT_VAR: Record<Accent, string> = {
   academic: 'var(--academic)',
 };
 
+/** 页面级色边比功能块少一个约束：组队没有形状，只用朱红。 */
+type PageAccent = Accent | 'team';
+
+const PAGE_ACCENT_VAR: Record<PageAccent, string> = {
+  ...ACCENT_VAR,
+  team: 'var(--team)',
+};
+
 /** 形状跟着语义走：比赛三角、课程方、学业圆。 */
 export function AccentGlyph({ accent }: { accent: Accent }) {
   const color = ACCENT_VAR[accent];
@@ -33,9 +41,9 @@ export function Reveal({ children, delay = 0, className }: { children: ReactNode
   return (
     <motion.div
       className={className}
-      initial={reduce ? false : { opacity: 0, y: 16 }}
+      initial={reduce ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.36, delay, ease: [0.22, 1, 0.36, 1] }}
     >
       {children}
     </motion.div>
@@ -72,18 +80,46 @@ export function PageHeader({
   description,
   kicker,
   actions,
+  accent,
+  variant = 'line',
 }: {
   title: string;
   description?: string;
   kicker?: string;
   actions?: ReactNode;
+  /** 页面级模块色：line 画 2px 底边，bar 换成标题左侧的竖条。 */
+  accent?: PageAccent;
+  variant?: 'line' | 'bar';
 }) {
+  const reduce = useReducedMotion();
+  const showBar = Boolean(accent && variant === 'bar');
+
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4 border-b-2 border-ink pb-4">
+    <div
+      className={cn(
+        'flex flex-wrap items-end justify-between gap-4 pb-5',
+        accent && variant === 'line' ? 'border-b-2 border-solid' : 'border-b border-line-strong',
+      )}
+      style={accent && variant === 'line' ? { borderBottomColor: PAGE_ACCENT_VAR[accent] } : undefined}
+    >
       <div className="space-y-2">
-        {kicker ? <div className="kicker text-muted-foreground">{kicker}</div> : null}
-        <h1 className="text-3xl font-light tracking-tight">{title}</h1>
-        {description ? <p className="max-w-2xl text-sm text-muted-foreground">{description}</p> : null}
+        {kicker ? <div className="meta-zh">{kicker}</div> : null}
+        <div className="flex items-start gap-4">
+          {showBar ? (
+            <motion.span
+              aria-hidden
+              initial={reduce ? false : { opacity: 0, scaleY: 0.6 }}
+              animate={{ opacity: 1, scaleY: 1 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              className="mt-0.5 block h-12 w-2 shrink-0 origin-top sm:h-14 sm:w-2.5"
+              style={{ backgroundColor: accent ? PAGE_ACCENT_VAR[accent] : undefined }}
+            />
+          ) : null}
+          <div className="min-w-0 space-y-2">
+            <h1 className="h2">{title}</h1>
+            {description ? <p className="body-text max-w-2xl text-ink-2">{description}</p> : null}
+          </div>
+        </div>
       </div>
       {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
     </div>
@@ -109,13 +145,13 @@ export function SectionCard({
   contentClassName?: string;
 }) {
   return (
-    <Card className={className}>
+    <Card className={className} style={accent ? { borderTop: `2px solid ${ACCENT_VAR[accent]}` } : undefined}>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 font-normal">
+        <CardTitle className="h3 flex items-center gap-2">
           {accent ? <AccentGlyph accent={accent} /> : null}
           {title}
         </CardTitle>
-        {description ? <CardDescription>{description}</CardDescription> : null}
+        {description ? <CardDescription className="body-text text-ink-2">{description}</CardDescription> : null}
         {actions ? <CardAction>{actions}</CardAction> : null}
       </CardHeader>
       <CardContent className={contentClassName}>{children}</CardContent>
@@ -136,17 +172,17 @@ export function Metric({
 }) {
   return (
     <div className="space-y-1.5">
-      <div className="kicker text-muted-foreground">{label}</div>
+      <div className="meta-zh">{label}</div>
       <div
         className={cn(
-          'text-4xl font-light tabular-nums',
+          'text-[40px] leading-[44px] font-normal tabular',
           tone === 'positive' && 'text-success-ink',
-          tone === 'negative' && 'text-destructive',
+          tone === 'negative' && 'text-destructive-ink',
         )}
       >
         {value}
       </div>
-      {hint ? <div className="text-xs text-muted-foreground">{hint}</div> : null}
+      {hint ? <div className="meta-zh">{hint}</div> : null}
     </div>
   );
 }
@@ -189,7 +225,7 @@ export function ScoreRing({
         y={center}
         textAnchor="middle"
         dominantBaseline="central"
-        className="fill-foreground font-light tabular-nums"
+        className="fill-foreground font-normal tabular"
         fontSize={Math.round(size * 0.3)}
       >
         {Math.round(clamped)}
@@ -237,24 +273,24 @@ export function StateBanner({
 
 /** 示例数据标记：黑底白字的实心标签。 */
 export function SampleTag() {
-  return <span className="kicker bg-ink px-1.5 py-0.5 text-paper">示例数据</span>;
+  return <span className="meta-zh bg-ink px-2 py-0.5 text-paper">示例数据</span>;
 }
 
 /** 「为什么是你」和「为什么是现在」两组理由。 */
 export function ReasonList({ whyYou, whyNow }: { whyYou: string[]; whyNow: string[] }) {
   return (
-    <div className="grid gap-3 text-sm sm:grid-cols-2">
+    <div className="grid gap-3 text-[14px] leading-[24px] sm:grid-cols-2">
       <div className="border-l-2 border-brand pl-3">
-        <div className="kicker text-brand-deep">为什么是你</div>
-        <ul className="mt-1.5 space-y-1 text-muted-foreground">
+        <div className="meta-zh">为什么是你</div>
+        <ul className="mt-1.5 space-y-1 text-ink-2">
           {whyYou.map((reason) => (
             <li key={reason}>{reason}</li>
           ))}
         </ul>
       </div>
       <div className="border-l-2 border-line-strong pl-3">
-        <div className="kicker text-muted-foreground">为什么是现在</div>
-        <ul className="mt-1.5 space-y-1 text-muted-foreground">
+        <div className="meta-zh">为什么是现在</div>
+        <ul className="mt-1.5 space-y-1 text-ink-2">
           {whyNow.map((reason) => (
             <li key={reason}>{reason}</li>
           ))}
@@ -267,10 +303,10 @@ export function ReasonList({ whyYou, whyNow }: { whyYou: string[]; whyNow: strin
 /** 数据截至日期和收录量，任何展示竞赛数据的页面都要带上。 */
 export function DataFreshness({ crawledAt, total, open }: { crawledAt: string; total: number; open?: number }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-      <span className="kicker">数据截至 {shortDate(crawledAt)}</span>
-      <span className="kicker">已收录 {total} 场</span>
-      {open === undefined ? null : <span className="kicker">{open} 场可报名</span>}
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <span className="meta-zh tabular">数据截至 {shortDate(crawledAt)}</span>
+      <span className="meta-zh tabular">已收录 {total} 场</span>
+      {open === undefined ? null : <span className="meta-zh tabular">{open} 场可报名</span>}
       <SampleTag />
     </div>
   );

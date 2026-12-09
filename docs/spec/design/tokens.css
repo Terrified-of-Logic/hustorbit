@@ -7,11 +7,11 @@
 :root {
   /* ---------- 纸面 ---------- */
   --paper: #f4ecde;
-  --paper-2: #e9ddcb;
+  --paper-2: #dcddc8;   /* 第二纸面：《Composition VIII》灰绿白 */
   --card: #fbf8f0;
   --ink: #2a201c;
   --ink-2: #6a5d51;
-  --ink-3: #756858;
+  --ink-3: #65594d;     /* 纸面 5.79:1，纸-2 上 4.93:1 */
   --line: #d9ccba;
   --line-strong: #bfae95;
 
@@ -51,21 +51,29 @@
   --destructive-ink: #7d1f0e;
   --destructive-soft: #f2d9d2;
 
-  /* ---------- 夜空 ---------- */
-  --night: #17110f;
-  --night-2: #251c18;
-  --night-3: #2e2420;
-  --night-line: rgba(243, 235, 221, 0.16);
-  --night-ink: #f3ebdd;
-  --night-ink-2: #c9bfae;
-  --night-indigo: #3b3a6b;
+  /* ---------- 夜空 ----------
+     三色底，全部从《Several Circles》的**背景**采样（排除所有圆和月亮）：
+     深蓝 #1d2124（外圈）→ 更深蓝 #141619（中圈）→ 黑蓝 #05070a（圆的周围）。 */
+  --night: #191e28;
+  --night-2: #11151d;
+  --night-3: #05070a;
+  --night-line: rgba(232, 226, 214, 0.16);
+  --night-ink: #e8e2d6;
+  --night-ink-2: #9fa6ae;
+  --night-indigo: #1b2a6e;
   --night-competition: #8fa3d9;
   --night-course: #a9be8a;
   --night-academic: #c3aed6;
   --night-team: #e08a72;
-  --night-yellow: #e8c35a;
-  --night-coral: #d97c63;
-  --night-cyan: #8fa3d9;      /* 旧名保留，值改为灰蓝 */
+  --night-yellow: #d9af31;
+  --night-coral: #c0663a;
+  --night-cyan: #7fbcb9;
+
+  /* ---------- 动效 ---------- */
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+  --motion-enter: 360ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* ---------- 字体 ---------- */
   --font-sans:

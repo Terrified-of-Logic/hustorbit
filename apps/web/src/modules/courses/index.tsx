@@ -182,6 +182,8 @@ export function CoursesPage() {
     <div className="space-y-6">
       <PageHeader
         title="课程"
+        accent="course"
+        variant="bar"
         description={
           status === 'disconnected' ? '连接冰岩后读取本学期课表和已修课程，也可以先手动添加' : '本学期课表、已修课程和每门课对总加权的拉动'
         }
@@ -253,7 +255,7 @@ export function CoursesPage() {
 
       {status === 'disconnected' ? (
         <div className="grid gap-4 lg:grid-cols-2">
-          <SectionCard title="连接冰岩" description="贴上 Key，读取本学期课表和已修课程">
+          <SectionCard title="连接冰岩" description="贴上 Key，读取本学期课表和已修课程" accent="course">
             <div className="space-y-3">
               <div className="space-y-1.5">
                 <Label htmlFor="courses-key">冰岩 Key</Label>
@@ -284,7 +286,7 @@ export function CoursesPage() {
             </div>
           </SectionCard>
 
-          <SectionCard title="手动添加课程" description="成绩留空表示在修。手动课程没有评价和资料链接。">
+          <SectionCard title="手动添加课程" description="成绩留空表示在修。手动课程没有评价和资料链接。" accent="course">
             <div className="space-y-3">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5 sm:col-span-2">

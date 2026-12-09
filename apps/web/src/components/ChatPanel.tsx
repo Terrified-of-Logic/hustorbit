@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { cn } from 'cn';
 import { Bot, Send, Square, Trash2 } from 'lucide-react';
 import { Link } from 'react-router';
@@ -34,6 +35,7 @@ export function ChatPanel({ onOpenSettings }: { onOpenSettings?: () => void }) {
   const [clearing, setClearing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState<ChatTurn | null>(null);
+  const reduce = useReducedMotion();
   const active = useRef<AbortController | null>(null);
   const transcript = useRef<HTMLDivElement>(null);
 
@@ -109,7 +111,13 @@ export function ChatPanel({ onOpenSettings }: { onOpenSettings?: () => void }) {
         <div ref={transcript} aria-live="polite" className="flex-1 space-y-3 overflow-y-auto pr-1">
           {messages.length === 0 ? <p className="text-sm text-muted-foreground">可以问竞赛、课程或推免规则。</p> : null}
           {messages.map(({ id, role, content, sources }) => (
-            <div key={id} className={cn('flex flex-col gap-1', role === 'user' ? 'items-end' : 'items-start')}>
+            <motion.div
+              key={id}
+              initial={reduce ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              className={cn('flex flex-col gap-1', role === 'user' ? 'items-end' : 'items-start')}
+            >
               <p className={cn('max-w-[92%] rounded-lg px-3 py-2 text-sm whitespace-pre-wrap break-words', role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground')}>
                 {content}
               </p>
@@ -118,7 +126,7 @@ export function ChatPanel({ onOpenSettings }: { onOpenSettings?: () => void }) {
                   <li key={url}><a href={url} target="_blank" rel="noreferrer" className="underline underline-offset-4">{title || '查看来源'}</a></li>
                 ))}
               </ul> : null}
-            </div>
+            </motion.div>
           ))}
           {pending ? <p role="status" className="text-sm text-muted-foreground">正在等候回答…</p> : null}
           {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}

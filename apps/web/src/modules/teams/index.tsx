@@ -7,7 +7,7 @@ import { buildPrepTimeline, competitionStatus } from '@hustorbit/rules';
 import type { Competition, Interest } from '@hustorbit/rules';
 import { useApp, useData, useProfile } from '@/app/store';
 import { readJson, writeJson } from '@/app/storage';
-import { EmptyState, PageHeader, StateBanner } from '@/components/common';
+import { EmptyState, PageHeader, Reveal, StateBanner } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -162,7 +162,7 @@ function MyTeamCard({
                         <span className={cn('text-sm', checked && 'text-muted-foreground line-through')}>{node.title}</span>
                         <span className="ml-2 text-xs text-muted-foreground tabular-nums">{shortDate(node.date)}</span>
                         {node.past ? (
-                          <Badge variant="outline" className="ml-2 text-[10px] text-muted-foreground">
+                          <Badge variant="outline" className="ml-2 text-[11px] leading-[16px] text-muted-foreground">
                             已过期
                           </Badge>
                         ) : null}
@@ -269,7 +269,7 @@ function RecruitCard({
   const full = team.members.length >= team.maxSize;
   const owner = team.members.find((member) => member.id === team.ownerId);
   return (
-    <Card className="flex h-full flex-col">
+    <Card className="flex h-full flex-col motion-safe:transition-transform motion-safe:duration-200 motion-safe:hover:-translate-y-0.5">
       <CardHeader>
         <CardTitle className="text-base">{team.name}</CardTitle>
         <CardDescription>
@@ -533,6 +533,8 @@ export function TeamsPage() {
       <PageHeader
         title="组队"
         description="按比赛找人，共享备战时间线和任务"
+        accent="team"
+        variant="bar"
         actions={
           <Button data-action="create-team" onClick={() => setCreateOpen(true)}>
             <Plus className="size-4" />
@@ -559,30 +561,31 @@ export function TeamsPage() {
           <EmptyState title="还没有加入队伍" description="从下方选择一支缺人的队伍，或自己创建一支" />
         ) : (
           <div className="grid gap-4 xl:grid-cols-2">
-            {myTeams.map((team) => (
-              <MyTeamCard
-                key={team.id}
-                team={team}
-                competition={byId.get(team.competitionId)}
-                today={today}
-                meId={me?.id ?? ''}
-                onToggleNode={(nodeId) =>
-                  updateTeam(team.id, (current) => ({ ...current, checked: { ...current.checked, [nodeId]: !current.checked[nodeId] } }))
-                }
-                onAddTask={(title, assigneeId) =>
-                  updateTeam(team.id, (current) => ({ ...current, tasks: [...current.tasks, { id: uid(), title, assigneeId, done: false }] }))
-                }
-                onToggleTask={(taskId) =>
-                  updateTeam(team.id, (current) => ({
-                    ...current,
-                    tasks: current.tasks.map((task) => (task.id === taskId ? { ...task, done: !task.done } : task)),
-                  }))
-                }
-                onRemoveTask={(taskId) =>
-                  updateTeam(team.id, (current) => ({ ...current, tasks: current.tasks.filter((task) => task.id !== taskId) }))
-                }
-                onLeave={() => setLeaving(team)}
-              />
+            {myTeams.map((team, index) => (
+              <Reveal key={team.id} delay={Math.min(index, 5) * 0.03} className="h-full">
+                <MyTeamCard
+                  team={team}
+                  competition={byId.get(team.competitionId)}
+                  today={today}
+                  meId={me?.id ?? ''}
+                  onToggleNode={(nodeId) =>
+                    updateTeam(team.id, (current) => ({ ...current, checked: { ...current.checked, [nodeId]: !current.checked[nodeId] } }))
+                  }
+                  onAddTask={(title, assigneeId) =>
+                    updateTeam(team.id, (current) => ({ ...current, tasks: [...current.tasks, { id: uid(), title, assigneeId, done: false }] }))
+                  }
+                  onToggleTask={(taskId) =>
+                    updateTeam(team.id, (current) => ({
+                      ...current,
+                      tasks: current.tasks.map((task) => (task.id === taskId ? { ...task, done: !task.done } : task)),
+                    }))
+                  }
+                  onRemoveTask={(taskId) =>
+                    updateTeam(team.id, (current) => ({ ...current, tasks: current.tasks.filter((task) => task.id !== taskId) }))
+                  }
+                  onLeave={() => setLeaving(team)}
+                />
+              </Reveal>
             ))}
           </div>
         )}
@@ -626,8 +629,10 @@ export function TeamsPage() {
           />
         ) : (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {recruiting.map((team) => (
-              <RecruitCard key={team.id} team={team} competition={byId.get(team.competitionId)} today={today} onJoin={() => join(team.id)} />
+            {recruiting.map((team, index) => (
+              <Reveal key={team.id} delay={Math.min(index, 5) * 0.03} className="h-full">
+                <RecruitCard team={team} competition={byId.get(team.competitionId)} today={today} onJoin={() => join(team.id)} />
+              </Reveal>
             ))}
           </div>
         )}

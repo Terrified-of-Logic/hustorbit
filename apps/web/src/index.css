@@ -18,6 +18,8 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-ink: var(--destructive-ink);
+  --color-destructive-soft: var(--destructive-soft);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -35,7 +37,7 @@
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
 
-  /* 三块各一个色相：比赛蓝、课程绿、学业紫。形状也各一个：三角、方、圆。 */
+  /* 三块各一个色相：比赛钴蓝、课程橄榄、学业梅紫、组队朱红。形状也各一个。 */
   --color-competition: var(--competition);
   --color-competition-ink: var(--competition-ink);
   --color-competition-soft: var(--competition-soft);
@@ -56,12 +58,20 @@
   --color-warning-ink: var(--warning-ink);
   --color-warning-soft: var(--warning-soft);
 
-  /* 夜空带：星轨只画在这上面。 */
+  /* 夜空带：只用于落地页首屏/结尾、工作区顶带、登录品牌面板。 */
   --color-night: var(--night);
   --color-night-2: var(--night-2);
+  --color-night-3: var(--night-3);
   --color-night-line: var(--night-line);
   --color-night-ink: var(--night-ink);
   --color-night-ink-2: var(--night-ink-2);
+  --color-night-indigo: var(--night-indigo);
+  --color-night-competition: var(--night-competition);
+  --color-night-course: var(--night-course);
+  --color-night-academic: var(--night-academic);
+  --color-night-team: var(--night-team);
+  --color-night-yellow: var(--night-yellow);
+  --color-night-coral: var(--night-coral);
   --color-night-cyan: var(--night-cyan);
 
   --radius-sm: 0px;
@@ -75,84 +85,104 @@
     'Inter Variable', 'Inter', 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui,
     sans-serif;
   --font-mono:
-    'JetBrains Mono Variable', 'JetBrains Mono', 'Noto Sans SC', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --text-xs: 12px;
+  --text-xs--line-height: 18px;
+  --text-sm: 14px;
+  --text-sm--line-height: 24px;
+  --text-base: 16px;
+  --text-base--line-height: 26px;
 }
 
 /*
- * 视觉方向：品牌蓝主轴、直角体系、星轨。
- * 中性灰阶和粉彩取自 Kimi 品牌手册（#E1E3E6 #C3C3C3 #8D9390 #707070 #121212 #FFFFFF，
- * 粉彩 #FFD1D4 #B3F4A8 #A0DAF7 #F4F9A7 #DFC8F5），主轴是品牌蓝 #007CFF。
- * 规则：粉彩做面，高饱和只做点和线；彩色面积不超过 5%。
- * 夜空带用深海军蓝 #002F5B，星轨是绕极点的同心圆弧，不做 3D、WebGL、粒子。
+ * 康定斯基 / 包豪斯体系（docs/spec/design/tokens.css）。
+ * 纸面是暖奶油，夜空是暖黑；颜色是编码：比赛钴蓝、课程橄榄、学业梅紫、组队朱红。
+ * 黄色只做截止/风险/主行动强调，不做第四个模块色。直角、无阴影、无玻璃。
  */
 :root {
   --radius: 0px;
 
-  /* 中性 */
-  --paper: #faf9f7;
-  --paper-2: #eef0f2;
-  --ink: #121212;
-  --ink-2: #707070;
-  --ink-3: #8d9390;
-  --line: #e1e3e6;
-  --line-strong: #c3c3c3;
+  /* 动效：短、轻、只做位移和淡入；不做弹跳和缩放强调 */
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+  --motion-enter: 360ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* 主轴 */
-  --brand: #007cff;
-  --brand-deep: #0a5fd0;
-  --brand-bright: #00a1ff;
-  --brand-soft: #d9ecff;
-  --brand-pastel: #a0daf7;
+  /* 纸面：主纸是暖奶油，次级纸用《Composition VIII》的灰绿白做冷暖对照 */
+  --paper: #f4ecde;
+  --paper-2: #dcddc8;
+  --card: #fbf8f0;
+  --ink: #2a201c;
+  --ink-2: #6a5d51;
+  --ink-3: #65594d;
+  --line: #d9ccba;
+  --line-strong: #bfae95;
+
+  /* 品牌 */
+  --brand: #2b4c8c;
+  --brand-deep: #1f3a6e;
+  --brand-bright: #5b7bd5;
+  --brand-soft: #dce6f2;
+  --brand-pastel: #a9bedc;
 
   /* shadcn */
   --background: var(--paper);
   --foreground: var(--ink);
-  --card: #ffffff;
   --card-foreground: var(--ink);
-  --popover: #ffffff;
+  --popover: var(--card);
   --popover-foreground: var(--ink);
-  --primary: var(--brand-deep);
-  --primary-foreground: #ffffff;
+  --primary: var(--ink);
+  --primary-foreground: var(--paper);
   --secondary: var(--paper-2);
   --secondary-foreground: var(--ink);
   --muted: var(--paper-2);
   --muted-foreground: var(--ink-2);
   --accent: var(--brand-soft);
   --accent-foreground: var(--brand-deep);
-  --destructive: #c21f2b;
+  --destructive: #a52d16;
+  --destructive-ink: #7d1f0e;
+  --destructive-soft: #f2d9d2;
   --border: var(--line);
   --input: var(--line-strong);
   --ring: var(--brand);
 
-  /* 三块 */
-  --competition: #007cff;
-  --competition-ink: #0a5fd0;
-  --competition-soft: #d9ecff;
-  --course: #0e9a44;
-  --course-ink: #0b7a35;
-  --course-soft: #b3f4a8;
-  --academic: #8b5cf6;
-  --academic-ink: #6d3fd6;
-  --academic-soft: #dfc8f5;
-  --team: #ff3849;
-  --team-ink: #c21f2b;
-  --team-soft: #ffd1d4;
+  /* 语义 */
+  --competition: #2b5fa8;
+  --competition-ink: #1f3a6e;
+  --competition-soft: #dce6f2;
+  --course: #6f7d4a;
+  --course-ink: #4f552c;
+  --course-soft: #e4e3c9;
+  --academic: #5b3a63;
+  --academic-ink: #4b2f52;
+  --academic-soft: #e6d9e8;
+  --team: #b83b2b;
+  --team-ink: #8e2a1e;
+  --team-soft: #f2d9d2;
 
-  /* 状态 */
-  --success: #16c456;
-  --success-ink: #0b7a35;
-  --success-soft: #b3f4a8;
-  --warning: #ffd230;
-  --warning-ink: #8a6a00;
-  --warning-soft: #f4f9a7;
+  --success: #4f7a3a;
+  --success-ink: #3f5f2e;
+  --success-soft: #dde6c9;
+  --warning: #cd9a19;
+  --warning-ink: #7a4e12;
+  --warning-soft: #f3e5c2;
 
-  /* 夜空 */
-  --night: #002f5b;
-  --night-2: #0a3a66;
-  --night-line: rgba(255, 255, 255, 0.14);
-  --night-ink: #ffffff;
-  --night-ink-2: #a0daf7;
-  --night-cyan: #00f6ff;
+  /* 夜空：三色底，从《Several Circles》的背景采样（排除圆和月亮） */
+  --night: #191e28;
+  --night-2: #11151d;
+  --night-3: #05070a;
+  --night-line: rgba(232, 226, 214, 0.16);
+  --night-ink: #e8e2d6;
+  --night-ink-2: #9fa6ae;
+  --night-indigo: #1b2a6e;
+  --night-competition: #8fa3d9;
+  --night-course: #a9be8a;
+  --night-academic: #c3aed6;
+  --night-team: #e08a72;
+  --night-yellow: #d9af31;
+  --night-coral: #c0663a;
+  --night-cyan: #7fbcb9;
 }
 
 @layer base {
@@ -162,6 +192,11 @@
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  ::selection {
+    background: var(--brand);
+    color: var(--paper);
   }
 }
 
@@ -188,7 +223,7 @@
   border-radius: 0;
 }
 
-/* 无阴影：卡片靠底色区分，不画边线。 */
+/* 无阴影。 */
 [data-slot='card'],
 [data-slot='dialog-content'],
 [data-slot='sheet-content'],
@@ -201,53 +236,121 @@
   --tw-ring-shadow: 0 0 #0000;
 }
 
-/* 元信息：等宽、小号、大写。 */
+/* ---------- 字阶：8 档 ---------- */
+.display {
+  font-family: var(--font-sans);
+  font-size: clamp(32px, 9vw, 56px);
+  line-height: 1.12;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.h2 {
+  font-family: var(--font-sans);
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+@media (max-width: 640px) {
+  .h2 {
+    font-size: 30px;
+    line-height: 36px;
+  }
+}
+
+.h3 {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.body-text {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 24px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* 只有拉丁/数字的 kicker。中文元信息用 .meta-zh。 */
 .kicker {
   font-family: var(--font-mono);
   font-size: 11px;
+  line-height: 16px;
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
-/* 章节编号：极浅的大数字，和标题基线对齐。 */
-.section-number {
-  font-size: 56px;
-  font-weight: 800;
-  line-height: 0.8;
-  color: var(--line);
+.meta-zh {
+  /* type-exempt: typography.md 的 small 角色就是 12/18 */
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-2);
+}
+
+.tabular {
   font-variant-numeric: tabular-nums;
 }
 
-/* 点阵网格：纸色上用墨色点，夜空上用白点。 */
+/* 章节编号：装饰性的浅色大数字。 */
+.section-number {
+  font-size: 56px;
+  font-weight: 300;
+  line-height: 1.12;
+  color: var(--line-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 点阵网格：纸色上用墨色点，夜空上用奶油点。 */
 .dot-grid {
-  background-image: radial-gradient(rgba(18, 18, 18, 0.16) 1px, transparent 1.5px);
+  background-image: radial-gradient(rgba(42, 32, 28, 0.16) 1px, transparent 1.5px);
   background-size: 22px 22px;
 }
 
 .dot-grid-light {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.18) 1px, transparent 1.5px);
+  background-image: radial-gradient(rgba(243, 235, 221, 0.18) 1px, transparent 1.5px);
   background-size: 22px 22px;
 }
 
-/* 夜空底上的按钮：白底蓝字，和描边白字。写在 @layer 之外，压过组件自带样式。 */
+/* 夜空底上的按钮：奶油底、暖黑字；描边用奶油。 */
 .btn-on-brand,
 .btn-on-brand:hover {
-  background-color: #ffffff;
-  color: var(--primary);
+  background-color: var(--night-ink);
+  color: var(--night);
 }
 
 .btn-on-brand:hover {
-  background-color: rgba(255, 255, 255, 0.9);
+  background-color: #fff7e8;
 }
 
 .btn-ghost-on-brand,
 .btn-ghost-on-brand:hover {
   background-color: transparent;
-  color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.6);
+  color: var(--night-ink);
+  border-color: rgba(243, 235, 221, 0.55);
 }
 
 .btn-ghost-on-brand:hover {
-  background-color: rgba(255, 255, 255, 0.12);
+  background-color: rgba(243, 235, 221, 0.1);
+}
+
+/* 减少动效：CSS 动画和过渡全部压到瞬时；Framer 组件各自用 useReducedMotion 处理。 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

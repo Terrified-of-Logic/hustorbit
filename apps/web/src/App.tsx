@@ -13,26 +13,26 @@ import { LandingPage } from '@/pages/Landing';
 import { OnboardingPage } from '@/pages/Onboarding';
 
 function RequireAuth({ children }: { children: ReactNode }) {
-  const { account } = useApp();
+  const { account, sessionStatus, sessionError, restoreSession, logout } = useApp();
+  if (sessionStatus === 'loading') {
+    return (
+      <main className="mx-auto max-w-md px-6 py-20">
+        <p role="status" className="body-text">正在恢复登录…</p>
+      </main>
+    );
+  }
+  if (sessionStatus === 'error') {
+    return (
+      <main className="mx-auto max-w-md space-y-4 px-6 py-20">
+        <p role="alert" className="text-[14px] leading-[24px] text-destructive-ink">{sessionError}</p>
+        <div className="flex gap-2">
+          <Button onClick={() => void restoreSession()}>重试</Button>
+          <Button variant="outline" onClick={logout}>退出登录</Button>
+        </div>
+      </main>
+    );
+  }
   return account ? children : <Navigate to="/auth" replace />;
-}
-
-function SessionGate({ children }: { children: ReactNode }) {
-  const { sessionStatus, sessionError, restoreSession, logout } = useApp();
-  if (sessionStatus === 'ready') return children;
-  return (
-    <main className="mx-auto max-w-md space-y-4 px-6 py-20">
-      {sessionStatus === 'loading' ? <p role="status">正在恢复登录…</p> : (
-        <>
-          <p role="alert">{sessionError}</p>
-          <div className="flex gap-2">
-            <Button onClick={() => void restoreSession()}>重试</Button>
-            <Button variant="outline" onClick={logout}>退出登录</Button>
-          </div>
-        </>
-      )}
-    </main>
-  );
 }
 
 export default function App() {
@@ -41,7 +41,6 @@ export default function App() {
       <QaProvider>
         <DataProvider>
           <BrowserRouter>
-            <SessionGate>
             <Routes>
               <Route path="/" element={<LandingPage />} />
               <Route path="/auth" element={<AuthPage />} />
@@ -71,7 +70,6 @@ export default function App() {
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
-            </SessionGate>
           </BrowserRouter>
         </DataProvider>
       </QaProvider>

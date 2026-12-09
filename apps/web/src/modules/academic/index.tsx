@@ -157,7 +157,7 @@ function CurriculumCard({ model, manualCount }: { model: AcademicModel; manualCo
             ).map(([label, value]) => (
               <div key={label}>
                 <dt className="text-xs text-muted-foreground">{label}</dt>
-                <dd className="text-lg font-semibold tabular-nums">
+                <dd className="text-[16px] leading-[24px] font-semibold tabular">
                   {value}
                   <span className="ml-1 text-xs font-normal text-muted-foreground">学分</span>
                 </dd>
@@ -433,7 +433,7 @@ function AcademicContent({ profile }: { profile: Profile }) {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="学业" description="培养方案、加权和 GPA 推演，都按你学院的细则和培养方案算" />
+      <PageHeader title="学业" description="培养方案、加权和 GPA 推演，都按你学院的细则和培养方案算" accent="academic" variant="bar" />
 
       {status === 'expired' ? (
         <StateBanner

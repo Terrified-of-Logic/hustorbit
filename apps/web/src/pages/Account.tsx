@@ -111,7 +111,7 @@ export function AccountPage() {
         <div className="space-y-3">
           <div className="flex items-center gap-4">
             <Slider aria-label="目标加权" className="flex-1" min={60} max={100} step={0.5} value={[targetDraft ?? target]} onValueChange={([value]) => setTargetDraft(value)} />
-            <span className="w-14 text-right text-lg font-semibold tabular-nums">{(targetDraft ?? target).toFixed(1)}</span>
+            <span className="w-14 text-right text-[16px] leading-[24px] font-semibold tabular">{(targetDraft ?? target).toFixed(1)}</span>
           </div>
           {targetDraft !== null ? <div className="flex gap-2">
             <Button size="sm" variant="outline" disabled={busy} onClick={() => { setTargetDraft(null); setTargetError(null); }}>取消</Button>

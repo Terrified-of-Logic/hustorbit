@@ -12,6 +12,7 @@ import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { CompetitionCard } from './CompetitionCard';
 import { CompetitionDetail } from './CompetitionDetail';
+import { DeadlineOrbit } from './DeadlineOrbit';
 import { LEVELS, isOpen, type LevelFilter } from './labels';
 import { Timeline } from './Timeline';
 
@@ -63,6 +64,8 @@ export function CompetitionsPage() {
         <PageHeader
           title="比赛"
           description="按你的画像排序，每条附推荐理由"
+          accent="competition"
+          variant="bar"
           actions={<LevelFilterBar value={level} onChange={setLevel} />}
         />
         {loading || error ? null : <DataFreshness crawledAt={crawledAt} total={competitions.length} open={openTotal} />}
@@ -173,7 +176,7 @@ export function PlanPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <PageHeader title="备战计划" description="按报名截止日生成备战节点，勾选记录进度" />
+        <PageHeader title="备战计划" description="按报名截止日生成备战节点，勾选记录进度" accent="competition" variant="bar" />
         <p className="text-xs text-muted-foreground">进度保存在当前浏览器</p>
       </div>
 
@@ -196,6 +199,8 @@ export function PlanPage() {
           }
         />
       ) : null}
+
+      {!loading && !error && items.length > 0 ? <DeadlineOrbit items={items} today={today} /> : null}
 
       {!loading && !error && items.length === 0 ? (
         <EmptyState

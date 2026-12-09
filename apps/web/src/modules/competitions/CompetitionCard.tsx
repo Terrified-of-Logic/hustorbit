@@ -19,6 +19,7 @@ export function CompetitionCard({ item, inPlan, muted = false, onToggle, onOpen 
   const { competition, score, status, eligible } = item;
   return (
     <Card
+      style={{ borderTop: '2px solid var(--competition)' }}
       className={cn(
         'motion-safe:transition-transform motion-safe:duration-200 motion-safe:hover:-translate-y-0.5',
         (muted || !eligible) && 'opacity-60',
