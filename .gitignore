@@ -59,7 +59,12 @@ venv/
 .ruff_cache/
 
 # ---- 设计过程产物：本地保留，不入库 ----
+# 只放中间稿、脚本、试错导出。最终品牌资产放仓库根目录和 icons/，照常入库；
+# 定稿规范与导出图放 docs/spec/design，照常入库。
 /docs/design/
+/design/
+/archive/
+/logo/
 
 # ---- 其他本地资料 ----
 docs/material/

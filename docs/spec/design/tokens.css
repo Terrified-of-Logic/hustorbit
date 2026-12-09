@@ -1,0 +1,152 @@
+/*
+ * Hustorbit Design Tokens v1.0
+ * 用法：替换 apps/web/src/index.css 里 :root 的对应变量；@theme inline 的颜色映射不用动。
+ * 颜色：康定斯基 / 包豪斯体系。字体：Inter + JetBrains Mono + 系统中文。
+ */
+
+:root {
+  /* ---------- 纸面 ---------- */
+  --paper: #f4ecde;
+  --paper-2: #e9ddcb;
+  --card: #fbf8f0;
+  --ink: #2a201c;
+  --ink-2: #6a5d51;
+  --ink-3: #756858;
+  --line: #d9ccba;
+  --line-strong: #bfae95;
+
+  /* ---------- 品牌 ---------- */
+  --brand: #2b4c8c;
+  --brand-deep: #1f3a6e;
+  --brand-bright: #5b7bd5;
+  --brand-soft: #dce6f2;
+  --brand-pastel: #a9bedc;
+
+  /* ---------- 语义 ---------- */
+  --competition: #2b5fa8;
+  --competition-ink: #1f3a6e;
+  --competition-soft: #dce6f2;
+
+  --course: #6f7d4a;
+  --course-ink: #4f552c;
+  --course-soft: #e4e3c9;
+
+  --academic: #5b3a63;
+  --academic-ink: #4b2f52;
+  --academic-soft: #e6d9e8;
+
+  --team: #b83b2b;
+  --team-ink: #8e2a1e;
+  --team-soft: #f2d9d2;
+
+  --success: #4f7a3a;
+  --success-ink: #3f5f2e;
+  --success-soft: #dde6c9;
+
+  --warning: #cd9a19;         /* 只做面 / 点 / 线 */
+  --warning-ink: #7a4e12;     /* 小字用这个 */
+  --warning-soft: #f3e5c2;
+
+  --destructive: #a52d16;
+  --destructive-ink: #7d1f0e;
+  --destructive-soft: #f2d9d2;
+
+  /* ---------- 夜空 ---------- */
+  --night: #17110f;
+  --night-2: #251c18;
+  --night-3: #2e2420;
+  --night-line: rgba(243, 235, 221, 0.16);
+  --night-ink: #f3ebdd;
+  --night-ink-2: #c9bfae;
+  --night-indigo: #3b3a6b;
+  --night-competition: #8fa3d9;
+  --night-course: #a9be8a;
+  --night-academic: #c3aed6;
+  --night-team: #e08a72;
+  --night-yellow: #e8c35a;
+  --night-coral: #d97c63;
+  --night-cyan: #8fa3d9;      /* 旧名保留，值改为灰蓝 */
+
+  /* ---------- 字体 ---------- */
+  --font-sans:
+    "Inter Variable", "Inter", "Noto Sans SC", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  --font-mono:
+    "JetBrains Mono Variable", "JetBrains Mono",
+    ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  /* ---------- 字阶：8 个字号 ---------- */
+  --text-meta: 11px;
+  --leading-meta: 16px;
+  --text-small: 12px;
+  --leading-small: 18px;
+  --text-body: 14px;
+  --leading-body: 24px;
+  --text-h3: 16px;
+  --leading-h3: 24px;
+  --text-band: 20px;
+  --leading-band: 28px;
+  --text-h2: 30px;
+  --leading-h2: 36px;
+  --text-metric: 40px;
+  --leading-metric: 44px;
+  --text-display: 56px;
+  --leading-display: 60px;
+}
+
+/* 只给拉丁 / 数字的 kicker */
+.kicker {
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+  line-height: var(--leading-meta);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* 中文元信息：不要用 mono */
+.meta-zh {
+  font-family: var(--font-sans);
+  font-size: var(--text-small);
+  line-height: var(--leading-small);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink-2);
+}
+
+/* 数字：分数、日期、百分比、周次 */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 标题：中文用 400，不要 300 */
+.display {
+  font-family: var(--font-sans);
+  font-size: var(--text-display);
+  line-height: 1.12;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.h2 {
+  font-family: var(--font-sans);
+  font-size: var(--text-h2);
+  line-height: 1.2;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.body {
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: 1.7;
+  font-weight: 400;
+}
+
+@media (max-width: 640px) {
+  .display {
+    font-size: var(--text-metric);
+    line-height: 44px;
+  }
+}
