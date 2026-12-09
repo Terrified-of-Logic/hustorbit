@@ -38,14 +38,18 @@ export interface Competition {
   eventStart: string;
   eventEnd: string;
   eligibleGrades: Grade[];
-  requirements: string[];
+  status?: 'open' | 'upcoming' | 'unannounced' | 'closed';
+  entryUrl?: string;
+  teamMode?: 'solo' | 'team' | 'both';
+  teamModeKnown?: boolean;
+  requirements?: string[];
   /** 往届本校最好成绩 */
-  pastBest: { year: number; team: string; award: string; college: string };
+  pastBest?: { year: number; team: string; award: string; college: string };
   /** 建议备赛周数 */
   prepWeeks: number;
-  tags: Interest[];
-  sourceUrl: string;
-  sourceCollege: string;
+  tags: string[];
+  sourceUrl?: string;
+  sourceCollege?: string;
   /** 数据截至日期 YYYY-MM-DD */
   crawledAt: string;
 }
@@ -83,6 +87,13 @@ export interface CourseRecord {
   /** 在修课程为 null */
   score: number | null;
   instructor?: string;
+  term?: string;
+  syncedId?: string;
+  gradeId?: string;
+  retake?: boolean;
+  categoryKnown?: boolean;
+  creditStatus?: 'missing' | 'candidate' | 'confirmed';
+  creditSource?: string;
   evaluationUrl?: string;
   /** 1037wiki 对应页面，不是搜索页 */
   wikiUrl?: string;
@@ -96,6 +107,8 @@ export interface CurriculumCourse {
   credits: number;
   category: CourseCategory;
   semester: number;
+  semesterEnd?: number;
+  semesterList?: number[];
 }
 
 export interface Curriculum {

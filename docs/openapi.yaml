@@ -684,6 +684,39 @@ paths:
         '204': { description: 已删除 }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /grades/import/preview:
+    post:
+      tags: [academic]
+      summary: 预览 CSV 成绩导入
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GradeImportInput' }
+      responses:
+        '200':
+          description: 逐行核对结果
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GradeImportResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /grades/import/commit:
+    post:
+      tags: [academic]
+      summary: 确认可导入行
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GradeImportInput' }
+      responses:
+        '200':
+          description: 导入结果
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GradeImportResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { description: 存在未解决冲突或缺失字段，整批不写入 }
   /academic/policies:
     get:
       tags: [academic]
@@ -770,7 +803,7 @@ paths:
     get:
       tags: [content]
       summary: 竞赛库，只读
-      description: 给 CLI 用；前端继续用打包进来的 JSON。字段和 packages/rules/src/types.ts 一致。
+      description: 前端公开浏览与 CLI 使用。
       security: []
       responses:
         '200':
@@ -779,8 +812,22 @@ paths:
             application/json:
               schema:
                 type: array
-                items: { $ref: '#/components/schemas/ContentCompetition' }
+                items: { $ref: '#/components/schemas/CompetitionItem' }
         '304': { description: 内容未变化 }
+  /content/competitions/{id}:
+    get:
+      tags: [content]
+      summary: 公开赛事详情
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '200':
+          description: 赛事详情与官方来源
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompetitionDetail' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /content/curricula/{college}:
     get:
       tags: [content]
@@ -795,7 +842,7 @@ paths:
             application/json:
               schema:
                 type: array
-                items: { $ref: '#/components/schemas/ContentCurriculum' }
+                items: { $ref: '#/components/schemas/Curriculum' }
         '304': { description: 内容未变化 }
         '404': { $ref: '#/components/responses/NotFound' }
   /content/policies/{college}:
@@ -812,7 +859,7 @@ paths:
             application/json:
               schema:
                 type: array
-                items: { $ref: '#/components/schemas/ContentPolicy' }
+                items: { $ref: '#/components/schemas/Policy' }
         '304': { description: 内容未变化 }
         '404': { $ref: '#/components/responses/NotFound' }
 components:
@@ -1122,6 +1169,8 @@ components:
         id: { type: string }
         name: { type: string }
         edition: { type: integer }
+        status: { type: string, enum: [open, upcoming, unannounced, closed] }
+        entryUrl: { type: string, format: uri }
         level: { type: string, enum: [国家级, 省级, 校级] }
         category: { type: string }
         organizer: { type: string }
@@ -1132,6 +1181,7 @@ components:
         eventEnd: { type: [string, 'null'], format: date }
         eligibleGrades: { type: array, items: { type: string, enum: [大一, 大二, 大三, 大四] } }
         teamMode: { type: string, enum: [solo, team, both] }
+        teamModeKnown: { type: boolean }
         hasInternalSelection: { type: boolean }
         internalDeadline: { type: [string, 'null'], format: date }
         direction: { type: array, items: { type: string } }
@@ -1157,6 +1207,8 @@ components:
         - type: object
           required: [nodes, sources, results]
           properties:
+            description: { type: string }
+            eligibility: { type: string }
             nodes:
               type: array
               items:
@@ -1331,6 +1383,26 @@ components:
         credits: { type: number, minimum: 0.5, maximum: 10 }
         courseCode: { type: string }
         retake: { type: boolean }
+        category: { type: string, enum: [必修, 限选, 任选, 实践] }
+    GradeImportInput:
+      type: object
+      required: [csv]
+      properties:
+        csv: { type: string, description: "UTF-8 CSV，必填列 name、term、score、credits。每批 1–100 行。" }
+    GradeImportResult:
+      type: object
+      required: [rows]
+      properties:
+        rows:
+          type: array
+          items:
+            type: object
+            required: [row, status]
+            properties:
+              row: { type: integer, minimum: 2 }
+              status: { type: string, enum: [new, duplicate, conflict, missing] }
+              grade: { $ref: '#/components/schemas/GradeInput' }
+              message: { type: string }
     GradeRecord:
       allOf:
         - $ref: '#/components/schemas/GradeInput'

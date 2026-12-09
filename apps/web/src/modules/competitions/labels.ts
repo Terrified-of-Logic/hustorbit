@@ -16,7 +16,9 @@ export function isOpen(item: RankedCompetition): boolean {
 /** 截止倒计时：还能报、即将开放、已截止三种说法。 */
 export function countdown(item: RankedCompetition): string {
   if (item.status === 'upcoming') return `${item.daysToOpen} 天后开放报名`;
+  if (item.status === 'unannounced') return '报名时间待公布';
   if (item.status === 'closed') return '已截止';
+  if (!item.competition.registrationEnd) return '报名中';
   return item.daysToDeadline === 0 ? '今天截止' : `还有 ${item.daysToDeadline} 天截止`;
 }
 

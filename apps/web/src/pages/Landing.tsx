@@ -192,7 +192,11 @@ export function LandingPage() {
               <h3 className="text-[16px] leading-[24px] font-medium">数据从哪来</h3>
               <p className="body-text mt-2 text-ink-2">每类数据的更新方式不同，页面上会标出来</p>
               <ul className="mt-4 border-t border-line">
-                {['竞赛：来自各学院通知，标注数据截至日期。', '课程和成绩：冰岩开放平台，连接后读取。', '培养方案和推免细则：按学院整理，以最新细则为准。'].map((line) => (
+                {[
+                  '竞赛：来自各学院通知，页面标注数据截至日期，过期条目置灰保留。',
+                  '课程与课表来自冰岩开放平台，成绩由本人录入。',
+                  '培养方案和推免细则：按学院整理，公式以学院最新细则为准。',
+                ].map((line) => (
                   <li key={line} className="border-b border-line py-3 text-[14px] leading-[24px]">
                     {line}
                   </li>
@@ -223,7 +227,9 @@ export function LandingPage() {
 
       <footer className="border-t border-line py-6">
         <div className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-3 px-6 lg:px-10">
-          <p className="meta-zh">Hustorbit · 页面数据均为示例</p>
+          <p className="meta-zh">
+            Hustorbit · <Link to="/competitions" className="underline underline-offset-4">公开竞赛</Link>
+          </p>
           <p className="kicker text-ink-3">HUSTORBIT / 2026</p>
         </div>
       </footer>

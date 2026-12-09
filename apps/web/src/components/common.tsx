@@ -271,11 +271,6 @@ export function StateBanner({
   );
 }
 
-/** 示例数据标记：黑底白字的实心标签。 */
-export function SampleTag() {
-  return <span className="meta-zh bg-ink px-2 py-0.5 text-paper">示例数据</span>;
-}
-
 /** 「为什么是你」和「为什么是现在」两组理由。 */
 export function ReasonList({ whyYou, whyNow }: { whyYou: string[]; whyNow: string[] }) {
   return (
@@ -307,7 +302,6 @@ export function DataFreshness({ crawledAt, total, open }: { crawledAt: string; t
       <span className="meta-zh tabular">数据截至 {shortDate(crawledAt)}</span>
       <span className="meta-zh tabular">已收录 {total} 场</span>
       {open === undefined ? null : <span className="meta-zh tabular">{open} 场可报名</span>}
-      <SampleTag />
     </div>
   );
 }

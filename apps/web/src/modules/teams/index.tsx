@@ -21,7 +21,7 @@ import { shortDate, uid } from '@/lib/format';
 import { SAMPLE_TEAMS } from './samples';
 import type { Team, TeamMember } from './types';
 
-const STATUS_LABEL = { open: '报名中', closing: '即将截止', upcoming: '未开放报名', closed: '已截止' } as const;
+const STATUS_LABEL = { open: '报名中', closing: '即将截止', upcoming: '未开放报名', unannounced: '待公布', closed: '已截止' } as const;
 
 const AVATAR_TONES = ['bg-ink text-paper'];
 

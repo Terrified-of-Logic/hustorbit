@@ -1,379 +1,283 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { COLLEGES, loadCompetitions, loadCourses } from '@hustorbit/data';
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { COLLEGES } from '@hustorbit/data';
 import { currentSemester } from '@hustorbit/rules';
 import type { Competition, CourseCategory, CourseRecord, Difficulty, Profile } from '@hustorbit/rules';
 import { uid } from '@/lib/format';
 import { readJson, writeJson } from './storage';
-import type { Account, AIConsent, ApiRequest, ProfileInput, ProfileRecord } from './api';
+import { ApiError, describeError, request, type CourseFeed, type GradeRecord } from './api';
 import { useBackendSession } from './backend-session';
-
-export type BingyanStatus = 'disconnected' | 'connected' | 'expired' | 'rate_limited';
-
-interface PlanState {
-  ids: string[];
-  checked: Record<string, boolean>;
-}
-
-interface BingyanState {
-  status: BingyanStatus;
-  keyMasked: string | null;
-  updatedAt: string | null;
-}
-
-/** 跟着账号走的数据。 */
-export interface AccountData {
-  profile: Profile | null;
-  target: number;
-  bingyan: BingyanState;
-  manualCourses: CourseRecord[];
-  /** 课程 id → 吃力程度，覆盖在课程上 */
-  difficulty: Record<string, Difficulty>;
-  plan: PlanState;
-}
-
-type LocalData = Omit<AccountData, 'profile' | 'target'>;
-
-const EMPTY: LocalData = {
-  bingyan: { status: 'disconnected', keyMasked: null, updatedAt: null },
-  manualCourses: [],
-  difficulty: {},
-  plan: { ids: [], checked: {} },
-};
-
-const dataKey = (accountId: string) => `data:${accountId}`;
-
-function maskKey(key: string): string {
-  return key.length <= 8 ? `${key.slice(0, 2)}****` : `${key.slice(0, 4)}****${key.slice(-4)}`;
-}
-
-function loadData(accountId: string | null): LocalData {
-  if (!accountId) return EMPTY;
-  const stored = readJson<Partial<LocalData>>(dataKey(accountId), {});
-  return {
-    ...EMPTY,
-    ...stored,
-    bingyan: { ...EMPTY.bingyan, ...stored.bingyan },
-    plan: { ...EMPTY.plan, ...stored.plan },
-  };
-}
+import { competitionFromAPI, type PublishedCompetition } from './competition-data';
+import { useResource } from './resources';
 
 export interface ManualCourseInput {
   name: string;
   credits: number;
   category: CourseCategory;
-  /** null 表示在修、还没出分 */
   score: number | null;
+  term?: string;
+  courseCode?: string;
+  courseId?: string;
+  retake?: boolean;
 }
 
-interface AppValue {
-  account: Account | null;
-  data: AccountData;
-  sessionStatus: 'ready' | 'loading' | 'error';
-  sessionError?: string;
-  restoreSession: () => Promise<void>;
-  authenticate: (mode: 'login' | 'register', nickname: string, password: string) => Promise<void>;
-  logout: () => void;
-  profileRecord: ProfileRecord | null;
-  profileBusy: boolean;
-  saveProfile: (profile: Partial<ProfileInput>) => Promise<ProfileRecord>;
-  api: ApiRequest;
-  consent: AIConsent | null;
-  setExtractionConsent: (value: boolean) => Promise<void>;
-  confirmCandidate: (id: string) => Promise<ProfileRecord>;
-  connectBingyan: (key: string) => string | null;
-  disconnectBingyan: () => void;
-  simulateBingyan: (status: BingyanStatus) => void;
-  addManualCourse: (input: ManualCourseInput) => void;
-  removeManualCourse: (id: string) => void;
-  setDifficulty: (id: string, difficulty: Difficulty) => void;
-  togglePlan: (competitionId: string) => void;
-  toggleNode: (nodeId: string) => void;
+interface LocalData {
+  manualCourses: CourseRecord[];
+  difficulty: Record<string, Difficulty>;
 }
 
-const AppContext = createContext<AppValue | null>(null);
+const EMPTY: LocalData = { manualCourses: [], difficulty: {} };
+const dataKey = (accountId: string) => `data:${accountId}`;
 
-export function AppProvider({ children }: { children: ReactNode }) {
+function loadLocalData(accountId: string | null): LocalData {
+  return accountId ? { ...EMPTY, ...readJson<Partial<LocalData>>(dataKey(accountId), {}) } : EMPTY;
+}
+
+function useAppValue() {
   const backend = useBackendSession();
-  const account = backend.session?.me.account ?? null;
-  const profileRecord = backend.session?.me.profile ?? null;
+  const { api, updateBinding } = backend;
+  const me = backend.session?.me;
+  const account = me?.account ?? null;
   const accountId = account?.id ?? null;
+  const profileRecord = me?.profile ?? null;
   const [local, setLocal] = useState<{ accountId: string | null; data: LocalData }>({ accountId: null, data: EMPTY });
-  const localData = useMemo(() => local.accountId === accountId ? local.data : loadData(accountId), [local, accountId]);
+  const localData = useMemo(() => local.accountId === accountId ? local.data : loadLocalData(accountId), [local, accountId]);
   const profile = useMemo<Profile | null>(() => profileRecord ? {
     college: COLLEGES.find(({ name }) => name === profileRecord.college)?.id ?? profileRecord.college,
     grade: profileRecord.grade,
     interests: profileRecord.interests,
   } : null, [profileRecord]);
-  const data: AccountData = { ...localData, profile, target: profileRecord?.target ?? 85 };
+  const target = profileRecord?.target ?? 85;
 
-  const update = useCallback(
-    (patch: (current: LocalData) => LocalData) => {
-      setLocal((current) => {
-        const next = patch(current.accountId === accountId ? current.data : loadData(accountId));
-        if (accountId) writeJson(dataKey(accountId), next);
-        return { accountId, data: next };
+  const [term, setTerm] = useState({ accountId: '', id: '' });
+  const termId = term.accountId === accountId ? term.id : '';
+  const binding = me?.binding;
+  const bindingScope = JSON.stringify([accountId, binding?.updatedAt, binding?.keyMasked]);
+  const feed = useResource<CourseFeed>(api, binding?.status === 'connected'
+    ? `/courses${termId ? `?termId=${encodeURIComponent(termId)}` : ''}` : null, bindingScope);
+  const terms = useResource<{ terms: { id: string; name: string; current: boolean }[] }>(
+    api, binding?.status === 'connected' ? '/bingyan/schedule/terms' : null, bindingScope);
+  const grades = useResource<{ items: GradeRecord[] }>(api, accountId ? '/grades' : null, accountId);
+  const favorites = useResource<{ items: PublishedCompetition[] }>(api, accountId ? '/favorites' : null, accountId);
+  const favoriteItems = useMemo(() => (favorites.data?.items ?? []).map(competitionFromAPI), [favorites.data]);
+  const [favoriteFailure, setFavoriteFailure] = useState<{ accountId: string | null; message: string }>();
+  const [bindingPending, setBindingPending] = useState(false);
+  const bindingLock = useRef(false);
+  const favoriteLock = useRef(new Set<string>());
+
+  const updateLocal = useCallback((patch: (current: LocalData) => LocalData) => {
+    setLocal((current) => {
+      const next = patch(current.accountId === accountId ? current.data : loadLocalData(accountId));
+      if (accountId) writeJson(dataKey(accountId), next);
+      return { accountId, data: next };
+    });
+  }, [accountId]);
+
+  async function setBinding(key?: string) {
+    if (bindingLock.current) return;
+    if (key !== undefined && !key.trim()) throw new ApiError(400, '', '请填写冰岩 Key');
+    bindingLock.current = true;
+    setBindingPending(true);
+    try {
+      await updateBinding(key);
+      setTerm({ accountId: accountId ?? '', id: '' });
+      feed.reload();
+      terms.reload();
+    } finally {
+      bindingLock.current = false;
+      setBindingPending(false);
+    }
+  }
+
+  async function saveGrade(input: ManualCourseInput, id?: string) {
+    await api<GradeRecord>(id ? `/grades/${encodeURIComponent(id)}` : '/grades', {
+      method: id ? 'PUT' : 'POST',
+      body: { ...input, term: input.term || currentTerm() },
+    });
+    grades.reload();
+    feed.reload();
+  }
+
+  async function addManualCourse(input: ManualCourseInput) {
+    if (input.score !== null) {
+      await saveGrade(input);
+      return;
+    }
+    updateLocal((current) => ({
+      ...current,
+      manualCourses: [...current.manualCourses, {
+        id: `manual-${uid()}`, code: input.courseCode || '', name: input.name.trim(),
+        credits: input.credits, category: input.category, semester: profile ? currentSemester(profile.grade) : 1,
+        term: input.term || currentTerm(), status: 'in_progress', score: null, source: 'manual',
+      }],
+    }));
+  }
+
+  async function removeManualCourse(id: string) {
+    if (id.startsWith('gr_')) {
+      await api<void>(`/grades/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      grades.reload();
+      feed.reload();
+    } else {
+      updateLocal((current) => ({ ...current, manualCourses: current.manualCourses.filter((course) => course.id !== id) }));
+    }
+  }
+
+  async function toggleFavorite(id: string) {
+    const key = `${accountId}:${id}`;
+    if (favorites.loading || favorites.error || favoriteLock.current.has(key)) return;
+    favoriteLock.current.add(key);
+    setFavoriteFailure(undefined);
+    try {
+      await api<void>(`/favorites/competitions/${encodeURIComponent(id)}`, {
+        method: favoriteItems.some((item) => item.id === id) ? 'DELETE' : 'POST',
       });
-    },
-    [accountId],
-  );
+      favorites.reload();
+    } catch (error) {
+      setFavoriteFailure({ accountId, message: describeError(error) });
+    } finally {
+      favoriteLock.current.delete(key);
+    }
+  }
 
-  const connectBingyan = useCallback(
-    (key: string): string | null => {
-      const trimmed = key.trim();
-      if (trimmed.length < 8) return 'Key 格式不正确';
-      update((current) => ({
-        ...current,
-        bingyan: { status: 'connected', keyMasked: maskKey(trimmed), updatedAt: new Date().toISOString() },
-      }));
-      return null;
-    },
-    [update],
-  );
-
-  const disconnectBingyan = useCallback(
-    () => update((current) => ({ ...current, bingyan: { status: 'disconnected', keyMasked: null, updatedAt: null } })),
-    [update],
-  );
-
-  const simulateBingyan = useCallback(
-    (status: BingyanStatus) =>
-      update((current) => ({
-        ...current,
-        bingyan: {
-          status,
-          keyMasked: status === 'disconnected' ? null : (current.bingyan.keyMasked ?? 'demo****key'),
-          updatedAt: status === 'disconnected' ? null : (current.bingyan.updatedAt ?? new Date().toISOString()),
-        },
-      })),
-    [update],
-  );
-
-  const addManualCourse = useCallback(
-    (input: ManualCourseInput) =>
-      update((current) => {
-        const semester = profile ? currentSemester(profile.grade) : 1;
-        const course: CourseRecord = {
-          id: `manual-${uid()}`,
-          code: `MANUAL-${current.manualCourses.length + 1}`,
-          name: input.name.trim(),
-          credits: input.credits,
-          category: input.category,
-          semester,
-          status: input.score === null ? 'in_progress' : 'completed',
-          score: input.score,
-          source: 'manual',
-        };
-        return { ...current, manualCourses: [...current.manualCourses, course] };
-      }),
-    [profile, update],
-  );
-
-  const removeManualCourse = useCallback(
-    (id: string) => update((current) => ({ ...current, manualCourses: current.manualCourses.filter((course) => course.id !== id) })),
-    [update],
-  );
-
-  const setDifficulty = useCallback(
-    (id: string, difficulty: Difficulty) =>
-      update((current) => ({ ...current, difficulty: { ...current.difficulty, [id]: difficulty } })),
-    [update],
-  );
-
-  const togglePlan = useCallback(
-    (competitionId: string) =>
-      update((current) => {
-        const exists = current.plan.ids.includes(competitionId);
-        return {
-          ...current,
-          plan: {
-            ...current.plan,
-            ids: exists ? current.plan.ids.filter((id) => id !== competitionId) : [...current.plan.ids, competitionId],
-          },
-        };
-      }),
-    [update],
-  );
-
-  const toggleNode = useCallback(
-    (nodeId: string) =>
-      update((current) => ({
-        ...current,
-        plan: { ...current.plan, checked: { ...current.plan.checked, [nodeId]: !current.plan.checked[nodeId] } },
-      })),
-    [update],
-  );
-
-  const value: AppValue = {
-      account,
-      data,
-      sessionStatus: backend.startup.status,
-      sessionError: backend.startup.error,
-      restoreSession: backend.restore,
-      authenticate: backend.authenticate,
-      logout: backend.logout,
-      profileRecord,
-      profileBusy: backend.profileBusy,
-      saveProfile: backend.saveProfile,
-      api: backend.api,
-      consent: backend.session?.me.consent ?? null,
-      setExtractionConsent: backend.setExtractionConsent,
-      confirmCandidate: backend.confirmCandidate,
-      connectBingyan,
-      disconnectBingyan,
-      simulateBingyan,
-      addManualCourse,
-      removeManualCourse,
-      setDifficulty,
-      togglePlan,
-      toggleNode,
+  return {
+    account, profileRecord, profile, target, api, localData, grades, feed, termId, terms,
+    binding: feed.data?.binding ?? binding,
+    bindingPending, connectBingyan: setBinding,
+    setTermId: (id: string) => setTerm({ accountId: accountId ?? '', id }),
+    setDifficulty: (id: string, difficulty: Difficulty) =>
+      updateLocal((current) => ({ ...current, difficulty: { ...current.difficulty, [id]: difficulty } })),
+    addManualCourse, removeManualCourse, saveGrade,
+    favorites, favoriteItems, toggleFavorite, favoriteError: favoriteFailure?.accountId === accountId ? favoriteFailure?.message : undefined,
+    sessionStatus: backend.startup.status,
+    sessionError: backend.startup.error,
+    restoreSession: backend.restore,
+    authenticate: backend.authenticate,
+    logout: backend.logout,
+    profileBusy: backend.profileBusy,
+    saveProfile: backend.saveProfile,
+    consent: me?.consent ?? null,
+    personalization: me?.personalization ?? false,
+    setPersonalization: backend.setPersonalization,
+    setExtractionConsent: backend.setExtractionConsent,
+    setAIConsent: backend.setAIConsent,
+    confirmCandidate: backend.confirmCandidate,
+    revertPreference: backend.revertPreference,
   };
+}
 
+const AppContext = createContext<ReturnType<typeof useAppValue> | null>(null);
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const value = useAppValue();
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
 
-export function useApp(): AppValue {
+export function useApp() {
   const value = useContext(AppContext);
   if (!value) throw new Error('useApp 必须在 AppProvider 里使用');
   return value;
 }
 
 export function useProfile() {
-  const { data, profileRecord, profileBusy, saveProfile } = useApp();
-  return { profile: data.profile, record: profileRecord, busy: profileBusy, saveProfile };
+  const { profile, profileRecord, profileBusy, saveProfile } = useApp();
+  return { profile, record: profileRecord, busy: profileBusy, saveProfile };
 }
 
 export function useSettings() {
-  const { data } = useApp();
-  return { target: data.target };
+  const { target } = useApp();
+  return { target };
 }
 
 export function usePlan() {
-  const { data, togglePlan, toggleNode } = useApp();
+  const { favoriteItems, favorites, toggleFavorite, favoriteError } = useApp();
   return {
-    ids: data.plan.ids,
-    checked: data.plan.checked,
-    has: (competitionId: string) => data.plan.ids.includes(competitionId),
-    isChecked: (nodeId: string) => data.plan.checked[nodeId] === true,
-    toggle: togglePlan,
-    toggleNode,
+    items: favoriteItems,
+    has: (id: string) => favoriteItems.some((item) => item.id === id),
+    toggle: toggleFavorite,
+    loading: favorites.loading,
+    error: favoriteError ?? favorites.error,
+    reload: favorites.reload,
   };
 }
 
-/**
- * 课程数据：连上冰岩后是模拟的课表和成绩（失效、限流时是上次快照），再加上手动添加的课程。
- * 没连接时只有手动课程。
- */
+const categories: CourseCategory[] = ['必修', '限选', '任选', '实践'];
+
+function courseCategory(value?: string) {
+  return categories.find((category) => category === value);
+}
+
 export function useBingyan() {
-  const { data, connectBingyan, disconnectBingyan, simulateBingyan, addManualCourse, removeManualCourse, setDifficulty } =
-    useApp();
-  const { profile, bingyan, manualCourses, difficulty } = data;
-  const bingyanCourses = useMemo(
-    () =>
-      profile && bingyan.status !== 'disconnected'
-        ? loadCourses(profile).map((course) => ({ ...course, difficulty: difficulty[course.id] ?? course.difficulty }))
-        : [],
-    [profile, bingyan.status, difficulty],
-  );
-  const courses = useMemo(
-    () => [...bingyanCourses, ...manualCourses.map((course) => ({ ...course, difficulty: difficulty[course.id] ?? course.difficulty }))],
-    [bingyanCourses, manualCourses, difficulty],
-  );
+  const app = useApp();
+  const { feed, grades, profileRecord, localData } = app;
+  const syncedCourses = useMemo(() => {
+    const data = feed.data;
+    if (!data) return [];
+    const toCourse = (item: CourseFeed['schedule'][number], status: CourseRecord['status']): CourseRecord => {
+      const term = item.term || data.term?.id;
+      const match = item.type === 'me' ? '限选' : item.type === 'pe' ? '任选' : courseCategory(item.type);
+      return {
+        id: `${item.id}:${term ?? ''}:${status}`, syncedId: item.id, name: item.name, code: '',
+        credits: item.credits.status === 'confirmed' ? item.credits.value ?? 0 : 0,
+        creditStatus: item.credits.status, creditSource: item.credits.source,
+        category: match ?? '任选', categoryKnown: Boolean(match), term, semester: termSemester(term, profileRecord?.enrollmentYear),
+        status, score: null, instructor: item.teacher, source: 'bingyan',
+      };
+    };
+    return [
+      ...data.schedule.filter((course) => !course.custom).map((course) => toCourse(course, 'in_progress')),
+      ...data.completed.map((course) => toCourse(course, 'completed')),
+    ];
+  }, [feed.data, profileRecord?.enrollmentYear]);
+  const courses = useMemo(() => {
+    const confirmed = (grades.data?.items ?? []).map((grade): CourseRecord => ({
+      id: grade.id, gradeId: grade.id, syncedId: grade.courseId, code: grade.courseCode ?? '',
+      name: grade.name, credits: grade.credits, category: grade.category ?? '任选', categoryKnown: Boolean(grade.category),
+      term: grade.term, semester: termSemester(grade.term, profileRecord?.enrollmentYear),
+      status: 'completed', score: grade.score, retake: grade.retake, source: 'manual',
+    }));
+    const synced = syncedCourses.filter((course) => !confirmed.some((grade) =>
+      grade.syncedId === course.syncedId && grade.term === course.term));
+    return [...synced, ...confirmed, ...localData.manualCourses].map((course) => ({
+      ...course, difficulty: localData.difficulty[course.id] ?? course.difficulty,
+    }));
+  }, [grades.data, syncedCourses, localData, profileRecord?.enrollmentYear]);
   return {
-    status: bingyan.status,
-    keyMasked: bingyan.keyMasked,
-    updatedAt: bingyan.updatedAt,
-    bingyanCourses,
-    manualCourses,
-    courses,
-    connect: connectBingyan,
-    disconnect: disconnectBingyan,
-    simulate: simulateBingyan,
-    addManualCourse,
-    removeManualCourse,
-    setDifficulty,
+    status: app.binding?.status ?? 'disconnected', keyMasked: app.binding?.keyMasked, updatedAt: app.binding?.updatedAt,
+    bingyanCourses: syncedCourses, manualCourses: courses.filter((course) => course.source === 'manual'), courses,
+    connect: (key: string) => app.connectBingyan(key), disconnect: () => app.connectBingyan(),
+    bindingPending: app.bindingPending, addManualCourse: app.addManualCourse, saveGrade: app.saveGrade,
+    removeManualCourse: app.removeManualCourse, setDifficulty: app.setDifficulty,
+    feed, grades, terms: app.terms, termId: app.termId, setTermId: app.setTermId,
   };
 }
 
-interface QaValue {
-  offline: boolean;
-  setOffline: (value: boolean) => void;
-  /** 模拟竞赛数据没爬完：只收录前 8 场 */
-  partialData: boolean;
-  setPartialData: (value: boolean) => void;
+function termSemester(term: string | undefined, enrollmentYear: number | undefined) {
+  if (!term || !enrollmentYear || !/^\d{4}[12]$/.test(term)) return 0;
+  return Math.max(0, (Number(term.slice(0, 4)) - enrollmentYear) * 2 + Number(term[4]));
 }
 
-const QaContext = createContext<QaValue | null>(null);
-
-/** 状态模拟：让第 8 节的五种错误态在概念版里都能点到。 */
-export function QaProvider({ children }: { children: ReactNode }) {
-  const [offline, setOffline] = useState(false);
-  const [partialData, setPartialData] = useState(false);
-  const value = useMemo(() => ({ offline, setOffline, partialData, setPartialData }), [offline, partialData]);
-  return <QaContext.Provider value={value}>{children}</QaContext.Provider>;
+function shanghaiDate() {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date());
 }
 
-export function useQa(): QaValue {
-  const value = useContext(QaContext);
-  if (!value) throw new Error('useQa 必须在 QaProvider 里使用');
-  return value;
+export function currentTerm() {
+  const [year, month] = shanghaiDate().split('-').map(Number);
+  return month >= 9 ? `${year}1` : month <= 1 ? `${year - 1}1` : `${year - 1}2`;
 }
 
-interface DataValue {
-  today: string;
-  loading: boolean;
-  error: string | null;
-  competitions: Competition[];
-  crawledAt: string;
-  reload: () => void;
-}
-
-const DataContext = createContext<DataValue | null>(null);
-
-function localToday(): string {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${now.getFullYear()}-${month}-${day}`;
-}
+const DataContext = createContext<{
+  today: string; competitions: Competition[]; crawledAt: string; loading: boolean; error?: string; reload: () => void;
+} | null>(null);
 
 export function DataProvider({ children }: { children: ReactNode }) {
-  const { offline, partialData } = useQa();
-  const [today] = useState(localToday);
-  const [state, setState] = useState<{ loading: boolean; error: string | null; competitions: Competition[] }>({
-    loading: true,
-    error: null,
-    competitions: [],
-  });
-
-  const reload = useCallback(() => {
-    if (offline) {
-      setState({ loading: false, error: '网络异常，竞赛数据加载失败', competitions: [] });
-      return;
-    }
-    const all = loadCompetitions(today);
-    setState({ loading: false, error: null, competitions: partialData ? all.slice(0, 8) : all });
-  }, [offline, partialData, today]);
-
-  useEffect(() => {
-    reload();
-  }, [reload]);
-
-  const value = useMemo<DataValue>(
-    () => ({
-      today,
-      loading: state.loading,
-      error: state.error,
-      competitions: state.competitions,
-      crawledAt: state.competitions[0]?.crawledAt ?? today,
-      reload,
-    }),
-    [today, state, reload],
-  );
-
-  return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
+  const list = useResource<PublishedCompetition[]>(request, '/content/competitions');
+  const today = shanghaiDate();
+  const competitions = useMemo(() => (list.data ?? []).map(competitionFromAPI), [list.data]);
+  const crawledAt = competitions.reduce((date, item) => item.crawledAt > date ? item.crawledAt : date, '');
+  return <DataContext.Provider value={{ ...list, today, competitions, crawledAt }}>{children}</DataContext.Provider>;
 }
 
-export function useData(): DataValue {
+export function useData() {
   const value = useContext(DataContext);
   if (!value) throw new Error('useData 必须在 DataProvider 里使用');
   return value;
