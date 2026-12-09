@@ -1,128 +1,101 @@
-import { cn } from 'cn';
 import { ExternalLink } from 'lucide-react';
-import { Link } from 'react-router';
-import { buildPrepTimeline } from '@hustorbit/rules';
 import type { RankedCompetition } from '@hustorbit/rules';
-import { ReasonList, SampleTag, ScoreRing } from '@/components/common';
+import { Link } from 'react-router';
+import { request } from '@/app/api';
+import type { CompetitionDetails } from '@/app/competition-data';
+import { useResource } from '@/app/resources';
+import { useApp, useProfile } from '@/app/store';
+import { ReasonList } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { shortDate } from '@/lib/format';
-import { countdown, countdownClass, levelVariant } from './labels';
-import { Timeline } from './Timeline';
+import { countdown } from './labels';
+
+interface Recognition {
+  id: string;
+  status: 'listed' | 'applicable' | 'excluded' | 'unverified';
+  awardLevel?: string;
+  historical: boolean;
+  clause?: { sourceUrl?: string; section?: string };
+}
+
+const STATUS = { listed: '规则列明', applicable: '满足条件可申请', excluded: '规则明确排除', unverified: '待核实' };
 
 interface Props {
-  /** 关闭后仍保留上一条，退出动画里内容不闪空 */
   item: RankedCompetition | null;
   open: boolean;
-  today: string;
   inPlan: boolean;
-  onToggle: () => void;
   onClose: () => void;
+  onToggle: () => void;
 }
 
-export function CompetitionDetail({ item, open, today, inPlan, onToggle, onClose }: Props) {
+export function CompetitionDetail({ item, open, inPlan, onClose, onToggle }: Props) {
+  const { account, api, personalization } = useApp();
+  const { record } = useProfile();
+  const competition = item?.competition;
+  const id = open && competition ? encodeURIComponent(competition.id) : null;
+  const detail = useResource<CompetitionDetails>(request, id ? `/content/competitions/${id}` : null);
+  const query = record && new URLSearchParams({ college: record.college, cohort: String(record.targetCohort) });
+  const recognitions = useResource<{ items: Recognition[] }>(api,
+    id && query && account ? `/competitions/${id}/recognitions?${query}` : null, account?.id);
+
   return (
-    <Sheet
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) onClose();
-      }}
-    >
-      {/* shadcn 默认是 w-3/4 + sm:max-w-sm，变体选择器优先级更高，所以用 !important 覆盖成窄屏占满、其余 520px */}
+    <Sheet open={open} onOpenChange={(value) => { if (!value) onClose(); }}>
       <SheetContent side="right" className="w-full! max-w-[520px]! gap-0 p-0">
-        {item ? <DetailBody item={item} today={today} inPlan={inPlan} onToggle={onToggle} /> : null}
+        {item && competition ? <>
+          <SheetHeader className="shrink-0 border-b pr-10">
+            <SheetTitle>{competition.name}</SheetTitle>
+            <SheetDescription>{[competition.level, competition.category, competition.organizer].filter(Boolean).join(' · ')}</SheetDescription>
+          </SheetHeader>
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
+            <Badge>{countdown(item)}</Badge>
+            <p className="text-sm">报名时间 {competition.registrationStart || '待公布'} 至 {competition.registrationEnd || '待公布'}</p>
+            {competition.entryUrl ? <Button size="sm" variant="outline" asChild>
+              <a href={competition.entryUrl} target="_blank" rel="noreferrer">官方报名入口 <ExternalLink className="size-3" /></a>
+            </Button> : null}
+            {record && personalization ? <ReasonList whyYou={item.whyYou} whyNow={item.whyNow} /> : null}
+            {detail.loading ? <p role="status">正在读取详情…</p> : null}
+            {detail.error ? <p role="alert">{detail.error} <Button size="sm" onClick={detail.reload}>重试</Button></p> : null}
+            {detail.data ? <>
+              <p className="text-sm">{detail.data.description}</p>
+              <p className="text-sm">参赛资格：{detail.data.eligibility || '以官方公告为准'}</p>
+              <section className="space-y-2">
+                <h3 className="text-sm font-medium">官方节点</h3>
+                {detail.data.nodes.length ? <ul className="space-y-1 text-sm">{detail.data.nodes.map((node, index) =>
+                  <li key={index}>{node.label} · {node.date ?? '待公布'}</li>)}</ul> : <p className="text-sm">暂无已公布节点</p>}
+              </section>
+              <section className="space-y-2">
+                <h3 className="text-sm font-medium">往届华科战绩</h3>
+                {detail.data.results.length ? <ul className="space-y-1 text-sm">{detail.data.results.map((result, index) =>
+                  <li key={index}>{result.url ? <a className="underline" href={result.url} target="_blank" rel="noreferrer">
+                    {result.edition} 年 · {result.award} {result.track} {result.team}
+                  </a> : <span>{result.edition} 年 · {result.award}</span>}</li>)}</ul> : <p className="text-sm">暂无核验记录</p>}
+              </section>
+              <section className="space-y-2">
+                <h3 className="text-sm font-medium">官方来源</h3>
+                <ul className="space-y-1 text-sm">{detail.data.sources.map((source) =>
+                  <li key={source.id}><a className="underline underline-offset-2" href={source.url} target="_blank" rel="noreferrer">
+                    {source.title}
+                  </a> <span className="text-muted-foreground">核验于 {source.verifiedAt}</span></li>)}</ul>
+              </section>
+            </> : null}
+            {record ? <section className="space-y-2 text-sm">
+              <h3 className="font-medium">学院认定 · {record.targetCohort} 届</h3>
+              {recognitions.loading ? <p role="status">正在查询…</p> : recognitions.error ? <p role="alert">{recognitions.error}</p> :
+                recognitions.data?.items.length ? <ul>{recognitions.data.items.map((rule) => <li key={rule.id}>
+                  {STATUS[rule.status]} {rule.awardLevel} {rule.historical ? '（历史参考）' : ''}
+                  {rule.clause?.sourceUrl ? <a className="ml-2 underline" href={rule.clause.sourceUrl} target="_blank" rel="noreferrer">规则原文</a> : null}
+                </li>)}</ul> : <p>当前学院与届别的赛事认定待核实</p>}
+            </section> : null}
+          </div>
+          <SheetFooter className="shrink-0 border-t sm:flex-row sm:justify-end">
+            {account ? <>
+              <Button variant="outline" asChild><Link to={`/app/teams?competition=${competition.id}`}>找队友</Link></Button>
+              <Button variant={inPlan ? 'outline' : 'default'} onClick={onToggle}>{inPlan ? '已在计划' : '加入计划'}</Button>
+            </> : <Button asChild><Link to="/auth">登录保存计划</Link></Button>}
+          </SheetFooter>
+        </> : null}
       </SheetContent>
     </Sheet>
-  );
-}
-
-function DetailBody({ item, today, inPlan, onToggle }: Omit<Props, 'open' | 'onClose'> & { item: RankedCompetition }) {
-  const { competition, score, status, eligible } = item;
-  return (
-    <>
-      <SheetHeader className="shrink-0 border-b pr-10">
-        <SheetTitle>{competition.name}</SheetTitle>
-        <SheetDescription className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <Badge variant={levelVariant(competition.level)}>{competition.level}</Badge>
-          <span>{competition.category}</span>
-          <span aria-hidden>·</span>
-          <span>{competition.organizer}</span>
-        </SheetDescription>
-      </SheetHeader>
-
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
-        <div className="flex items-center gap-4">
-          <ScoreRing value={score} accent="competition" label={`适合度 ${score} 分`} />
-          <div className="space-y-1">
-            <div className={cn('text-sm font-medium', countdownClass(status))}>{countdown(item)}</div>
-            <div className="text-xs text-muted-foreground">适合度 {score} 分</div>
-            {eligible ? null : <Badge variant="outline">你不能报</Badge>}
-          </div>
-        </div>
-
-        <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
-          <dt className="text-muted-foreground">报名起止</dt>
-          <dd className="tabular-nums">
-            {competition.registrationStart} 至 {competition.registrationEnd}
-          </dd>
-          <dt className="text-muted-foreground">比赛时间</dt>
-          <dd className="tabular-nums">
-            {competition.eventStart} 至 {competition.eventEnd}
-          </dd>
-          <dt className="text-muted-foreground">级别</dt>
-          <dd>{competition.level}</dd>
-          <dt className="text-muted-foreground">要求</dt>
-          <dd>
-            <ul className="space-y-1">
-              {competition.requirements.map((requirement) => (
-                <li key={requirement}>{requirement}</li>
-              ))}
-            </ul>
-          </dd>
-          <dt className="text-muted-foreground">往届本校最好成绩</dt>
-          <dd>
-            {competition.pastBest.year} 年 · {competition.pastBest.team} · {competition.pastBest.award}（{competition.pastBest.college}）
-          </dd>
-          <dt className="text-muted-foreground">来源</dt>
-          <dd>
-            <a
-              href={competition.sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 underline underline-offset-3"
-            >
-              {competition.sourceCollege}通知原文
-              <ExternalLink className="size-3" />
-            </a>
-          </dd>
-        </dl>
-
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span>数据截至 {shortDate(competition.crawledAt)}</span>
-          <SampleTag />
-        </div>
-
-        <section className="space-y-2">
-          <h3 className="text-sm font-medium">为什么适合你</h3>
-          <ReasonList whyYou={item.whyYou} whyNow={item.whyNow} />
-        </section>
-
-        <section className="space-y-2">
-          <h3 className="text-sm font-medium">备战时间线</h3>
-          <Timeline nodes={buildPrepTimeline(competition, today)} />
-          <p className="text-xs text-muted-foreground">加入计划后可在备战计划中勾选进度</p>
-        </section>
-      </div>
-
-      <SheetFooter className="shrink-0 border-t sm:flex-row sm:justify-end">
-        <Button variant="outline" asChild>
-          <Link to={`/app/teams?competition=${competition.id}`}>找队友</Link>
-        </Button>
-        <Button variant={inPlan ? 'outline' : 'default'} onClick={onToggle}>
-          {inPlan ? '已在计划' : '加入计划'}
-        </Button>
-      </SheetFooter>
-    </>
   );
 }

@@ -11,17 +11,20 @@ interface Props {
   inPlan: boolean;
   /** 已截止的卡片置灰 */
   muted?: boolean;
+  personalized: boolean;
+  canSave: boolean;
+  saving: boolean;
   onToggle: () => void;
   onOpen: () => void;
 }
 
-export function CompetitionCard({ item, inPlan, muted = false, onToggle, onOpen }: Props) {
+export function CompetitionCard({ item, inPlan, muted = false, personalized, canSave, saving, onToggle, onOpen }: Props) {
   const { competition, score, status, eligible } = item;
   return (
     <Card
       className={cn(
         'motion-safe:transition-transform motion-safe:duration-200 motion-safe:hover:-translate-y-0.5',
-        (muted || !eligible) && 'opacity-60',
+        (muted || (personalized && !eligible)) && 'opacity-60',
       )}
     >
       <CardHeader>
@@ -32,25 +35,25 @@ export function CompetitionCard({ item, inPlan, muted = false, onToggle, onOpen 
           <span aria-hidden>·</span>
           <span>{competition.organizer}</span>
         </CardDescription>
-        <CardAction>
+        {personalized ? <CardAction>
           <ScoreRing value={score} accent="competition" label={`适合度 ${score} 分`} />
-        </CardAction>
+        </CardAction> : null}
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className={cn('font-medium', countdownClass(status))}>{countdown(item)}</span>
-          <span className="text-muted-foreground">适合度 {score} 分</span>
-          {eligible ? null : <Badge variant="outline">你不能报</Badge>}
+          {personalized ? <span className="text-muted-foreground">适合度 {score} 分</span> : null}
+          {!personalized || eligible ? null : <Badge variant="outline">你不能报</Badge>}
         </div>
-        <ReasonList whyYou={item.whyYou} whyNow={item.whyNow} />
+        {personalized ? <ReasonList whyYou={item.whyYou} whyNow={item.whyNow} /> : null}
       </CardContent>
       <CardFooter className="justify-end gap-2">
         <Button variant="outline" size="sm" onClick={onOpen}>
           查看详情
         </Button>
-        <Button size="sm" variant={inPlan ? 'outline' : 'default'} onClick={onToggle}>
+        {canSave ? <Button size="sm" disabled={saving} variant={inPlan ? 'outline' : 'default'} onClick={onToggle}>
           {inPlan ? '已在计划' : '加入计划'}
-        </Button>
+        </Button> : null}
       </CardFooter>
     </Card>
   );

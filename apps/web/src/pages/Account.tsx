@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { Slider } from '@/components/ui/slider';
 import { dateTime } from '@/lib/format';
 
@@ -19,14 +20,13 @@ const STATUS_TEXT = {
   disconnected: '未连接',
   connected: '已连接',
   expired: 'Key 已失效',
-  rate_limited: '请求受限',
 } as const;
 
 export function AccountPage() {
-  const { account, logout } = useApp();
+  const { account, logout, consent, setAIConsent, revertPreference, personalization, setPersonalization } = useApp();
   const { record, busy, saveProfile } = useProfile();
   const { target } = useSettings();
-  const { status, keyMasked, updatedAt, connect, disconnect } = useBingyan();
+  const { status, keyMasked, updatedAt, connect, disconnect, bindingPending } = useBingyan();
   const ctx = useChatContext();
   const navigate = useNavigate();
   const { hash } = useLocation();
@@ -37,6 +37,10 @@ export function AccountPage() {
   const [profileError, setProfileError] = useState<string | null>(null);
   const [targetError, setTargetError] = useState<string | null>(null);
   const [key, setKey] = useState('');
+  const [revertField, setRevertField] = useState('interests');
+  const [revertMessage, setRevertMessage] = useState('');
+  const [consentError, setConsentError] = useState('');
+  const [consentBusy, setConsentBusy] = useState(false);
   const [keyError, setKeyError] = useState<string | null>(null);
   useEffect(() => {
     if (hash === '#ai-profile') document.getElementById('ai-profile')?.scrollIntoView();
@@ -99,12 +103,23 @@ export function AccountPage() {
           <ProfileFields value={draft ?? profileDraft(record)} onChange={(next) => { setDraft(next); setSaved(false); }} />
           {profileError ? <p role="alert" className="mt-3 text-sm text-destructive">{profileError}</p> : null}
         </form>
-        {record ? <dl className="mt-4 grid grid-cols-2 gap-3 border-t pt-4 text-sm">
-          <div><dt className="text-muted-foreground">每周投入</dt><dd>{record.weeklyHours === undefined ? '未设置' : `${record.weeklyHours} 小时`}</dd></div>
-          <div><dt className="text-muted-foreground">组队偏好</dt><dd>{record.teamPreference || '未设置'}</dd></div>
-          <div><dt className="text-muted-foreground">想提升的课程</dt><dd>{record.improveCourses?.join('、') || '未设置'}</dd></div>
-          <div><dt className="text-muted-foreground">推免意向</dt><dd>{record.recommendationIntent === undefined ? '未设置' : record.recommendationIntent ? '考虑推免' : '暂不考虑推免'}</dd></div>
-        </dl> : null}
+        {record ? <div className="mt-4 space-y-2 border-t pt-4">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <Label htmlFor="revert-preference">恢复上一个偏好值</Label>
+            <select id="revert-preference" className="rounded border bg-background p-1" value={revertField}
+              onChange={(event) => { setRevertField(event.target.value); setRevertMessage(''); }}>
+              {Object.entries({ interests: '兴趣', competitionExperience: '竞赛经历', weeklyHours: '每周投入',
+                teamPreference: '组队偏好', improveCourses: '想提升的课程', recommendationIntent: '推免意向', target: '目标加权' })
+                .map(([field, label]) => <option value={field} key={field}>{label}</option>)}
+            </select>
+            <Button size="sm" variant="outline" disabled={busy || draft !== null || targetDraft !== null} onClick={async () => {
+              setRevertMessage('');
+              try { await revertPreference(revertField); setRevertMessage('已恢复上一个值'); }
+              catch (cause) { setRevertMessage(describeError(cause)); }
+            }}>恢复</Button>
+          </div>
+          {revertMessage ? <p role="status" className="text-sm">{revertMessage}</p> : null}
+        </div> : null}
       </SectionCard>
 
       <SectionCard title="目标加权" description="保研线暂无公开数据，目标由你自己设定">
@@ -125,14 +140,14 @@ export function AccountPage() {
         </div>
       </SectionCard>
 
-      <SectionCard title="冰岩连接" description="断开后，课表和成绩会清空，只保留手动添加的课程">
+      <SectionCard title="冰岩连接" description="断开后清除冰岩课表与已修课程缓存，已录入成绩继续保留">
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <Badge variant={status === 'connected' ? 'default' : status === 'disconnected' ? 'outline' : 'destructive'}>{STATUS_TEXT[status]}</Badge>
             {keyMasked ? <span className="text-muted-foreground">{keyMasked}</span> : null}
-            {updatedAt ? <span className="text-muted-foreground">上次同步 {dateTime(updatedAt)}</span> : null}
+            {updatedAt ? <span className="text-muted-foreground">绑定于 {dateTime(updatedAt)}</span> : null}
           </div>
-          {status === 'disconnected' ? (
+          {status !== 'connected' ? (
             <div className="flex flex-wrap items-end gap-2">
               <div className="min-w-[240px] flex-1 space-y-1.5">
                 <Label htmlFor="bingyan-key">冰岩 Key</Label>
@@ -145,24 +160,53 @@ export function AccountPage() {
                 />
               </div>
               <Button
-                onClick={() => {
-                  const result = connect(key);
-                  if (result) setKeyError(result);
-                  else {
-                    setKeyError(null);
-                    setKey('');
-                  }
+                disabled={bindingPending}
+                onClick={async () => {
+                  setKeyError(null);
+                  try { await connect(key); setKey(''); }
+                  catch (cause) { setKeyError(describeError(cause)); }
                 }}
               >
                 连接
               </Button>
             </div>
           ) : (
-            <Button variant="outline" size="sm" onClick={disconnect}>
+            <Button variant="outline" size="sm" disabled={bindingPending} onClick={async () => {
+              setKeyError(null);
+              try { await disconnect(); } catch (cause) { setKeyError(describeError(cause)); }
+            }}>
               断开连接
             </Button>
           )}
           {keyError ? <p className="text-sm text-destructive">{keyError}</p> : null}
+        </div>
+      </SectionCard>
+
+      <SectionCard title="AI 上下文授权" description="选择可用于回答的个人数据">
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="personalization-enabled">个性化推荐与 AI 上下文</Label>
+            <Switch id="personalization-enabled" checked={personalization} disabled={consentBusy} onCheckedChange={async (value) => {
+              setConsentBusy(true);
+              setConsentError('');
+              try { await setPersonalization(value); }
+              catch (cause) { setConsentError(describeError(cause)); }
+              finally { setConsentBusy(false); }
+            }} />
+          </div>
+          {([['shareProfile', '画像摘要'], ['shareCourses', '课程摘要'], ['shareGrades', '成绩摘要'], ['shareSchedule', '课表摘要']] as const).map(([field, label]) => (
+            <div key={field} className="flex items-center justify-between">
+              <Label htmlFor={field}>{label}</Label>
+              <Switch id={field} checked={consent?.[field] ?? false} disabled={!consent || consentBusy} onCheckedChange={async (value) => {
+                setConsentBusy(true);
+                setConsentError('');
+                try { await setAIConsent({ [field]: value }); }
+                catch (cause) { setConsentError(describeError(cause)); }
+                finally { setConsentBusy(false); }
+              }} />
+            </div>
+          ))}
+          {consentError ? <p role="alert" className="text-sm text-destructive">{consentError}</p> : null}
         </div>
       </SectionCard>
 
@@ -180,11 +224,7 @@ export function AccountPage() {
         <pre className="max-h-56 overflow-auto rounded-lg bg-muted/60 p-3 text-xs whitespace-pre-wrap">{prompt}</pre>
       </SectionCard>
 
-      <SectionCard title="MCP" description="在 Claude Code 或 Cursor 中直接调用">
-        <p className="text-sm text-muted-foreground">
-          暂未开放
-        </p>
-      </SectionCard>
+
     </div>
   );
 }

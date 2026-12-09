@@ -28,7 +28,8 @@ export interface ReviewOptions {
 export const CONSERVATIVE_ESTIMATE = 78;
 
 export function countedCourses(courses: CourseRecord[], policy: AdmissionPolicy): CourseRecord[] {
-  return courses.filter((course) => policy.weighted.includedCategories.includes(course.category));
+  return courses.filter((course) => course.credits > 0 &&
+    (course.categoryKnown === false ? policy.weighted.includedCategories.length === 4 : policy.weighted.includedCategories.includes(course.category)));
 }
 
 /** 每门课提高 10 分对总加权的拉动。 */

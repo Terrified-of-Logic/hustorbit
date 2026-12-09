@@ -12,7 +12,7 @@ export const DEFAULT_WEIGHTS = {
 
 export type RankWeights = { [K in keyof typeof DEFAULT_WEIGHTS]: number };
 
-export type CompetitionStatus = 'open' | 'closing' | 'upcoming' | 'closed';
+export type CompetitionStatus = 'open' | 'closing' | 'upcoming' | 'unannounced' | 'closed';
 
 export interface RankOptions {
   today: string;
@@ -58,10 +58,14 @@ function clamp01(value: number): number {
 
 function groupOf(status: CompetitionStatus): number {
   if (status === 'open' || status === 'closing') return 0;
-  return status === 'upcoming' ? 1 : 2;
+  return status === 'upcoming' ? 1 : status === 'unannounced' ? 2 : 3;
 }
 
 export function competitionStatus(competition: Competition, today: string): CompetitionStatus {
+  if (competition.status) {
+    if (competition.status === 'open' && competition.registrationEnd && diffDays(competition.registrationEnd, today) <= 7) return 'closing';
+    return competition.status;
+  }
   if (diffDays(competition.registrationStart, today) > 0) return 'upcoming';
   if (diffDays(competition.registrationEnd, today) < 0) return 'closed';
   return diffDays(competition.registrationEnd, today) <= 7 ? 'closing' : 'open';
@@ -73,7 +77,7 @@ export function competitionStatus(competition: Competition, today: string): Comp
  * 排序：还能报的在前（按适合度），然后是即将开放报名的，最后是已截止的。
  */
 export function rankCompetitions(
-  profile: Profile,
+  profile: Profile | null,
   competitions: Competition[],
   policy: AdmissionPolicy,
   options: RankOptions,
@@ -84,18 +88,19 @@ export function rankCompetitions(
 
   const ranked = competitions.map((competition): RankedCompetition => {
     const status = competitionStatus(competition, options.today);
-    const daysToDeadline = diffDays(competition.registrationEnd, options.today);
-    const daysToOpen = diffDays(competition.registrationStart, options.today);
-    const eligible = competition.eligibleGrades.includes(profile.grade);
+    const daysToDeadline = competition.registrationEnd ? diffDays(competition.registrationEnd, options.today) : 0;
+    const daysToOpen = competition.registrationStart ? diffDays(competition.registrationStart, options.today) : 0;
+    const gradeKnown = competition.eligibleGrades.length > 0;
+    const eligible = !profile || !gradeKnown || competition.eligibleGrades.includes(profile.grade);
 
     const tier = policy.recognized[competition.id];
     const tierRule = tier ? tierInfo.get(tier) : undefined;
     const recognition = tier && tierRule ? { tier, score: tierRule.score, cap: tierRule.cap } : null;
 
-    const overlap = competition.tags.filter((tag) => profile.interests.includes(tag));
+    const overlap = competition.tags.filter((tag) => profile?.interests.includes(tag));
     const interest = overlap.length === 0 ? 0 : Math.min(1, 0.6 + 0.2 * (overlap.length - 1));
     const recognitionScore = recognition ? TIER_WEIGHT[recognition.tier] : 0;
-    const time = status === 'closed' ? 0 : clamp01(daysToDeadline / (competition.prepWeeks * 7));
+    const time = status === 'closed' || !competition.registrationEnd || !competition.prepWeeks ? 0 : clamp01(daysToDeadline / (competition.prepWeeks * 7));
     const level = LEVEL_WEIGHT[competition.level];
     const score = Math.round(
       100 *
@@ -103,7 +108,7 @@ export function rankCompetitions(
           weights.recognition * recognitionScore +
           weights.time * time +
           weights.level * level +
-          weights.grade * (eligible ? 1 : 0)),
+          weights.grade * (gradeKnown && eligible ? 1 : 0)),
     );
 
     const whyYou: string[] = [];
@@ -115,7 +120,11 @@ export function rankCompetitions(
     if (overlap.length > 0) {
       whyYou.push(`兴趣中的「${overlap.join('、')}」属于${competition.category}赛事`);
     }
-    if (eligible) {
+    if (!profile) {
+      whyYou.push('参赛条件以官方公告为准');
+    } else if (!gradeKnown) {
+      whyYou.push('年级资格待确认，请核对官方公告');
+    } else if (eligible) {
       whyYou.push(`允许${profile.grade}参加`);
       if (whyYou.length === 1) whyYou.push(`${competition.level}赛事，${competition.organizer}主办`);
     } else {
@@ -124,7 +133,11 @@ export function rankCompetitions(
 
     const whyNow: string[] = [];
     if (status === 'open' || status === 'closing') {
-      if (daysToDeadline >= competition.prepWeeks * 7) {
+      if (!competition.registrationEnd) {
+        whyNow.push('报名已开放，截止时间请查看官方公告');
+      } else if (!competition.prepWeeks) {
+        whyNow.push(`距报名截止还有 ${Math.max(0, daysToDeadline)} 天`);
+      } else if (daysToDeadline >= competition.prepWeeks * 7) {
         whyNow.push(`距报名截止还有 ${daysToDeadline} 天，建议备赛 ${competition.prepWeeks} 周，时间充裕`);
       } else {
         whyNow.push(
@@ -134,6 +147,10 @@ export function rankCompetitions(
       if (status === 'closing') whyNow.push('报名本周内截止，建议先完成报名');
     } else if (status === 'upcoming') {
       whyNow.push(`报名 ${daysToOpen} 天后开放，可提前组队并联系指导老师`);
+    } else if (status === 'unannounced') {
+      whyNow.push('报名时间待公布');
+    } else if (!competition.registrationEnd) {
+      whyNow.push('关注官方公告了解后续安排');
     } else {
       whyNow.push(`报名已截止（${Math.abs(daysToDeadline)} 天前），可关注下一届`);
     }
@@ -147,7 +164,10 @@ export function rankCompetitions(
       const group = groupOf(a.status) - groupOf(b.status);
       if (group !== 0) return group;
       if (a.eligible !== b.eligible) return a.eligible ? -1 : 1;
-      if (group === 0) return b.score - a.score || a.daysToDeadline - b.daysToDeadline;
+      if (group === 0) {
+        if (!profile) return (a.competition.registrationEnd || '9999').localeCompare(b.competition.registrationEnd || '9999');
+        return b.score - a.score || a.daysToDeadline - b.daysToDeadline;
+      }
       if (group === 1) return a.daysToOpen - b.daysToOpen;
       return b.daysToDeadline - a.daysToDeadline;
     });
@@ -155,6 +175,7 @@ export function rankCompetitions(
 
 /** 按报名截止日和建议备赛周数倒推备战节点。 */
 export function buildPrepTimeline(competition: Competition, today: string): PrepNode[] {
+  if (!competition.registrationEnd || !competition.eventStart) return [];
   const nodes: Omit<PrepNode, 'past'>[] = [
     {
       id: `${competition.id}:start`,

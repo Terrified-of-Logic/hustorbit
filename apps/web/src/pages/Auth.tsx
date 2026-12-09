@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Link, Navigate, useNavigate } from 'react-router';
-import { describeError } from '@/app/api';
+import { ApiError, describeError } from '@/app/api';
 import { useApp } from '@/app/store';
 import { BrandPanel } from '@/components/BrandPanel';
 import { Logo } from '@/components/Logo';
@@ -11,6 +11,22 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 type Mode = 'login' | 'register';
+type CredentialField = 'nickname' | 'password';
+type FieldErrors = Partial<Record<CredentialField, string>>;
+
+function registrationErrors(nickname: string, password: string): FieldErrors {
+  const errors: FieldErrors = {};
+  const nicknameLength = [...nickname].length;
+  if (nicknameLength < 2 || nicknameLength > 20) {
+    errors.nickname = '昵称须为 2–20 个字符';
+  }
+  if ([...password].length < 6) {
+    errors.password = '密码至少需要 6 个字符';
+  } else if (new TextEncoder().encode(password).length > 72) {
+    errors.password = '密码不能超过 72 字节，请缩短后重试';
+  }
+  return errors;
+}
 
 export function AuthPage() {
   const { account, authenticate } = useApp();
@@ -19,23 +35,60 @@ export function AuthPage() {
   const [nickname, setNickname] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
 
   if (account) return <Navigate to="/app" replace />;
 
-  const submit = async (event: FormEvent) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy) return;
-    setBusy(true);
+    const form = event.currentTarget;
+    const trimmedNickname = nickname.trim();
+    const showFieldErrors = (errors: FieldErrors) => {
+      setFieldErrors(errors);
+      const field = errors.nickname ? 'nickname' : errors.password ? 'password' : null;
+      if (field) form.querySelector<HTMLInputElement>(`[name=${field}]`)?.focus();
+    };
+
     setError(null);
+    const errors = mode === 'register' ? registrationErrors(trimmedNickname, password) : {};
+    if (errors.nickname || errors.password) {
+      showFieldErrors(errors);
+      return;
+    }
+
+    setFieldErrors({});
+    setBusy(true);
     try {
-      await authenticate(mode, nickname.trim(), password);
+      await authenticate(mode, trimmedNickname, password);
       navigate('/app', { replace: true });
     } catch (cause) {
+      if (cause instanceof ApiError) {
+        const errors = {
+          nickname: cause.code === 'NICKNAME_TAKEN' ? cause.message : cause.fields.nickname,
+          password: cause.fields.password,
+        };
+        if (errors.nickname || errors.password) {
+          showFieldErrors(errors);
+          return;
+        }
+        if (cause.fields.body) {
+          setError(cause.fields.body);
+          return;
+        }
+      }
       setError(describeError(cause));
     } finally {
       setBusy(false);
     }
+  };
+
+  const editField = (field: CredentialField, value: string) => {
+    if (field === 'nickname') setNickname(value);
+    else setPassword(value);
+    setFieldErrors((current) => ({ ...current, [field]: undefined }));
+    setError(null);
   };
 
   return (
@@ -56,6 +109,7 @@ export function AuthPage() {
             value={mode}
             onValueChange={(value) => {
               setMode(value as Mode);
+              setFieldErrors({});
               setError(null);
             }}
             className="mt-6"
@@ -73,18 +127,28 @@ export function AuthPage() {
           <form className="mt-6 space-y-4" onSubmit={submit}>
             <div className="space-y-1.5">
               <Label htmlFor="nickname">昵称</Label>
-              <Input id="nickname" className="h-10" value={nickname} autoComplete="username" onChange={(event) => setNickname(event.target.value)} />
+              <Input id="nickname" name="nickname" className="h-10" value={nickname} autoComplete="username"
+                aria-invalid={Boolean(fieldErrors.nickname)}
+                aria-describedby={fieldErrors.nickname ? 'nickname-error' : mode === 'register' ? 'nickname-hint' : undefined}
+                onChange={(event) => editField('nickname', event.target.value)} />
+              {fieldErrors.nickname ? <p id="nickname-error" role="alert" className="text-sm text-destructive">{fieldErrors.nickname}</p>
+                : mode === 'register' ? <p id="nickname-hint" className="text-xs text-muted-foreground">2–20 个字符</p> : null}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="password">密码</Label>
               <Input
                 id="password"
+                name="password"
                 className="h-10"
                 type="password"
                 value={password}
                 autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                onChange={(event) => setPassword(event.target.value)}
+                aria-invalid={Boolean(fieldErrors.password)}
+                aria-describedby={fieldErrors.password ? 'password-error' : mode === 'register' ? 'password-hint' : undefined}
+                onChange={(event) => editField('password', event.target.value)}
               />
+              {fieldErrors.password ? <p id="password-error" role="alert" className="text-sm text-destructive">{fieldErrors.password}</p>
+                : mode === 'register' ? <p id="password-hint" className="text-xs text-muted-foreground">至少 6 个字符，最多 72 字节</p> : null}
             </div>
             {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
             <Button type="submit" className="h-10 w-full" disabled={busy}>

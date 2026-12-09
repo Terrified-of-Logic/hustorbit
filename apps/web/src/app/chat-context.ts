@@ -1,27 +1,27 @@
 import { useMemo } from 'react';
-import { loadCurriculum, loadPolicy } from '@hustorbit/data';
+import { matchCurriculum, policyRecords, useAcademicCatalog } from './academic-data';
 import { rankCompetitions, weightedScore } from '@hustorbit/rules';
 import type { ChatContext } from '@hustorbit/rules';
 import { useApp, useBingyan, useData } from './store';
 
 /** 对话区用的结论摘要：画像、课程、加权、推荐列表。 */
 export function useChatContext(): ChatContext | null {
-  const { data } = useApp();
+  const { profile, target, profileRecord, personalization } = useApp();
+  const { policy, curriculum, published } = useAcademicCatalog();
   const { courses } = useBingyan();
   const { competitions, today } = useData();
-  const { profile, target } = data;
 
   return useMemo(() => {
     if (!profile) return null;
-    const policy = loadPolicy(profile.college);
+    const counted = policyRecords(matchCurriculum(courses, curriculum), published, profileRecord?.enrollmentYear);
     return {
       profile,
       policy,
-      curriculum: loadCurriculum(profile.college),
-      courses,
-      ranked: rankCompetitions(profile, competitions, policy, { today }),
-      weighted: weightedScore(courses, policy),
+      curriculum,
+      courses: counted,
+      ranked: rankCompetitions(personalization ? profile : { ...profile, interests: [] }, competitions, policy, { today }),
+      weighted: weightedScore(counted, policy),
       target,
     };
-  }, [profile, target, courses, competitions, today]);
+  }, [profile, target, courses, competitions, today, curriculum, policy, published, profileRecord?.enrollmentYear, personalization]);
 }

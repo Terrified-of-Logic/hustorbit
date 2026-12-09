@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { Link } from 'react-router';
-import { loadPolicy } from '@hustorbit/data';
-import { buildPrepTimeline, competitionStatus, rankCompetitions } from '@hustorbit/rules';
-import type { Competition, RankedCompetition } from '@hustorbit/rules';
-import { useData, usePlan, useProfile } from '@/app/store';
+import { Link, useSearchParams } from 'react-router';
+import { addDays, rankCompetitions } from '@hustorbit/rules';
+import type { AdmissionPolicy, Competition, RankedCompetition } from '@hustorbit/rules';
+import { useApp, useData, usePlan, useProfile } from '@/app/store';
 import { DataFreshness, EmptyState, PageHeader, Reveal, SectionCard, StateBanner } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -13,29 +12,53 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { CompetitionCard } from './CompetitionCard';
 import { CompetitionDetail } from './CompetitionDetail';
 import { LEVELS, isOpen, type LevelFilter } from './labels';
-import { Timeline } from './Timeline';
+import { Input } from '@/components/ui/input';
+import { uid } from '@/lib/format';
+import { describeError, type PlanRecord, type PlanTask } from '@/app/api';
+import { useResource } from '@/app/resources';
+
+const publicPolicy: AdmissionPolicy = {
+  college: '', collegeName: '', year: 0, sourceUrl: '', crawledAt: '',
+  weighted: { description: '', includedCategories: [], note: '' },
+  tiers: [], recognized: {},
+};
 
 export function CompetitionsPage() {
-  const { profile } = useProfile();
+  const { account, personalization } = useApp();
+  const { profile: savedProfile } = useProfile();
+  const profile = personalization ? savedProfile : null;
   const { today, loading, error, competitions, crawledAt, reload } = useData();
-  const { has, toggle } = usePlan();
+  const { has, toggle, loading: saving, error: favoriteError, reload: reloadFavorites } = usePlan();
+  const [params, setParams] = useSearchParams();
+  const query = params.get('q') ?? '';
+  const setQuery = (value: string) => setParams(value ? { q: value } : {}, { replace: true });
+  const [grade, setGrade] = useState('');
+  const [team, setTeam] = useState('');
   const [level, setLevel] = useState<LevelFilter>('全部');
   const [detail, setDetail] = useState<RankedCompetition | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
 
   const ranked = useMemo(
-    () => (profile ? rankCompetitions(profile, competitions, loadPolicy(profile.college), { today }) : []),
+    () => rankCompetitions(profile, competitions, publicPolicy, { today, windowDays: Infinity }),
     [profile, competitions, today],
   );
   const openTotal = useMemo(() => ranked.filter(isOpen).length, [ranked]);
   const visible = useMemo(
-    () => (level === '全部' ? ranked : ranked.filter((item) => item.competition.level === level)),
-    [ranked, level],
+    () => ranked.filter(({ competition }) => {
+      const keyword = query.trim().toLowerCase();
+      return (level === '全部' || competition.level === level) &&
+        (!grade || competition.eligibleGrades.some((value) => value === grade)) &&
+        (!team || (competition.teamModeKnown && competition.teamMode === team)) &&
+        (!keyword || [competition.name, competition.organizer, competition.category, ...competition.tags]
+          .some((value) => value.toLowerCase().includes(keyword)));
+    }),
+    [ranked, level, query, grade, team],
   );
   const groups = useMemo(
     () => ({
       open: visible.filter(isOpen),
       upcoming: visible.filter((item) => item.status === 'upcoming'),
+      unannounced: visible.filter((item) => item.status === 'unannounced'),
       closed: visible.filter((item) => item.status === 'closed'),
     }),
     [visible],
@@ -52,7 +75,10 @@ export function CompetitionsPage() {
       item={item}
       inPlan={has(item.competition.id)}
       muted={item.status === 'closed'}
-      onToggle={() => toggle(item.competition.id)}
+      personalized={Boolean(profile)}
+      canSave={Boolean(account)}
+      saving={saving}
+      onToggle={() => void toggle(item.competition.id)}
       onOpen={() => openDetail(item)}
     />
   );
@@ -62,13 +88,26 @@ export function CompetitionsPage() {
       <div className="space-y-2">
         <PageHeader
           title="比赛"
-          description="按你的画像排序，每条附推荐理由"
+          description={profile ? "按报名状态和画像匹配排序" : "浏览赛事、报名节点和官方来源"}
           actions={<LevelFilterBar value={level} onChange={setLevel} />}
         />
-        {loading || error ? null : <DataFreshness crawledAt={crawledAt} total={competitions.length} open={openTotal} />}
+        <div className="flex flex-wrap gap-2">
+          <Input aria-label="搜索比赛" placeholder="搜索比赛、主办方或方向" className="sm:max-w-xs" value={query} onChange={(event) => setQuery(event.target.value)} />
+          <select aria-label="按年级筛选" className="rounded border bg-background px-2 text-sm" value={grade} onChange={(event) => setGrade(event.target.value)}>
+            <option value="">全部年级</option>
+            {['大一', '大二', '大三', '大四'].map((value) => <option key={value}>{value}</option>)}
+          </select>
+          <select aria-label="按组队方式筛选" className="rounded border bg-background px-2 text-sm" value={team} onChange={(event) => setTeam(event.target.value)}>
+            <option value="">全部组队方式</option><option value="solo">个人</option><option value="team">组队</option><option value="both">个人或组队</option>
+          </select>
+          {!account ? <Button asChild size="sm" variant="outline"><Link to="/auth">登录保存计划</Link></Button> : null}
+        </div>
+        {loading || error || !crawledAt ? null : <DataFreshness crawledAt={crawledAt} total={competitions.length} open={openTotal} />}
       </div>
 
       {loading ? <ListSkeleton /> : null}
+      {favoriteError ? <StateBanner kind="error" title="收藏操作失败" description={favoriteError}
+        action={<Button size="sm" onClick={reloadFavorites}>刷新收藏</Button>} /> : null}
 
       {error ? (
         <div className="space-y-2">
@@ -88,10 +127,10 @@ export function CompetitionsPage() {
 
       {!loading && !error && visible.length === 0 ? (
         <EmptyState
-          title="这个级别下没有收录比赛"
+          title="没有符合条件的比赛"
           description="可切换其他级别，或显示全部"
           action={
-            <Button size="sm" variant="outline" onClick={() => setLevel('全部')}>
+            <Button size="sm" variant="outline" onClick={() => { setLevel('全部'); setQuery(''); setGrade(''); setTeam(''); }}>
               显示全部
             </Button>
           }
@@ -101,7 +140,7 @@ export function CompetitionsPage() {
       {!loading && !error && visible.length > 0 ? (
         <>
           <Reveal className="space-y-3">
-            <GroupTitle title="可报名" count={groups.open.length} hint="按适合度排序" />
+            <GroupTitle title="可报名" count={groups.open.length} hint={profile ? "按适合度排序" : "可查看报名入口"} />
             {groups.open.length > 0 ? (
               <div className="grid gap-4 xl:grid-cols-2">{groups.open.map(card)}</div>
             ) : (
@@ -110,7 +149,7 @@ export function CompetitionsPage() {
           </Reveal>
 
           <Reveal className="space-y-3" delay={0.05}>
-            <GroupTitle title="即将开放报名" count={groups.upcoming.length} hint="180 天内" />
+            <GroupTitle title="即将开放报名" count={groups.upcoming.length} hint="以官方时间为准" />
             {groups.upcoming.length > 0 ? (
               <div className="grid gap-4 xl:grid-cols-2">{groups.upcoming.map(card)}</div>
             ) : (
@@ -118,6 +157,10 @@ export function CompetitionsPage() {
             )}
           </Reveal>
 
+          {groups.unannounced.length > 0 ? <Reveal className="space-y-3">
+            <GroupTitle title="报名时间待公布" count={groups.unannounced.length} hint="关注官方公告" />
+            <div className="grid gap-4 xl:grid-cols-2">{groups.unannounced.map(card)}</div>
+          </Reveal> : null}
           <Reveal className="space-y-3" delay={0.1}>
             <details className="group">
               <summary className="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
@@ -139,10 +182,9 @@ export function CompetitionsPage() {
       <CompetitionDetail
         item={detail}
         open={detailOpen}
-        today={today}
         inPlan={detail ? has(detail.competition.id) : false}
         onToggle={() => {
-          if (detail) toggle(detail.competition.id);
+          if (detail) void toggle(detail.competition.id);
         }}
         onClose={() => setDetailOpen(false)}
       />
@@ -151,130 +193,113 @@ export function CompetitionsPage() {
 }
 
 export function PlanPage() {
-  const { today, loading, error, competitions, reload } = useData();
-  const { ids, isChecked, toggle, toggleNode } = usePlan();
-
-  const items = useMemo(() => {
-    const found = ids
-      .map((id) => competitions.find((competition) => competition.id === id))
-      .filter((competition): competition is Competition => competition !== undefined);
-    return found
-      .map((competition) => ({ competition, closed: competitionStatus(competition, today) === 'closed' }))
-      .sort((a, b) => {
-        if (a.closed !== b.closed) return a.closed ? 1 : -1;
-        // 还能报的按截止日从近到远，已截止的从近到远（最近截止的在前）
-        return a.closed
-          ? b.competition.registrationEnd.localeCompare(a.competition.registrationEnd)
-          : a.competition.registrationEnd.localeCompare(b.competition.registrationEnd);
-      });
-  }, [ids, competitions, today]);
-  const missing = ids.length - items.length;
-
+  const { items, loading, error, reload, toggle } = usePlan();
   return (
     <div className="space-y-6">
-      <div className="space-y-2">
-        <PageHeader title="备战计划" description="按报名截止日生成备战节点，勾选记录进度" />
-        <p className="text-xs text-muted-foreground">进度保存在当前浏览器</p>
-      </div>
-
-      {loading ? (
-        <div className="space-y-4" aria-busy="true" aria-label="正在加载备战计划">
-          <Skeleton className="h-56 w-full rounded-xl" />
-          <Skeleton className="h-56 w-full rounded-xl" />
-        </div>
-      ) : null}
-
-      {error ? (
-        <StateBanner
-          kind="error"
-          title="竞赛数据加载失败"
-          description={error}
-          action={
-            <Button size="sm" onClick={reload}>
-              重试
-            </Button>
-          }
-        />
-      ) : null}
-
+      <PageHeader title="备战计划" description="核对官方节点，编辑个人任务和完成进度" />
+      {loading ? <ListSkeleton /> : null}
+      {error ? <StateBanner kind="error" title="计划列表出错" description={error}
+        action={<Button size="sm" onClick={reload}>重试</Button>} /> : null}
       {!loading && !error && items.length === 0 ? (
-        <EmptyState
-          title="计划里还没有比赛"
-          description="在比赛页点击「加入计划」后，这里会按报名截止日生成备战节点"
-          action={
-            <Button asChild>
-              <Link to="/app/competitions">去看比赛</Link>
-            </Button>
-          }
-        />
+        <EmptyState title="计划里还没有比赛" description="在比赛页点击「加入计划」后开始"
+          action={<Button asChild><Link to="/app/competitions">去看比赛</Link></Button>} />
       ) : null}
-
-      {!loading && !error && items.length > 0 ? (
-        <Reveal className="space-y-4">
-          {items.map(({ competition, closed }) => (
-            <PlanItem
-              key={competition.id}
-              competition={competition}
-              closed={closed}
-              today={today}
-              isChecked={isChecked}
-              onToggleNode={toggleNode}
-              onRemove={() => toggle(competition.id)}
-            />
-          ))}
-        </Reveal>
-      ) : null}
-
-      {!loading && !error && missing > 0 ? (
-        <p className="text-xs text-muted-foreground">有 {missing} 场比赛信息暂缺</p>
-      ) : null}
+      {items.map((competition) => <PlanItem key={competition.id} competition={competition}
+        onRemove={() => void toggle(competition.id)} />)}
     </div>
   );
 }
 
-function PlanItem({
-  competition,
-  closed,
-  today,
-  isChecked,
-  onToggleNode,
-  onRemove,
-}: {
-  competition: Competition;
-  closed: boolean;
-  today: string;
-  isChecked: (nodeId: string) => boolean;
-  onToggleNode: (nodeId: string) => void;
-  onRemove: () => void;
-}) {
-  const nodes = useMemo(() => buildPrepTimeline(competition, today), [competition, today]);
-  const done = nodes.filter((node) => isChecked(node.id)).length;
-  const percent = nodes.length === 0 ? 0 : Math.round((done / nodes.length) * 100);
+function PlanItem({ competition, onRemove }: { competition: Competition; onRemove: () => void }) {
+  const { api, account } = useApp();
+  const path = `/plans/${encodeURIComponent(competition.id)}`;
+  const plan = useResource<PlanRecord>(api, path, account?.id);
+  const [saved, setSaved] = useState<PlanRecord>();
+  const [draft, setDraft] = useState<PlanTask[] | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const record = saved ?? plan.data;
+  const tasks = draft ?? record?.tasks ?? [];
+  const done = tasks.filter((task) => task.done).length;
+  const percent = tasks.length ? Math.round(100 * done / tasks.length) : 0;
+
+  async function save() {
+    setBusy(true);
+    setError('');
+    try {
+      setSaved(await api<PlanRecord>(`${path}/tasks`, { method: 'PUT', body: { tasks } }));
+      setDraft(null);
+    } catch (cause) { setError(describeError(cause)); }
+    finally { setBusy(false); }
+  }
+
+  async function acknowledge() {
+    setBusy(true);
+    setError('');
+    try {
+      await api<void>(`${path}/acknowledge`, { method: 'POST' });
+      setSaved(undefined);
+      plan.reload();
+    } catch (cause) { setError(describeError(cause)); }
+    finally { setBusy(false); }
+  }
+
+  function edit(id: string, patch: Partial<PlanTask>) {
+    setDraft(tasks.map((task) => task.id === id ? { ...task, ...patch } : task));
+  }
+
+  function suggest() {
+    const anchor = record?.officialNodes.find((node) => node.date === competition.registrationEnd && node.date);
+    const targets = [{ title: '核对报名资格与材料', offset: -7 }, { title: '完成报名', offset: 0 }];
+    setDraft(targets.map(({ title, offset }) => ({
+      id: uid(), title, done: false, affectedBy: anchor?.id ?? null,
+      dueDate: anchor?.date ? addDays(anchor.date, offset) : null,
+    })));
+  }
 
   return (
-    <SectionCard
-      title={competition.name}
-      description={`${competition.level} · ${competition.category} · 报名截止 ${competition.registrationEnd}`}
-      accent="competition"
-      actions={
-        <div className="flex items-center gap-2">
-          {closed ? <Badge variant="outline">已截止</Badge> : null}
-          <Button variant="ghost" size="sm" onClick={onRemove}>
-            移出计划
-          </Button>
+    <SectionCard title={competition.name}
+      description={competition.registrationEnd ? `报名截止 ${competition.registrationEnd}` : '报名截止时间待公布'}
+      accent="competition" actions={<Button variant="ghost" size="sm" onClick={onRemove}>移出计划</Button>}>
+      {plan.loading && !record ? <p role="status">正在读取计划…</p> : null}
+      {plan.error ? <p role="alert">{plan.error} <Button variant="outline" size="sm" onClick={plan.reload}>重试</Button></p> : null}
+      {record ? <div className="space-y-4">
+        <div className="space-y-2">
+          <h3 className="text-sm font-medium">官方节点</h3>
+          {record.officialNodes.length ? <ul className="space-y-1 text-sm">
+            {record.officialNodes.map((node) => <li key={node.id}>{node.label} · {node.date ?? '待公布'}
+              {node.changed ? <Badge className="ml-2" variant="outline">时间有变化</Badge> : null}</li>)}
+          </ul> : <p className="text-sm text-muted-foreground">暂无已公布节点</p>}
+          {record.officialNodes.some((node) => node.changed) ? <Button size="sm" variant="outline"
+            disabled={busy || draft !== null} onClick={() => void acknowledge()}>确认已查看变更</Button> : null}
         </div>
-      }
-      className={closed ? 'opacity-70' : undefined}
-    >
-      <div className="space-y-4">
         <div className="flex items-center gap-3">
-          <Progress value={percent} aria-label={`完成度 ${percent}%`} className="flex-1" />
-          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-            已完成 {done}/{nodes.length}
-          </span>
+          <Progress value={percent} aria-label={`完成度 ${percent}%`} />
+          <span className="shrink-0 text-sm">已完成 {done}/{tasks.length}</span>
         </div>
-        <Timeline nodes={nodes} checked={isChecked} onToggle={onToggleNode} />
-      </div>
+        <div className="space-y-2">
+          {tasks.map((task, index) => <div key={task.id} className="flex flex-wrap items-center gap-2">
+            <input type="checkbox" aria-label={`完成 ${task.title || index + 1}`} checked={task.done} disabled={busy}
+              onChange={(event) => edit(task.id, { done: event.target.checked })} />
+            <Input aria-label={`任务 ${index + 1} 标题`} className="min-w-32 flex-1" value={task.title} maxLength={100}
+              disabled={busy} onChange={(event) => edit(task.id, { title: event.target.value })} />
+            <Input type="date" aria-label={`任务 ${index + 1} 日期`} className="w-auto" value={task.dueDate ?? ''}
+              disabled={busy} onChange={(event) => edit(task.id, { dueDate: event.target.value || null })} />
+            {task.affectedBy && record.officialNodes.some((node) => node.id === task.affectedBy && node.changed)
+              ? <Badge variant="outline">核对关联节点</Badge> : null}
+            <Button variant="ghost" size="sm" disabled={busy} onClick={() => setDraft(tasks.filter((item) => item.id !== task.id))}>删除</Button>
+          </div>)}
+          {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" disabled={busy} onClick={() => setDraft([...tasks, {
+            id: uid(), title: '', dueDate: null, done: false, affectedBy: null,
+          }])}>新增任务</Button>
+          {tasks.length === 0 ? <Button size="sm" variant="outline" disabled={busy} onClick={suggest}>生成建议任务</Button> : null}
+          {draft ? <><Button size="sm" disabled={busy || tasks.some((task) => !task.title.trim())} onClick={() => void save()}>保存任务</Button>
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => setDraft(null)}>取消</Button></> : null}
+        </div>
+      </div> : null}
     </SectionCard>
   );
 }

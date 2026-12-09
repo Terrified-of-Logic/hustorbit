@@ -273,7 +273,7 @@ export function LandingPage() {
               <p className="text-sm text-muted-foreground">每类数据的更新方式不同，页面上会标出来</p>
               <ul className="space-y-2 text-sm">
                 <li className="bg-card px-4 py-3">竞赛：来自各学院通知，页面标注数据截至日期，过期条目置灰保留。</li>
-                <li className="bg-card px-4 py-3">课程和成绩：冰岩开放平台，连上账号后实时读取。</li>
+                <li className="bg-card px-4 py-3">课程与课表来自冰岩开放平台，成绩由本人录入。</li>
                 <li className="bg-card px-4 py-3">培养方案和推免细则：按学院整理，公式以学院最新细则为准。</li>
               </ul>
               <p className="text-sm font-medium">冰岩可随时断开。开启 AI 画像提取后，建议经你确认才会写入画像。</p>
@@ -302,7 +302,7 @@ export function LandingPage() {
 
       <footer className="border-t border-line py-6">
         <div className="mx-auto w-full max-w-[1200px] px-6 lg:px-10">
-          <p className="kicker text-muted-foreground">Hustorbit · 页面数据均为示例</p>
+          <p className="kicker text-muted-foreground">Hustorbit · <Link to="/competitions" className="underline">公开竞赛</Link></p>
         </div>
       </footer>
     </div>

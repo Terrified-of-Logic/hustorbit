@@ -13,6 +13,11 @@ export interface ProfileDraft {
   grade: Grade;
   targetCohort: string;
   interests: string[];
+  competitionExperience: string;
+  weeklyHours: string;
+  teamPreference: string;
+  improveCourses: string;
+  recommendationIntent: string;
 }
 
 export function profileDraft(record: ProfileRecord | null): ProfileDraft {
@@ -24,6 +29,11 @@ export function profileDraft(record: ProfileRecord | null): ProfileDraft {
     grade: record?.grade ?? '大一',
     targetCohort: String(record?.targetCohort ?? year + 4),
     interests: record?.interests ?? [],
+    competitionExperience: record?.competitionExperience ?? '',
+    weeklyHours: record?.weeklyHours?.toString() ?? '',
+    teamPreference: record?.teamPreference ?? '',
+    improveCourses: record?.improveCourses.join('、') ?? '',
+    recommendationIntent: record?.recommendationIntent === undefined ? '' : String(record.recommendationIntent),
   };
 }
 
@@ -86,10 +96,34 @@ export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChan
         </div>
         <p className="text-xs text-muted-foreground">最多选择 8 项</p>
       </fieldset>
+      <details className="space-y-3 rounded border p-3">
+        <summary className="cursor-pointer text-sm font-medium">竞赛和学业偏好（选填）</summary>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Label className="flex flex-col items-start">竞赛经历<Input maxLength={500} value={value.competitionExperience}
+            onChange={(event) => onChange({ ...value, competitionExperience: event.target.value })} /></Label>
+          <Label className="flex flex-col items-start">每周可投入小时<Input type="number" min={0} max={60} step="any" value={value.weeklyHours}
+            onChange={(event) => onChange({ ...value, weeklyHours: event.target.value })} /></Label>
+          <Label className="flex flex-col items-start">组队偏好<Input maxLength={50} value={value.teamPreference}
+            onChange={(event) => onChange({ ...value, teamPreference: event.target.value })} /></Label>
+          <Label className="flex flex-col items-start">想提升的课程<Input placeholder="用顿号分隔" value={value.improveCourses}
+            onChange={(event) => onChange({ ...value, improveCourses: event.target.value })} /></Label>
+          <Label className="flex flex-col items-start">推免意向<select className="rounded border bg-background p-1" value={value.recommendationIntent}
+            onChange={(event) => onChange({ ...value, recommendationIntent: event.target.value })}>
+            <option value="">未设置</option><option value="true">考虑推免</option><option value="false">暂不考虑</option>
+          </select></Label>
+        </div>
+      </details>
     </div>
   );
 }
 
 export function toProfile(draft: ProfileDraft): Pick<ProfileInput, keyof ProfileDraft> {
-  return { ...draft, college: draft.college.trim(), major: draft.major.trim(), enrollmentYear: Number(draft.enrollmentYear), targetCohort: Number(draft.targetCohort) };
+  return {
+    ...draft, college: draft.college.trim(), major: draft.major.trim(),
+    enrollmentYear: Number(draft.enrollmentYear), targetCohort: Number(draft.targetCohort),
+    competitionExperience: draft.competitionExperience.trim(), teamPreference: draft.teamPreference.trim(),
+    weeklyHours: draft.weeklyHours === '' ? undefined : Number(draft.weeklyHours),
+    improveCourses: [...new Set(draft.improveCourses.split(/[、,，]/).map((item) => item.trim()).filter(Boolean))],
+    recommendationIntent: draft.recommendationIntent === '' ? undefined : draft.recommendationIntent === 'true',
+  };
 }

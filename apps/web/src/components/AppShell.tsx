@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { motion, LayoutGroup } from 'framer-motion';
 import { cn } from 'cn';
-import { FlaskConical, LogOut, MessageSquare, User } from 'lucide-react';
+import { LogOut, MessageSquare, User } from 'lucide-react';
 import { NavLink, Navigate, Outlet, useNavigate } from 'react-router';
 import { CandidatesProvider } from '@/app/ai-candidates';
-import { useApp, useBingyan, useProfile, useQa } from '@/app/store';
-import type { BingyanStatus } from '@/app/store';
+import { useApp, useProfile } from '@/app/store';
 import { ChatPanel } from '@/components/ChatPanel';
 import { Logo } from '@/components/Logo';
 import { ProfileBand } from '@/components/ProfileBand';
@@ -18,11 +17,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Label } from '@/components/ui/label';
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { Switch } from '@/components/ui/switch';
+import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 
 const NAV = [
+  { to: '/app/home', label: '首页' },
   { to: '/app/competitions', label: '比赛' },
   { to: '/app/plan', label: '备战计划' },
   { to: '/app/courses', label: '课程' },
@@ -30,77 +28,19 @@ const NAV = [
   { to: '/app/teams', label: '组队' },
 ];
 
-const STATUS_OPTIONS: { value: BingyanStatus; label: string }[] = [
-  { value: 'disconnected', label: '未连接' },
-  { value: 'connected', label: '已连接' },
-  { value: 'expired', label: 'Key 已失效' },
-  { value: 'rate_limited', label: '请求受限' },
-];
-
-/** 状态模拟：概念版没有后端，用这里切到文档第 8 节的错误态。 */
-function QaPanel() {
-  const { offline, setOffline, partialData, setPartialData } = useQa();
-  const { status, keyMasked, simulate } = useBingyan();
-  return (
-    <Sheet>
-      <SheetTrigger asChild>
-        <Button variant="outline" size="sm">
-          <FlaskConical className="size-3.5" />
-          演示状态
-        </Button>
-      </SheetTrigger>
-      <SheetContent side="right">
-        <SheetHeader>
-          <SheetTitle>演示状态</SheetTitle>
-          <SheetDescription>切换数据源状态，查看不同情况下的页面表现</SheetDescription>
-        </SheetHeader>
-        <div className="space-y-5 px-4">
-          <div className="space-y-2">
-            <Label>冰岩连接</Label>
-            <div className="grid grid-cols-2 gap-2">
-              {STATUS_OPTIONS.map((option) => (
-                <Button
-                  key={option.value}
-                  size="sm"
-                  variant={status === option.value ? 'default' : 'outline'}
-                  onClick={() => simulate(option.value)}
-                >
-                  {option.label}
-                </Button>
-              ))}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              当前：{STATUS_OPTIONS.find((option) => option.value === status)?.label}
-              {keyMasked ? ` · ${keyMasked}` : ''}
-            </p>
-          </div>
-          <div className="flex items-center justify-between gap-4">
-            <Label htmlFor="qa-offline">断网</Label>
-            <Switch id="qa-offline" checked={offline} onCheckedChange={setOffline} />
-          </div>
-          <div className="flex items-center justify-between gap-4">
-            <Label htmlFor="qa-partial">竞赛数据未收录完整</Label>
-            <Switch id="qa-partial" checked={partialData} onCheckedChange={setPartialData} />
-          </div>
-        </div>
-      </SheetContent>
-    </Sheet>
-  );
-}
-
 function TopNav() {
   const { account, logout } = useApp();
   const navigate = useNavigate();
   return (
     <header className="sticky top-0 z-30 border-b-2 border-ink bg-paper">
-      <div className="mx-auto flex h-14 w-full max-w-[1480px] items-center gap-6 px-4 lg:px-6">
+      <div className="mx-auto flex w-full max-w-[1480px] flex-wrap items-center gap-x-4 px-4 py-2 sm:min-h-14 lg:gap-x-6 lg:px-6">
         <NavLink to="/">
           <Logo />
         </NavLink>
         <LayoutGroup>
-          <nav className="flex items-center gap-0.5">
+          <nav aria-label="工作区" className="order-3 flex w-full items-center gap-0.5 overflow-x-auto sm:order-none sm:w-auto">
             {NAV.map((item) => (
-              <NavLink key={item.to} to={item.to} className="relative px-3 py-1.5 text-sm">
+              <NavLink key={item.to} to={item.to} className="relative shrink-0 px-2 py-1.5 text-sm lg:px-3">
                 {({ isActive }) => (
                   <>
                     {isActive ? (
@@ -118,7 +58,6 @@ function TopNav() {
           </nav>
         </LayoutGroup>
         <div className="ml-auto flex items-center gap-2">
-          <QaPanel />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm">
@@ -158,9 +97,6 @@ export function AppShell() {
   return (
     <CandidatesProvider key={account.id}>
     <div className="min-h-screen bg-paper">
-      <div className="bg-ink px-4 py-2 text-center">
-        <p className="kicker text-paper">演示数据：竞赛、培养方案、课表和成绩均为示例</p>
-      </div>
       <TopNav />
       <ProfileBand />
       <div className="mx-auto flex w-full max-w-[1480px] items-start gap-6 px-4 py-8 lg:px-6">
