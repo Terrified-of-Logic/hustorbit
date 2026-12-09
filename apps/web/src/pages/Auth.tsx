@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Link, Navigate, useNavigate } from 'react-router';
+import { describeError } from '@/app/api';
 import { useApp } from '@/app/store';
 import { BrandPanel } from '@/components/BrandPanel';
 import { Logo } from '@/components/Logo';
@@ -12,23 +13,29 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 type Mode = 'login' | 'register';
 
 export function AuthPage() {
-  const { account, login, register } = useApp();
+  const { account, authenticate } = useApp();
   const navigate = useNavigate();
   const [mode, setMode] = useState<Mode>('login');
   const [nickname, setNickname] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   if (account) return <Navigate to="/app" replace />;
 
-  const submit = (event: FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const result = mode === 'login' ? login(nickname, password) : register(nickname, password);
-    if (result) {
-      setError(result);
-      return;
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await authenticate(mode, nickname.trim(), password);
+      navigate('/app', { replace: true });
+    } catch (cause) {
+      setError(describeError(cause));
+    } finally {
+      setBusy(false);
     }
-    navigate('/app');
   };
 
   return (
@@ -79,9 +86,9 @@ export function AuthPage() {
                 onChange={(event) => setPassword(event.target.value)}
               />
             </div>
-            {error ? <p className="text-sm text-destructive">{error}</p> : null}
-            <Button type="submit" className="h-10 w-full">
-              {mode === 'login' ? '登录' : '注册并进入'}
+            {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+            <Button type="submit" className="h-10 w-full" disabled={busy}>
+              {busy ? '正在连接…' : mode === 'login' ? '登录' : '注册并进入'}
             </Button>
           </form>
 
@@ -89,7 +96,6 @@ export function AuthPage() {
             <ArrowLeft className="size-3.5" />
             回到主页介绍
           </Link>
-          <p className="kicker mt-3 text-muted-foreground">演示版：账号仅保存在当前浏览器</p>
         </div>
       </div>
     </div>

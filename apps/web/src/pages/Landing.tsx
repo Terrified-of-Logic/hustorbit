@@ -110,7 +110,7 @@ const STEPS = [
   { title: '看到结论', description: '比赛、课程、学业各一条结论，点开看细节，右侧可以提问' },
 ];
 
-const FACTS = ['注册只要昵称和密码', '冰岩 Key 加密保存，可随时断开', 'AI Key 仅保存在你的浏览器'];
+const FACTS = ['注册只要昵称和密码', '冰岩可随时断开', 'AI 画像提取由你授权'];
 
 /** 未注册用户唯一能看到的页面：产品介绍，不调任何数据。 */
 export function LandingPage() {
@@ -276,7 +276,7 @@ export function LandingPage() {
                 <li className="bg-card px-4 py-3">课程和成绩：冰岩开放平台，连上账号后实时读取。</li>
                 <li className="bg-card px-4 py-3">培养方案和推免细则：按学院整理，公式以学院最新细则为准。</li>
               </ul>
-              <p className="text-sm font-medium">冰岩 Key 加密保存，可以随时断开；AI Key 只存在你的浏览器标签页里。</p>
+              <p className="text-sm font-medium">冰岩可随时断开。开启 AI 画像提取后，建议经你确认才会写入画像。</p>
             </div>
           </div>
         </section>

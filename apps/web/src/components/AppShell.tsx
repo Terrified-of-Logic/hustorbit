@@ -3,6 +3,7 @@ import { motion, LayoutGroup } from 'framer-motion';
 import { cn } from 'cn';
 import { FlaskConical, LogOut, MessageSquare, User } from 'lucide-react';
 import { NavLink, Navigate, Outlet, useNavigate } from 'react-router';
+import { CandidatesProvider } from '@/app/ai-candidates';
 import { useApp, useBingyan, useProfile, useQa } from '@/app/store';
 import type { BingyanStatus } from '@/app/store';
 import { ChatPanel } from '@/components/ChatPanel';
@@ -155,6 +156,7 @@ export function AppShell() {
   if (!profile) return <Navigate to="/onboarding" replace />;
 
   return (
+    <CandidatesProvider key={account.id}>
     <div className="min-h-screen bg-paper">
       <div className="bg-ink px-4 py-2 text-center">
         <p className="kicker text-paper">演示数据：竞赛、培养方案、课表和成绩均为示例</p>
@@ -176,11 +178,14 @@ export function AppShell() {
               <MessageSquare />
             </Button>
           </SheetTrigger>
-          <SheetContent side="right" className="w-[380px] gap-0 p-0 sm:max-w-[380px]">
-            <ChatPanel />
+          <SheetContent side="right" className="w-full gap-0 p-0 sm:max-w-[380px]">
+            <SheetTitle className="sr-only">对话</SheetTitle>
+            <SheetDescription className="sr-only">向 Hustorbit 助手提问</SheetDescription>
+            <ChatPanel onOpenSettings={() => setChatOpen(false)} />
           </SheetContent>
         </Sheet>
       </div>
     </div>
+    </CandidatesProvider>
   );
 }

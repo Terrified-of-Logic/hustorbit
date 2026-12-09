@@ -57,7 +57,7 @@
 
 **课程**。连接冰岩账号后读到本学期课表和已修课程，列出每门课的学分和对总加权的拉动。每门课挂 1037wiki 的资料链接，点一下跳过去拿。
 
-**学业**。解析培养方案，显示学分构成和完成进度；算加权，和本专业保研线比出差距；拖动预期分数做推演。页面右侧有对话区，填上自己的 AI Key 就能就这些数据提问。
+**学业**。解析培养方案，显示学分构成和完成进度；算加权，和本专业保研线比出差距；拖动预期分数做推演。页面右侧有对话区，登录后可向 Hustorbit 助手提问。
 
 用户视角：
 
@@ -190,7 +190,7 @@ RAG、向量库、LangChain 之类的编排框架。
 3. 内容数据是 JSON，进仓库，不进 PostgreSQL。
 4. Go 后端和 TS 前端没有共享类型，接口契约必须先成文，见附录 A 第 1 条。
 
-Go 后端只做五件事：账号与 JWT、画像、冰岩 Key 的加密存取、开放平台透传与缓存、内容数据只读托管。
+Go 后端负责账号与 JWT、画像、冰岩 Key 的加密存取、开放平台透传与缓存、内容数据只读托管，以及 Agent 与异步画像提取。
 
 ### 7.3 数据库
 
@@ -202,38 +202,11 @@ AES-256-GCM 加密后存进 `binding` 表，主密钥放环境变量。表里带
 
 上游 Key 是长期有效的 API Key，权限按创建时勾选的范围给。用户需要勾选 `schedule:self:read`、`courses:self:read`、`courses:public:read`、`wiki:public:read`、`profile:self:read`；缺权限时上游返回 403 和 `scope`，界面要提示缺哪个权限。
 
-### 7.5 用户填 AI
+### 7.5 AI 对话与画像提取
 
-**支持范围**。只支持 OpenAI 兼容的 chat completions 格式。以下五家实测支持浏览器直连，跨域预检放行 `authorization` 头。
+网页通过 Hustorbit 登录调用 Go Agent。部署方在服务端配置 OpenCode Go 的模型凭据，首版使用 DeepSeek V4.1 Flash。对话区显示回答和可核对的来源。服务暂不可用时仍可查看示例速查。
 
-| provider | baseURL | 默认模型 |
-|---|---|---|
-| DeepSeek | `https://api.deepseek.com/v1` | deepseek-chat |
-| 阿里百炼 | `https://dashscope.aliyuncs.com/compatible-mode/v1` | qwen-plus |
-| Moonshot | `https://api.moonshot.cn/v1` | moonshot-v1-8k |
-| 火山方舟 | `https://ark.cn-beijing.volces.com/api/v3` | 需用户填 endpoint id |
-| 硅基流动 | `https://api.siliconflow.cn/v1` | Qwen/Qwen2.5-7B-Instruct |
-
-**配置形态**。只有三个字段：baseURL、model、apiKey。用户选一家，前两个自动填好，只需要贴 Key。
-
-**存储**。放 sessionStorage 的一个键，内容是 `{provider, baseURL, model, apiKey}`。关掉标签页就失效，不落库，也不经过我们的服务器。
-
-**请求**。前端直接 fetch，`stream: true`，用 ReadableStream 读 SSE，逐块拼进消息再渲染。
-
-**上下文**。把画像、本学期课程、加权结果、推荐列表的摘要拼成 system prompt。只给结论，不放全量数据；全量数据会使单次请求达到几十 KB，影响响应速度与成本。
-
-**错误**。
-
-| 状态 | 提示 |
-|---|---|
-| 401 | Key 不对或已失效 |
-| 429 | 被限流，稍后再试 |
-| 402 或余额不足 | 按服务商返回的原文展示 |
-| 网络失败 | 连不上 provider，检查网络 |
-
-**不做**。用量统计，前端算不准。自动换模型。Anthropic 和 Gemini 的格式。
-
-**降级**。没配 Key 时，对话区显示三个预置问题的答案，不调用任何模型。
+用户在账号页开启画像提取后，后台可从本人发送的消息生成候选。用户可以逐项确认或拒绝，并在账号页随时撤回授权。确认后的值同步到工作区画像。接口约定见《前后端契约》第 9 节。
 
 ### 7.6 前后端契约
 
@@ -280,7 +253,7 @@ AES-256-GCM 加密后存进 `binding` 表，主密钥放环境变量。表里带
 | 登录方式 | 自建昵称加密码，不做冰岩 OIDC | 第三方 client 需冰岩审批，实测无法自助注册 |
 | 冰岩 Key | 加密存 | 用户要能长期刷新数据，用完即弃做不到 |
 | Agent 出口 | 自建，用 TS；形态复核中，见附录 B | 暴露判断而非数据，不重复冰岩；TS 可复用规则引擎 |
-| 在线对话 | 用户自带 AI，浏览器直连 | 成本转给用户；实测 DeepSeek、百炼、Kimi、火山、硅基流动支持跨域 |
+| 在线对话 | Go Agent 调用 DeepSeek V4.1 Flash | 模型凭据由服务端维护，画像提取由用户授权 |
 | 数据库 | PostgreSQL 三张表，内容数据走 JSON | 账号与 Key 有事务和并发写，用 Postgres；内容是一次性快照，进仓库可 diff 可回滚，不入库 |
 | 用户数据扩展 | 手动课程、成绩、计划、目标加权放 `profile` 的 JSONB 和 numeric 列 | 不新增表，守住三张表的约束 |
 | 保研加权、GPA 推演、复习规划 | 做 | 12-08 决定加回，这三项是学生真实决策点 |

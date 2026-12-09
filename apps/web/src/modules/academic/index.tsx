@@ -111,7 +111,7 @@ function SummaryMetrics({ model, target, onTarget }: { model: AcademicModel; tar
               />
             </div>
           }
-          hint="目标由你自己设定"
+          hint="滑块用于本次推演，正式目标在账号页保存"
         />
         <Metric
           label="与目标的差距"
@@ -372,12 +372,12 @@ function WeightedAnalysisCard({ model }: { model: AcademicModel }) {
             </div>
             <div>
               <dt className="text-xs text-muted-foreground">细则年份</dt>
-              <dd className="text-sm font-medium tabular-nums">{policy.year} 年</dd>
+              <dd className="text-sm font-medium tabular-nums">{policy.year ? `${policy.year} 年` : '待核实'}</dd>
             </div>
             <div>
               <dt className="text-xs text-muted-foreground">来源</dt>
               <dd className="text-sm">
-                <a
+                {policy.sourceUrl ? <a
                   href={policy.sourceUrl}
                   target="_blank"
                   rel="noreferrer"
@@ -385,7 +385,7 @@ function WeightedAnalysisCard({ model }: { model: AcademicModel }) {
                 >
                   细则原文
                   <ExternalLink className="size-3" />
-                </a>
+                </a> : '暂无细则'}
               </dd>
             </div>
           </dl>
@@ -400,7 +400,9 @@ function WeightedAnalysisCard({ model }: { model: AcademicModel }) {
 
 function AcademicContent({ profile }: { profile: Profile }) {
   const { courses, status, updatedAt, manualCourses } = useBingyan();
-  const { target, setTarget } = useSettings();
+  const { target: profileTarget } = useSettings();
+  const [targetDraft, setTargetDraft] = useState<number | null>(null);
+  const target = targetDraft ?? profileTarget;
   const [expected, setExpected] = useState<Record<string, number>>({});
 
   const model = useMemo<AcademicModel>(() => {
@@ -453,7 +455,7 @@ function AcademicContent({ profile }: { profile: Profile }) {
         />
       ) : null}
 
-      <SummaryMetrics model={model} target={target} onTarget={setTarget} />
+      <SummaryMetrics model={model} target={target} onTarget={setTargetDraft} />
 
       <div className="grid items-start gap-6 xl:grid-cols-2">
         <CurriculumCard model={model} manualCount={manualCourses.length} />

@@ -51,7 +51,8 @@ const ALL_CATEGORIES: CourseCategory[] = ['必修', '限选', '任选', '实践'
 
 /** 推免细则示例数据：加权口径、竞赛加分档位和本院认可的竞赛清单。 */
 export function loadPolicy(college: CollegeId): AdmissionPolicy {
-  const seed = SEEDS[college];
+  const available = Object.hasOwn(SEEDS, college);
+  const seed = available ? SEEDS[college] : { included: ALL_CATEGORIES, cap: 0, A: [], B: [], C: [] };
   const recognized: Record<string, Tier> = {};
   for (const id of seed.A) recognized[id] = 'A';
   for (const id of seed.B) recognized[id] = 'B';
@@ -60,19 +61,19 @@ export function loadPolicy(college: CollegeId): AdmissionPolicy {
   return {
     college,
     collegeName: collegeName(college),
-    year: 2025,
-    sourceUrl: `https://example.com/policy/${college}`,
+    year: available ? 2025 : 0,
+    sourceUrl: available ? `https://example.com/policy/${college}` : '',
     crawledAt: ANCHOR,
     weighted: {
       description: `加权 = Σ(成绩 × 学分) / Σ学分，只计${seed.included.join('、')}`,
       includedCategories: seed.included,
       note: excluded.length > 0 ? `${excluded.join('、')}不计入` : '全部类别都计入',
     },
-    tiers: [
+    tiers: available ? [
       { tier: 'A', score: 3, cap: seed.cap },
       { tier: 'B', score: 2, cap: seed.cap },
       { tier: 'C', score: 1, cap: seed.cap },
-    ],
+    ] : [],
     recognized,
   };
 }

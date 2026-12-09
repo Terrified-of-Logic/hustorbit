@@ -1,0 +1,120 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ApiError, describeError, request, type Account, type AIConsent, type ApiRequest, type Me, type ProfileInput, type ProfileRecord } from './api';
+
+const TOKEN_KEY = 'hustorbit.token';
+type Session = { token: string; me: Me };
+type Startup = { status: 'ready' | 'loading' | 'error'; error?: string };
+
+function savedToken() {
+  try { return localStorage.getItem(TOKEN_KEY); } catch { return null; }
+}
+
+function persistToken(token: string | null) {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch { /* The current session can still be used. */ }
+}
+
+export function useBackendSession() {
+  const [initialToken] = useState(savedToken);
+  const token = useRef(initialToken);
+  const [session, setSession] = useState<Session | null>(null);
+  const [startup, setStartup] = useState<Startup>(() => ({ status: token.current ? 'loading' : 'ready' }));
+  const mutationToken = useRef<string | null>(null);
+  const consentToken = useRef<string | null>(null);
+  const [profileBusy, setProfileBusy] = useState(false);
+
+  const logout = useCallback(() => {
+    token.current = null;
+    persistToken(null);
+    setSession(null);
+    setStartup({ status: 'ready' });
+    setProfileBusy(false);
+  }, []);
+
+  const restore = useCallback(async (signal?: AbortSignal) => {
+    const current = token.current;
+    if (!current) return;
+    setStartup({ status: 'loading' });
+    try {
+      const me = await request<Me>('/me', { signal }, current);
+      if (!signal?.aborted && token.current === current) {
+        setSession({ token: current, me });
+        setStartup({ status: 'ready' });
+      }
+    } catch (error) {
+      if (signal?.aborted || token.current !== current) return;
+      if (error instanceof ApiError && error.status === 401) logout();
+      else setStartup({ status: 'error', error: describeError(error) });
+    }
+  }, [logout]);
+
+  useEffect(() => {
+    try { sessionStorage.removeItem('hustorbit.ai'); } catch { /* Storage may be disabled. */ }
+    const controller = new AbortController();
+    void restore(controller.signal);
+    return () => controller.abort();
+  }, [restore]);
+
+  const authenticate = useCallback(async (mode: 'login' | 'register', nickname: string, password: string) => {
+    const result = await request<{ token: string; account: Account }>(`/auth/${mode}`, { method: 'POST', body: { nickname, password } });
+    const me = await request<Me>('/me', {}, result.token);
+    token.current = result.token;
+    persistToken(result.token);
+    setSession({ token: result.token, me });
+    setStartup({ status: 'ready' });
+  }, []);
+
+  const api: ApiRequest = useCallback(async <T,>(path: string, options?: Parameters<ApiRequest>[1]) => {
+    const current = token.current;
+    if (!current) throw new ApiError(401, 'AUTH_REQUIRED', '请先登录');
+    try {
+      const result = await request<T>(path, options, current);
+      if (token.current !== current) throw new DOMException('Session changed', 'AbortError');
+      return result;
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401 && token.current === current) logout();
+      throw error;
+    }
+  }, [logout]);
+
+  const writeProfile = useCallback(async (path: string, options: Parameters<ApiRequest>[1]) => {
+    const current = token.current;
+    if (current && mutationToken.current === current) throw new ApiError(409, '', '正在更新画像，请稍后重试');
+    mutationToken.current = current;
+    setProfileBusy(true);
+    try {
+      const profile = await api<ProfileRecord>(path, options);
+      setSession((previous) => previous?.token === current ? { ...previous, me: { ...previous.me, profile } } : previous);
+      return profile;
+    } finally {
+      if (mutationToken.current === current) mutationToken.current = null;
+      if (token.current === current) setProfileBusy(false);
+    }
+  }, [api]);
+
+  const saveProfile = (patch: Partial<ProfileInput>) => {
+    const { meta: _meta, ...stored } = session?.me.profile ?? {};
+    return writeProfile('/profile', { method: 'PUT', body: { interests: [], improveCourses: [], ...stored, ...patch } });
+  };
+
+  const confirmCandidate = (id: string) => writeProfile(`/profile/candidates/${encodeURIComponent(id)}/accept`, { method: 'POST' });
+
+  const setExtractionConsent = async (extractProfile: boolean) => {
+    const current = token.current;
+    if (!session || session.token !== current) throw new ApiError(401, 'AUTH_REQUIRED', '请先登录');
+    if (consentToken.current === current) throw new ApiError(409, '', '正在保存授权，请稍后重试');
+    consentToken.current = current;
+    try {
+      // The endpoint replaces all context flags. Fetch current values before changing one.
+      const existing = await api<AIConsent>('/ai/consent');
+      const consent = await api<AIConsent>('/ai/consent', { method: 'PUT', body: { ...existing, extractProfile } });
+      setSession((previous) => previous?.token === current ? { ...previous, me: { ...previous.me, consent } } : previous);
+    } finally {
+      if (consentToken.current === current) consentToken.current = null;
+    }
+  };
+
+  return { session, startup, restore, authenticate, logout, api, saveProfile, confirmCandidate, setExtractionConsent, profileBusy };
+}

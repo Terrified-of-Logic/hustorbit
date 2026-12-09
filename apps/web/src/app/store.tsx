@@ -1,18 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { loadCompetitions, loadCourses } from '@hustorbit/data';
+import { COLLEGES, loadCompetitions, loadCourses } from '@hustorbit/data';
 import { currentSemester } from '@hustorbit/rules';
 import type { Competition, CourseCategory, CourseRecord, Difficulty, Profile } from '@hustorbit/rules';
 import { uid } from '@/lib/format';
-import { readJson, removeKey, writeJson } from './storage';
+import { readJson, writeJson } from './storage';
+import type { Account, AIConsent, ApiRequest, ProfileInput, ProfileRecord } from './api';
+import { useBackendSession } from './backend-session';
 
 export type BingyanStatus = 'disconnected' | 'connected' | 'expired' | 'rate_limited';
-
-export interface Account {
-  id: string;
-  nickname: string;
-  passwordHash: string;
-  createdAt: string;
-}
 
 interface PlanState {
   ids: string[];
@@ -36,33 +31,24 @@ export interface AccountData {
   plan: PlanState;
 }
 
-const EMPTY: AccountData = {
-  profile: null,
-  target: 85,
+type LocalData = Omit<AccountData, 'profile' | 'target'>;
+
+const EMPTY: LocalData = {
   bingyan: { status: 'disconnected', keyMasked: null, updatedAt: null },
   manualCourses: [],
   difficulty: {},
   plan: { ids: [], checked: {} },
 };
 
-const ACCOUNTS_KEY = 'accounts';
-const SESSION_KEY = 'session';
 const dataKey = (accountId: string) => `data:${accountId}`;
-
-function hashPassword(password: string): string {
-  let value = 5381;
-  const text = `hustorbit:${password}`;
-  for (let index = 0; index < text.length; index += 1) value = (value * 33) ^ text.charCodeAt(index);
-  return (value >>> 0).toString(16);
-}
 
 function maskKey(key: string): string {
   return key.length <= 8 ? `${key.slice(0, 2)}****` : `${key.slice(0, 4)}****${key.slice(-4)}`;
 }
 
-function loadData(accountId: string | null): AccountData {
+function loadData(accountId: string | null): LocalData {
   if (!accountId) return EMPTY;
-  const stored = readJson<Partial<AccountData>>(dataKey(accountId), {});
+  const stored = readJson<Partial<LocalData>>(dataKey(accountId), {});
   return {
     ...EMPTY,
     ...stored,
@@ -82,12 +68,18 @@ export interface ManualCourseInput {
 interface AppValue {
   account: Account | null;
   data: AccountData;
-  /** 成功返回 null，失败返回给用户看的原因 */
-  register: (nickname: string, password: string) => string | null;
-  login: (nickname: string, password: string) => string | null;
+  sessionStatus: 'ready' | 'loading' | 'error';
+  sessionError?: string;
+  restoreSession: () => Promise<void>;
+  authenticate: (mode: 'login' | 'register', nickname: string, password: string) => Promise<void>;
   logout: () => void;
-  saveProfile: (profile: Profile) => void;
-  setTarget: (target: number) => void;
+  profileRecord: ProfileRecord | null;
+  profileBusy: boolean;
+  saveProfile: (profile: Partial<ProfileInput>) => Promise<ProfileRecord>;
+  api: ApiRequest;
+  consent: AIConsent | null;
+  setExtractionConsent: (value: boolean) => Promise<void>;
+  confirmCandidate: (id: string) => Promise<ProfileRecord>;
   connectBingyan: (key: string) => string | null;
   disconnectBingyan: () => void;
   simulateBingyan: (status: BingyanStatus) => void;
@@ -101,63 +93,29 @@ interface AppValue {
 const AppContext = createContext<AppValue | null>(null);
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [accounts, setAccounts] = useState<Account[]>(() => readJson<Account[]>(ACCOUNTS_KEY, []));
-  const [sessionId, setSessionId] = useState<string | null>(() => readJson<string | null>(SESSION_KEY, null));
-  const [data, setData] = useState<AccountData>(() => loadData(readJson<string | null>(SESSION_KEY, null)));
-
-  const account = useMemo(() => accounts.find((item) => item.id === sessionId) ?? null, [accounts, sessionId]);
-
-  useEffect(() => {
-    setData(loadData(sessionId));
-  }, [sessionId]);
+  const backend = useBackendSession();
+  const account = backend.session?.me.account ?? null;
+  const profileRecord = backend.session?.me.profile ?? null;
+  const accountId = account?.id ?? null;
+  const [local, setLocal] = useState<{ accountId: string | null; data: LocalData }>({ accountId: null, data: EMPTY });
+  const localData = useMemo(() => local.accountId === accountId ? local.data : loadData(accountId), [local, accountId]);
+  const profile = useMemo<Profile | null>(() => profileRecord ? {
+    college: COLLEGES.find(({ name }) => name === profileRecord.college)?.id ?? profileRecord.college,
+    grade: profileRecord.grade,
+    interests: profileRecord.interests,
+  } : null, [profileRecord]);
+  const data: AccountData = { ...localData, profile, target: profileRecord?.target ?? 85 };
 
   const update = useCallback(
-    (patch: (current: AccountData) => AccountData) => {
-      setData((current) => {
-        const next = patch(current);
-        if (sessionId) writeJson(dataKey(sessionId), next);
-        return next;
+    (patch: (current: LocalData) => LocalData) => {
+      setLocal((current) => {
+        const next = patch(current.accountId === accountId ? current.data : loadData(accountId));
+        if (accountId) writeJson(dataKey(accountId), next);
+        return { accountId, data: next };
       });
     },
-    [sessionId],
+    [accountId],
   );
-
-  const register = useCallback(
-    (nickname: string, password: string): string | null => {
-      const name = nickname.trim();
-      if (name.length < 2) return '昵称至少 2 个字符';
-      if (password.length < 6) return '密码至少 6 位';
-      if (accounts.some((item) => item.nickname === name)) return '该昵称已被注册';
-      const next: Account = { id: uid(), nickname: name, passwordHash: hashPassword(password), createdAt: new Date().toISOString() };
-      const list = [...accounts, next];
-      setAccounts(list);
-      writeJson(ACCOUNTS_KEY, list);
-      setSessionId(next.id);
-      writeJson(SESSION_KEY, next.id);
-      return null;
-    },
-    [accounts],
-  );
-
-  const login = useCallback(
-    (nickname: string, password: string): string | null => {
-      const found = accounts.find((item) => item.nickname === nickname.trim());
-      if (!found || found.passwordHash !== hashPassword(password)) return '昵称或密码错误';
-      setSessionId(found.id);
-      writeJson(SESSION_KEY, found.id);
-      return null;
-    },
-    [accounts],
-  );
-
-  const logout = useCallback(() => {
-    setSessionId(null);
-    removeKey(SESSION_KEY);
-  }, []);
-
-  const saveProfile = useCallback((profile: Profile) => update((current) => ({ ...current, profile })), [update]);
-
-  const setTarget = useCallback((target: number) => update((current) => ({ ...current, target })), [update]);
 
   const connectBingyan = useCallback(
     (key: string): string | null => {
@@ -193,7 +151,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const addManualCourse = useCallback(
     (input: ManualCourseInput) =>
       update((current) => {
-        const semester = current.profile ? currentSemester(current.profile.grade) : 1;
+        const semester = profile ? currentSemester(profile.grade) : 1;
         const course: CourseRecord = {
           id: `manual-${uid()}`,
           code: `MANUAL-${current.manualCourses.length + 1}`,
@@ -207,7 +165,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         };
         return { ...current, manualCourses: [...current.manualCourses, course] };
       }),
-    [update],
+    [profile, update],
   );
 
   const removeManualCourse = useCallback(
@@ -245,15 +203,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [update],
   );
 
-  const value = useMemo<AppValue>(
-    () => ({
+  const value: AppValue = {
       account,
       data,
-      register,
-      login,
-      logout,
-      saveProfile,
-      setTarget,
+      sessionStatus: backend.startup.status,
+      sessionError: backend.startup.error,
+      restoreSession: backend.restore,
+      authenticate: backend.authenticate,
+      logout: backend.logout,
+      profileRecord,
+      profileBusy: backend.profileBusy,
+      saveProfile: backend.saveProfile,
+      api: backend.api,
+      consent: backend.session?.me.consent ?? null,
+      setExtractionConsent: backend.setExtractionConsent,
+      confirmCandidate: backend.confirmCandidate,
       connectBingyan,
       disconnectBingyan,
       simulateBingyan,
@@ -262,25 +226,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setDifficulty,
       togglePlan,
       toggleNode,
-    }),
-    [
-      account,
-      data,
-      register,
-      login,
-      logout,
-      saveProfile,
-      setTarget,
-      connectBingyan,
-      disconnectBingyan,
-      simulateBingyan,
-      addManualCourse,
-      removeManualCourse,
-      setDifficulty,
-      togglePlan,
-      toggleNode,
-    ],
-  );
+  };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }
@@ -292,13 +238,13 @@ export function useApp(): AppValue {
 }
 
 export function useProfile() {
-  const { data, saveProfile } = useApp();
-  return { profile: data.profile, saveProfile };
+  const { data, profileRecord, profileBusy, saveProfile } = useApp();
+  return { profile: data.profile, record: profileRecord, busy: profileBusy, saveProfile };
 }
 
 export function useSettings() {
-  const { data, setTarget } = useApp();
-  return { target: data.target, setTarget };
+  const { data } = useApp();
+  return { target: data.target };
 }
 
 export function usePlan() {

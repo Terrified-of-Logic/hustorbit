@@ -110,7 +110,8 @@ function sumCredits(courses: CurriculumCourse[], category: CourseCategory): numb
 
 /** 培养方案示例数据，由生成器拼出，结构和真实 JSON 一致；真实数据按学院拆文件后替换。 */
 export function loadCurriculum(college: CollegeId): Curriculum {
-  const rows = [...GENERAL, ...MAJOR[college]].sort(
+  const available = Object.hasOwn(MAJOR, college);
+  const rows = (available ? [...GENERAL, ...MAJOR[college]] : []).sort(
     (a, b) => a[3] - b[3] || CATEGORY_ORDER.indexOf(a[2]) - CATEGORY_ORDER.indexOf(b[2]),
   );
   const courses: CurriculumCourse[] = rows.map(([name, credits, category, semester], index) => ({
@@ -124,15 +125,15 @@ export function loadCurriculum(college: CollegeId): Curriculum {
     college,
     collegeName: collegeName(college),
     major: COLLEGES.find((item) => item.id === college)?.majors[0] ?? '',
-    version: '2023 版（示例数据）',
-    sourceUrl: `https://example.com/curriculum/${college}`,
+    version: available ? '2023 版（示例数据）' : '暂无示例方案',
+    sourceUrl: available ? `https://example.com/curriculum/${college}` : '',
     crawledAt: ANCHOR,
-    categories: [
+    categories: available ? [
       { name: '必修', requiredCredits: sumCredits(courses, '必修') },
       { name: '限选', requiredCredits: 8 },
       { name: '任选', requiredCredits: 6 },
       { name: '实践', requiredCredits: sumCredits(courses, '实践') },
-    ],
+    ] : [],
     courses,
   };
 }

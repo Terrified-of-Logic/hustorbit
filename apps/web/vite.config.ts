@@ -13,8 +13,7 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      // Go 后端起来后走这里；现在前端只读本地示例数据。
-      '/api': { target: 'http://127.0.0.1:8080', changeOrigin: true },
+      '/api': { target: process.env.HUSTORBIT_API_TARGET || 'http://127.0.0.1:8080', changeOrigin: true },
     },
   },
 });

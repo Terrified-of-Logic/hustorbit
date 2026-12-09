@@ -1,12 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LogOut } from 'lucide-react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
+import { describeError } from '@/app/api';
 import { buildSystemPrompt } from '@hustorbit/rules';
 import { useChatContext } from '@/app/chat-context';
 import { useApp, useBingyan, useProfile, useSettings } from '@/app/store';
 import { PageHeader, SectionCard } from '@/components/common';
-import { clearAiConfig, loadAiConfig } from '@/components/ChatPanel';
-import { ProfileFields, toProfile, type ProfileDraft } from '@/components/ProfileFields';
+import { ProfileExtractionSettings } from '@/components/ProfileExtractionSettings';
+import { ProfileFields, profileDraft, toProfile, type ProfileDraft } from '@/components/ProfileFields';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,21 +24,23 @@ const STATUS_TEXT = {
 
 export function AccountPage() {
   const { account, logout } = useApp();
-  const { profile, saveProfile } = useProfile();
-  const { target, setTarget } = useSettings();
+  const { record, busy, saveProfile } = useProfile();
+  const { target } = useSettings();
   const { status, keyMasked, updatedAt, connect, disconnect } = useBingyan();
   const ctx = useChatContext();
   const navigate = useNavigate();
+  const { hash } = useLocation();
 
-  const [draft, setDraft] = useState<ProfileDraft>({
-    college: profile?.college ?? 'cs',
-    grade: profile?.grade ?? '大二',
-    interests: profile?.interests ?? [],
-  });
+  const [draft, setDraft] = useState<ProfileDraft | null>(null);
+  const [targetDraft, setTargetDraft] = useState<number | null>(null);
   const [saved, setSaved] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const [targetError, setTargetError] = useState<string | null>(null);
   const [key, setKey] = useState('');
   const [keyError, setKeyError] = useState<string | null>(null);
-  const [aiConfigured, setAiConfigured] = useState(() => loadAiConfig().apiKey.length > 0);
+  useEffect(() => {
+    if (hash === '#ai-profile') document.getElementById('ai-profile')?.scrollIntoView();
+  }, [hash]);
 
   const prompt = ctx ? buildSystemPrompt(ctx) : '';
 
@@ -53,7 +56,7 @@ export function AccountPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="账号" description="画像、冰岩连接和 AI Key 都在这里管理" />
+      <PageHeader title="账号" description="管理画像、冰岩连接和 AI 授权" />
 
       <SectionCard title="账号信息" description="注册只要昵称和密码">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -78,33 +81,47 @@ export function AccountPage() {
       <SectionCard
         title="画像"
         description="修改后，比赛推荐、培养方案和建议课程随之更新"
-        actions={
-          <Button
-            size="sm"
-            onClick={() => {
-              saveProfile(toProfile(draft));
-              setSaved(true);
-            }}
-          >
-            {saved ? '已保存' : '保存'}
-          </Button>
-        }
+        actions={<div className="flex gap-2">
+          {draft ? <Button variant="outline" size="sm" disabled={busy} onClick={() => { setDraft(null); setProfileError(null); }}>取消</Button> : null}
+          <Button type="submit" form="account-profile" size="sm" disabled={busy || !draft}>{saved ? '已保存' : '保存画像'}</Button>
+        </div>}
       >
-        <ProfileFields
-          value={draft}
-          onChange={(next) => {
-            setDraft(next);
-            setSaved(false);
-          }}
-        />
+        <form id="account-profile" onSubmit={async (event) => {
+          event.preventDefault();
+          if (!draft) return;
+          setProfileError(null);
+          try {
+            await saveProfile(toProfile(draft));
+            setDraft(null);
+            setSaved(true);
+          } catch (cause) { setProfileError(describeError(cause)); }
+        }}>
+          <ProfileFields value={draft ?? profileDraft(record)} onChange={(next) => { setDraft(next); setSaved(false); }} />
+          {profileError ? <p role="alert" className="mt-3 text-sm text-destructive">{profileError}</p> : null}
+        </form>
+        {record ? <dl className="mt-4 grid grid-cols-2 gap-3 border-t pt-4 text-sm">
+          <div><dt className="text-muted-foreground">每周投入</dt><dd>{record.weeklyHours === undefined ? '未设置' : `${record.weeklyHours} 小时`}</dd></div>
+          <div><dt className="text-muted-foreground">组队偏好</dt><dd>{record.teamPreference || '未设置'}</dd></div>
+          <div><dt className="text-muted-foreground">想提升的课程</dt><dd>{record.improveCourses?.join('、') || '未设置'}</dd></div>
+          <div><dt className="text-muted-foreground">推免意向</dt><dd>{record.recommendationIntent === undefined ? '未设置' : record.recommendationIntent ? '考虑推免' : '暂不考虑推免'}</dd></div>
+        </dl> : null}
       </SectionCard>
 
       <SectionCard title="目标加权" description="保研线暂无公开数据，目标由你自己设定">
         <div className="space-y-3">
           <div className="flex items-center gap-4">
-            <Slider className="flex-1" min={60} max={100} step={0.5} value={[target]} onValueChange={([value]) => setTarget(value)} />
-            <span className="w-14 text-right text-lg font-semibold tabular-nums">{target.toFixed(1)}</span>
+            <Slider aria-label="目标加权" className="flex-1" min={60} max={100} step={0.5} value={[targetDraft ?? target]} onValueChange={([value]) => setTargetDraft(value)} />
+            <span className="w-14 text-right text-lg font-semibold tabular-nums">{(targetDraft ?? target).toFixed(1)}</span>
           </div>
+          {targetDraft !== null ? <div className="flex gap-2">
+            <Button size="sm" variant="outline" disabled={busy} onClick={() => { setTargetDraft(null); setTargetError(null); }}>取消</Button>
+            <Button size="sm" disabled={busy} onClick={async () => {
+              setTargetError(null);
+              try { await saveProfile({ target: targetDraft }); setTargetDraft(null); }
+              catch (cause) { setTargetError(describeError(cause)); }
+            }}>保存目标</Button>
+          </div> : null}
+          {targetError ? <p role="alert" className="text-sm text-destructive">{targetError}</p> : null}
         </div>
       </SectionCard>
 
@@ -149,23 +166,7 @@ export function AccountPage() {
         </div>
       </SectionCard>
 
-      <SectionCard title="AI Key" description="仅保存在当前标签页，在对话区配置">
-        <div className="flex flex-wrap items-center gap-3">
-          <Badge variant={aiConfigured ? 'default' : 'outline'}>{aiConfigured ? '已配置' : '未配置'}</Badge>
-          {aiConfigured ? (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                clearAiConfig();
-                setAiConfigured(false);
-              }}
-            >
-              清除
-            </Button>
-          ) : null}
-        </div>
-      </SectionCard>
+      <ProfileExtractionSettings hasUnsavedEdits={draft !== null || targetDraft !== null} />
 
       <SectionCard
         title="导出提示词"

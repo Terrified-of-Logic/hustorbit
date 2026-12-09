@@ -1,4 +1,4 @@
-export type CollegeId = 'cs' | 'ee' | 'opt' | 'elec' | 'mech';
+export type CollegeId = string;
 
 export type Grade = '大一' | '大二' | '大三' | '大四';
 
@@ -18,11 +18,11 @@ export type CourseCategory = '必修' | '限选' | '任选' | '实践';
 
 export type Tier = 'A' | 'B' | 'C';
 
-/** 画像：三格就是它的全部。 */
+/** 推荐规则使用的画像字段。 */
 export interface Profile {
   college: CollegeId;
   grade: Grade;
-  interests: Interest[];
+  interests: string[];
 }
 
 export interface Competition {

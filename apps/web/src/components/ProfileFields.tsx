@@ -1,78 +1,95 @@
+import { useId } from 'react';
 import { COLLEGES, GRADES, INTERESTS } from '@hustorbit/data';
-import type { CollegeId, Grade, Interest, Profile } from '@hustorbit/rules';
+import type { Grade } from '@hustorbit/rules';
+import type { ProfileInput, ProfileRecord } from '@/app/api';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export interface ProfileDraft {
-  college: CollegeId;
+  college: string;
+  major: string;
+  enrollmentYear: string;
   grade: Grade;
-  interests: Interest[];
+  targetCohort: string;
+  interests: string[];
 }
 
-/** 三格：学院、年级、兴趣。注册后填一次，之后在账号页改。 */
-export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChange: (next: ProfileDraft) => void }) {
-  const toggleInterest = (interest: Interest) => {
-    const interests = value.interests.includes(interest)
-      ? value.interests.filter((item) => item !== interest)
-      : [...value.interests, interest];
-    onChange({ ...value, interests });
+export function profileDraft(record: ProfileRecord | null): ProfileDraft {
+  const year = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Shanghai', year: 'numeric' }).format(new Date()));
+  return {
+    college: record?.college ?? '',
+    major: record?.major ?? '',
+    enrollmentYear: String(record?.enrollmentYear ?? year),
+    grade: record?.grade ?? '大一',
+    targetCohort: String(record?.targetCohort ?? year + 4),
+    interests: record?.interests ?? [],
   };
+}
+
+export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChange: (next: ProfileDraft) => void }) {
+  const id = useId();
+  const majors = COLLEGES.find(({ name }) => name === value.college)?.majors ?? [];
+  const interests = [...new Set([...INTERESTS, ...value.interests])];
 
   return (
     <div className="space-y-5">
-      <div className="space-y-1.5">
-        <Label>学院</Label>
-        <Select value={value.college} onValueChange={(college) => onChange({ ...value, college: college as CollegeId })}>
-          <SelectTrigger className="w-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {COLLEGES.map((college) => (
-              <SelectItem key={college.id} value={college.id}>
-                {college.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor={`${id}-college`}>学院</Label>
+          <Input id={`${id}-college`} list={`${id}-colleges`} required value={value.college} onChange={(event) => onChange({ ...value, college: event.target.value })} />
+          <datalist id={`${id}-colleges`}>
+            {COLLEGES.map(({ id, name }) => <option key={id} value={name} />)}
+          </datalist>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor={`${id}-major`}>专业</Label>
+          <Input id={`${id}-major`} list={`${id}-majors`} required value={value.major} onChange={(event) => onChange({ ...value, major: event.target.value })} />
+          <datalist id={`${id}-majors`}>
+            {majors.map((major) => <option key={major} value={major} />)}
+          </datalist>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor={`${id}-enrollment`}>入学年份</Label>
+          <Input id={`${id}-enrollment`} type="number" min={2000} max={2100} required value={value.enrollmentYear} onChange={(event) => onChange({ ...value, enrollmentYear: event.target.value })} />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor={`${id}-cohort`}>目标毕业届别</Label>
+          <Input id={`${id}-cohort`} type="number" min={value.enrollmentYear || 2000} max={9999} required value={value.targetCohort} onChange={(event) => onChange({ ...value, targetCohort: event.target.value })} />
+        </div>
       </div>
 
-      <div className="space-y-1.5">
-        <Label>年级</Label>
+      <fieldset className="space-y-1.5">
+        <legend className="text-sm font-medium">年级</legend>
         <div className="grid grid-cols-4 gap-2">
           {GRADES.map((grade) => (
-            <Button key={grade} type="button" variant={value.grade === grade ? 'default' : 'outline'} onClick={() => onChange({ ...value, grade })}>
+            <Button key={grade} type="button" aria-pressed={value.grade === grade} variant={value.grade === grade ? 'default' : 'outline'} onClick={() => onChange({ ...value, grade })}>
               {grade}
             </Button>
           ))}
         </div>
-      </div>
+      </fieldset>
 
-      <div className="space-y-1.5">
-        <Label>兴趣</Label>
+      <fieldset className="space-y-1.5">
+        <legend className="text-sm font-medium">兴趣</legend>
         <div className="flex flex-wrap gap-2">
-          {INTERESTS.map((interest) => (
-            <Button
-              key={interest}
-              type="button"
-              size="sm"
-              variant={value.interests.includes(interest) ? 'default' : 'outline'}
-              onClick={() => toggleInterest(interest)}
-            >
-              {interest}
-            </Button>
-          ))}
+          {interests.map((interest) => {
+            const selected = value.interests.includes(interest);
+            return (
+              <Button key={interest} type="button" size="sm" aria-pressed={selected} disabled={!selected && value.interests.length >= 8}
+                variant={selected ? 'default' : 'outline'} onClick={() => onChange({ ...value, interests: selected
+                  ? value.interests.filter((item) => item !== interest) : [...value.interests, interest] })}>
+                {interest}
+              </Button>
+            );
+          })}
         </div>
-        <p className="text-xs text-muted-foreground">可多选，也可不选</p>
-      </div>
-
-      <div className="bg-muted/60 p-3 text-xs text-muted-foreground">
-        这三项决定比赛推荐、培养方案和建议课程
-      </div>
+        <p className="text-xs text-muted-foreground">最多选择 8 项</p>
+      </fieldset>
     </div>
   );
 }
 
-export function toProfile(draft: ProfileDraft): Profile {
-  return { college: draft.college, grade: draft.grade, interests: draft.interests };
+export function toProfile(draft: ProfileDraft): Pick<ProfileInput, keyof ProfileDraft> {
+  return { ...draft, college: draft.college.trim(), major: draft.major.trim(), enrollmentYear: Number(draft.enrollmentYear), targetCohort: Number(draft.targetCohort) };
 }

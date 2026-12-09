@@ -941,12 +941,13 @@ components:
         updatedAt: { type: [string, 'null'], format: date-time }
     Consent:
       type: object
-      required: [shareProfile, shareCourses, shareGrades, shareSchedule]
+      required: [shareProfile, shareCourses, shareGrades, shareSchedule, extractProfile]
       properties:
         shareProfile: { type: boolean }
         shareCourses: { type: boolean }
         shareGrades: { type: boolean }
         shareSchedule: { type: boolean }
+        extractProfile: { type: boolean, description: 是否允许从聊天消息异步提取画像候选 }
     Profile:
       type: object
       required: [college, major, enrollmentYear, grade, targetCohort]
@@ -987,6 +988,8 @@ components:
         source: { type: string, enum: [bingyan, ai] }
         reason: { type: string }
         createdAt: { type: string, format: date-time }
+        sourceMessageId: { type: string }
+        baseProfileVersion: { type: integer, minimum: 0 }
     Notice:
       type: object
       required: [code]

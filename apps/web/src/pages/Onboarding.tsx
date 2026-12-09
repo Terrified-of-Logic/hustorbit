@@ -1,20 +1,17 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
+import { describeError } from '@/app/api';
 import { useProfile } from '@/app/store';
 import { BrandPanel } from '@/components/BrandPanel';
 import { Logo } from '@/components/Logo';
-import { ProfileFields, toProfile, type ProfileDraft } from '@/components/ProfileFields';
+import { ProfileFields, profileDraft, toProfile } from '@/components/ProfileFields';
 import { Button } from '@/components/ui/button';
 
 export function OnboardingPage() {
-  const { profile, saveProfile } = useProfile();
+  const { record, busy, saveProfile } = useProfile();
   const navigate = useNavigate();
-  const [draft, setDraft] = useState<ProfileDraft>({
-    college: profile?.college ?? 'cs',
-    // 示例默认给大二：这样已修课程和在修课程都有，QA 能看到学业块的完整状态。
-    grade: profile?.grade ?? '大二',
-    interests: profile?.interests ?? [],
-  });
+  const [draft, setDraft] = useState(() => profileDraft(record));
+  const [error, setError] = useState<string | null>(null);
 
   return (
     <div className="grid min-h-screen lg:grid-cols-[1fr_1.1fr]">
@@ -29,18 +26,22 @@ export function OnboardingPage() {
             <h1 className="mt-2 text-3xl font-light tracking-tight">先填写画像</h1>
             <p className="mt-2 text-sm text-muted-foreground">比赛、课程、学业都读这份画像，之后可在账号页修改</p>
           </div>
-          <div className="mt-8">
+          <form className="mt-8" onSubmit={async (event) => {
+            event.preventDefault();
+            setError(null);
+            try {
+              await saveProfile(toProfile(draft));
+              navigate('/app', { replace: true });
+            } catch (cause) {
+              setError(describeError(cause));
+            }
+          }}>
             <ProfileFields value={draft} onChange={setDraft} />
-          </div>
-          <Button
-            className="mt-8 h-10 w-full"
-            onClick={() => {
-              saveProfile(toProfile(draft));
-              navigate('/app');
-            }}
-          >
-            进入工作区
-          </Button>
+            {error ? <p role="alert" className="mt-4 text-sm text-destructive">{error}</p> : null}
+            <Button type="submit" disabled={busy} className="mt-8 h-10 w-full">
+              {busy ? '保存中…' : '进入工作区'}
+            </Button>
+          </form>
         </div>
       </div>
     </div>

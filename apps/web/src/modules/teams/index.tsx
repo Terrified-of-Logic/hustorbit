@@ -455,7 +455,7 @@ export function TeamsPage() {
             nickname: account.nickname,
             college: collegeName(profile.college),
             grade: profile.grade,
-            interests: profile.interests,
+            interests: INTERESTS.filter((interest) => profile.interests.includes(interest)),
             role: '队员',
           }
         : null,

@@ -6,12 +6,7 @@
   </head>
   <body>
     <script>
-      // 只给开发服务器用：建一个本地测试账号、写入会话，然后跳到工作区，省掉注册步骤。
-      // vite build 只打包 index.html，这个文件不会进构建产物。
-      const account = { id: 'qa-account', nickname: 'qa', passwordHash: 'qa', createdAt: new Date().toISOString() };
-      localStorage.setItem('hustorbit.accounts', JSON.stringify([account]));
-      localStorage.setItem('hustorbit.session', JSON.stringify(account.id));
-      location.replace('/app');
+      location.replace('/auth');
     </script>
   </body>
 </html>
