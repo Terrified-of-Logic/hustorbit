@@ -558,7 +558,7 @@ function AcademicContent({ profile }: { profile: Profile }) {
       <BonusCard />
 
       {catalog.items.length > 1 ? <SectionCard title="选择培养方案" description="按专业方向或班型确认适用版本">
-        <select aria-label="选择培养方案" className="max-w-full rounded border bg-background p-2 text-sm"
+        <select aria-label="选择培养方案" className="max-w-full rounded-none border bg-background p-2 text-sm"
           disabled={choosing} value={catalog.selected?.id ?? ''} onChange={async (event) => {
             const id = event.target.value;
             if (!id) return;

@@ -116,7 +116,7 @@ export function PageHeader({
             />
           ) : null}
           <div className="min-w-0 space-y-2">
-            <h1 className="h2">{title}</h1>
+            <h1 className="h2" style={{ letterSpacing: 0 }}>{title}</h1>
             {description ? <p className="body-text max-w-2xl text-ink-2">{description}</p> : null}
           </div>
         </div>

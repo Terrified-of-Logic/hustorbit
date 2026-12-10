@@ -55,7 +55,7 @@ export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChan
             id={`${id}-college`}
             required
             value={value.college}
-            className="h-8 w-full rounded-lg border border-input bg-transparent px-3 text-base outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+            className="h-8 w-full rounded-none border border-input bg-transparent px-3 text-base outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
             onChange={(event) => onChange({ ...value, college: event.target.value, major: '' })}
           >
             <option value="">请选择学院</option>
@@ -69,7 +69,7 @@ export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChan
             required
             disabled={!value.college}
             value={value.major}
-            className="h-8 w-full rounded-lg border border-input bg-transparent px-3 text-base outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
+            className="h-8 w-full rounded-none border border-input bg-transparent px-3 text-base outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
             onChange={(event) => onChange({ ...value, major: event.target.value })}
           >
             <option value="">{value.college ? '请选择专业' : '请先选择学院'}</option>
@@ -124,7 +124,7 @@ export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChan
             onChange={(event) => onChange({ ...value, teamPreference: event.target.value })} /></Label>
           <Label className="flex flex-col items-start">想提升的课程<Input placeholder="用顿号分隔" value={value.improveCourses}
             onChange={(event) => onChange({ ...value, improveCourses: event.target.value })} /></Label>
-          <Label className="flex flex-col items-start">推免意向<select className="rounded border bg-background p-1" value={value.recommendationIntent}
+          <Label className="flex flex-col items-start">推免意向<select className="rounded-none border bg-background p-1" value={value.recommendationIntent}
             onChange={(event) => onChange({ ...value, recommendationIntent: event.target.value })}>
             <option value="">未设置</option><option value="true">考虑推免</option><option value="false">暂不考虑</option>
           </select></Label>

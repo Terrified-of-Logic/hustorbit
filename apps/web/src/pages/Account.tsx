@@ -152,7 +152,7 @@ export function AccountPage() {
         {record ? <div className="mt-4 space-y-2 border-t pt-4">
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <Label htmlFor="revert-preference">恢复上一个偏好值</Label>
-            <select id="revert-preference" className="rounded border bg-background p-1" value={revertField}
+            <select id="revert-preference" className="rounded-none border bg-background p-1" value={revertField}
               onChange={(event) => { setRevertField(event.target.value); setRevertMessage(''); }}>
               {Object.entries({ interests: '兴趣', competitionExperience: '竞赛经历', weeklyHours: '每周投入',
                 teamPreference: '组队偏好', improveCourses: '想提升的课程', recommendationIntent: '推免意向', target: '目标加权' })

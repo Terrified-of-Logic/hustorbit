@@ -380,7 +380,7 @@ export function CoursesPage() {
 
         <SectionCard title="复习规划" accent="course" description="优先复习这几门">
           {review.length ? <ul className="divide-y">{review.map((item) => <li key={item.course.id} className="py-2 text-sm">
-            <strong>{item.course.name}</strong> 建议投入 {item.suggestedDays} 天 占本学期 {Math.round(item.weight * 100)}% 估计 {Math.round(item.estimate)} 分 {item.risk}风险
+            <span className="font-medium">{item.course.name}</span> 建议投入 {item.suggestedDays} 天 占本学期 {Math.round(item.weight * 100)}% 估计 {Math.round(item.estimate)} 分 {item.risk}风险
           </li>)}</ul> : <p className="text-sm text-muted-foreground">先核对在修课程的学分</p>}
         </SectionCard>
       </TabsContent>

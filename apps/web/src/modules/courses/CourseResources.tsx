@@ -29,7 +29,7 @@ function ReviewItem({ review }: { review: Review }) {
   const thread = useResource<{ replies: Reply[] }>(api, open ? `/bingyan/courses/reviews/${encodeURIComponent(review.id)}` : null, account?.id);
   const count = review.replyCount ?? review.reply_count ?? 0;
   return <li className="space-y-2 py-2">
-    <p className="text-sm"><strong>{review.author || '匿名'}</strong> · {review.rating}</p>
+    <p className="text-sm"><span className="font-medium">{review.author || '匿名'}</span> · {review.rating}</p>
     <p className="whitespace-pre-wrap text-sm">{review.content}</p>
     {count > 0 ? <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(!open)}>{open ? '收起回复' : `查看 ${count} 条回复`}</Button> : null}
     {thread.loading ? <p role="status">正在读取回复…</p> : null}

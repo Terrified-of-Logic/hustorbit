@@ -31,7 +31,7 @@ function CampusHot() {
         {hot.loading ? <p role="status">正在读取热点…</p> : null}
         {hot.error ? <p role="alert">{hot.error}</p> : null}
         <ul className="divide-y">{(hot.data?.items ?? []).map((item) => <li className="space-y-1 py-2 text-sm" key={item.id}>
-          <strong>{item.title}</strong>
+          <span className="font-medium">{item.title}</span>
           <p>{item.content.length > 160 ? `${item.content.slice(0, 160)}…` : item.content}</p>
           <p className="text-xs text-muted-foreground">{item.publisher.nickname} · {dateTime(item.publish_time)}</p>
         </li>)}</ul>
