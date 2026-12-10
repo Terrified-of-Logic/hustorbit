@@ -469,6 +469,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/PathId'
         - { name: college, in: query, schema: { type: string } }
+        - { name: major, in: query, schema: { type: string } }
         - { name: cohort, in: query, schema: { type: integer } }
       responses:
         '200':
@@ -1264,6 +1265,8 @@ components:
           required: [sourceId]
           properties:
             sourceId: { type: string }
+            section: { type: string }
+            sourceUrl: { type: string }
             page: { type: integer }
             quote: { type: string }
         publishedYear: { type: integer }

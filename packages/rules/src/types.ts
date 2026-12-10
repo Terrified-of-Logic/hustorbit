@@ -118,6 +118,8 @@ export interface Curriculum {
   version: string;
   sourceUrl: string;
   crawledAt: string;
+  /** v2 方案给出的总学分口径；缺省时按 categories 求和。 */
+  totalRequiredCredits?: number;
   categories: { name: CourseCategory; requiredCredits: number }[];
   courses: CurriculumCourse[];
 }

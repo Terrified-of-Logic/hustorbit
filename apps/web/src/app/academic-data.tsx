@@ -104,6 +104,7 @@ function useAcademicCatalogValue() {
     return {
       college: profile?.college ?? '', collegeName: profileRecord?.college ?? '', major: profileRecord?.major ?? '',
       version: data?.version ?? '', crawledAt: data?.verifiedAt ?? '', sourceUrl: data?.sourceUrl ?? '',
+      totalRequiredCredits: data?.creditRequirements?.totalMinCredits ?? data?.creditRequirements?.inClassMinCredits,
       categories: [...requirements].map(([name, requiredCredits]) => ({ name, requiredCredits })),
       courses: [...courses.values()],
     };

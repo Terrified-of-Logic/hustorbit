@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { diffDays, rankCompetitions } from '@hustorbit/rules';
 import { useApp, useBingyan, useData, usePlan, useProfile } from '@/app/store';
-import { GENERAL_POLICY, matchCurriculum, useAcademicCatalog } from '@/app/academic-data';
+import { matchCurriculum, useAcademicCatalog } from '@/app/academic-data';
 import { useResource } from '@/app/resources';
 import { PageHeader, SectionCard } from '@/components/common';
 import { Button } from '@/components/ui/button';
@@ -47,11 +47,11 @@ export function HomePage() {
   const { today, competitions, loading, error } = useData();
   const { items } = usePlan();
   const { courses } = useBingyan();
-  const { curriculum, details } = useAcademicCatalog();
+  const { curriculum, details, policy } = useAcademicCatalog();
   const open = competitions.filter((competition) => competition.status === 'open');
   const upcoming = items.filter((competition) => competition.status === 'open' && competition.registrationEnd &&
     diffDays(competition.registrationEnd, today) >= 0 && diffDays(competition.registrationEnd, today) <= 7);
-  const ranked = profile && personalization ? rankCompetitions(profile, open, GENERAL_POLICY, { today }) : [];
+  const ranked = profile && personalization ? rankCompetitions(profile, open, policy, { today }) : [];
   const cards = ranked.length && personalization
     ? ranked.slice(0, 4).map((item) => ({ competition: item.competition, reason: item.whyYou[0] }))
     : [...open].sort((left, right) => (left.registrationEnd || '9999').localeCompare(right.registrationEnd || '9999'))

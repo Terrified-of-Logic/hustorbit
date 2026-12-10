@@ -15,8 +15,12 @@ interface Recognition {
   id: string;
   status: 'listed' | 'applicable' | 'excluded' | 'unverified';
   awardLevel?: string;
+  score?: number;
+  cap?: number;
+  memberOrder?: string;
+  conditions?: string[];
   historical: boolean;
-  clause?: { sourceUrl?: string; section?: string };
+  clause?: { sourceUrl?: string; section?: string; quote?: string; page?: number };
 }
 
 const STATUS = { listed: '规则列明', applicable: '满足条件可申请', excluded: '规则明确排除', unverified: '待核实' };
@@ -35,7 +39,11 @@ export function CompetitionDetail({ item, open, inPlan, onClose, onToggle }: Pro
   const competition = item?.competition;
   const id = open && competition ? encodeURIComponent(competition.id) : null;
   const detail = useResource<CompetitionDetails>(request, id ? `/content/competitions/${id}` : null);
-  const query = record && new URLSearchParams({ college: record.college, cohort: String(record.targetCohort) });
+  const query = record && new URLSearchParams({
+    college: record.college,
+    cohort: String(record.targetCohort),
+    ...(record.major ? { major: record.major } : {}),
+  });
   const recognitions = useResource<{ items: Recognition[] }>(api,
     id && query && account ? `/competitions/${id}/recognitions?${query}` : null, account?.id);
 
@@ -82,9 +90,18 @@ export function CompetitionDetail({ item, open, inPlan, onClose, onToggle }: Pro
             {record ? <section className="space-y-2 text-sm">
               <h3 className="font-medium">学院认定 · {record.targetCohort} 届</h3>
               {recognitions.loading ? <p role="status">正在查询…</p> : recognitions.error ? <p role="alert">{recognitions.error}</p> :
-                recognitions.data?.items.length ? <ul>{recognitions.data.items.map((rule) => <li key={rule.id}>
-                  {STATUS[rule.status]} {rule.awardLevel} {rule.historical ? '（历史参考）' : ''}
-                  {rule.clause?.sourceUrl ? <a className="ml-2 underline" href={rule.clause.sourceUrl} target="_blank" rel="noreferrer">规则原文</a> : null}
+                recognitions.data?.items.length ? <ul className="space-y-2">{recognitions.data.items.map((rule) => <li key={rule.id} className="space-y-1">
+                  <p className="font-medium">
+                    {STATUS[rule.status]} {rule.awardLevel}
+                    {rule.score !== undefined ? ` · 加 ${rule.score} 分` : ''}
+                    {rule.cap !== undefined ? ` · 上限 ${rule.cap} 分` : ''}
+                    {rule.memberOrder ? ` · ${rule.memberOrder}` : ''}
+                    {rule.historical ? '（历史参考）' : ''}
+                  </p>
+                  {rule.conditions?.length ? <p className="text-muted-foreground">{rule.conditions.join('；')}</p> : null}
+                  {rule.clause?.quote ? <p className="text-muted-foreground">“{rule.clause.quote}”</p> : null}
+                  {rule.clause?.section ? <p className="meta-zh">{rule.clause.section}{rule.clause.page ? ` · 第 ${rule.clause.page} 页` : ''}</p> : null}
+                  {rule.clause?.sourceUrl ? <a className="underline underline-offset-2" href={rule.clause.sourceUrl} target="_blank" rel="noreferrer">规则原文</a> : null}
                 </li>)}</ul> : <p>当前学院与届别的赛事认定待核实</p>}
             </section> : null}
           </div>

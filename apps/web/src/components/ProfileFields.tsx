@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { COLLEGES, GRADES, INTERESTS } from '@hustorbit/data';
+import { COLLEGES, COLLEGE_NAMES, GRADES, INTERESTS } from '@hustorbit/data';
 import type { Grade } from '@hustorbit/rules';
 import type { ProfileInput, ProfileRecord } from '@/app/api';
 import { Button } from '@/components/ui/button';
@@ -49,7 +49,7 @@ export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChan
           <Label htmlFor={`${id}-college`}>学院</Label>
           <Input id={`${id}-college`} list={`${id}-colleges`} required value={value.college} onChange={(event) => onChange({ ...value, college: event.target.value })} />
           <datalist id={`${id}-colleges`}>
-            {COLLEGES.map(({ id, name }) => <option key={id} value={name} />)}
+            {COLLEGE_NAMES.map((name) => <option key={name} value={name} />)}
           </datalist>
         </div>
         <div className="space-y-1.5">

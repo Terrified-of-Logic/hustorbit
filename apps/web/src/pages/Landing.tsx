@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Link, Navigate } from 'react-router';
 import { useApp } from '@/app/store';
@@ -97,12 +98,67 @@ const STEPS = [
   { title: '看到结论', description: '比赛、课程、学业各一条结论，点开看细节，右侧可以提问', color: 'var(--academic)' },
 ];
 
+/**
+ * 落地页隐藏系统滚动条，右侧只留一根 2px 的进度刻度。
+ * 夜空段用奶油色，纸面段换回墨色，不抢首屏画面。
+ */
+function ScrollRail() {
+  const railRef = useRef<HTMLDivElement>(null);
+  const thumbRef = useRef<HTMLSpanElement>(null);
+
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.classList.add('landing-scroll');
+
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const doc = document.documentElement;
+      const max = doc.scrollHeight - window.innerHeight;
+      const y = Math.min(Math.max(window.scrollY, 0), Math.max(max, 0));
+      const progress = max > 0 ? y / max : 0;
+
+      thumbRef.current?.style.setProperty('--scroll-progress', Math.max(progress, 0.04).toFixed(4));
+
+      // 刻度固定在视口中间，用首屏底边判断它当前压在夜空还是纸面上。
+      const hero = document.querySelector<HTMLElement>('.trail-hero');
+      const onNight = hero ? hero.getBoundingClientRect().bottom > window.innerHeight * 0.5 : false;
+      railRef.current?.setAttribute('data-on-night', onNight ? 'true' : 'false');
+    };
+    const schedule = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    window.addEventListener('load', schedule);
+
+    return () => {
+      root.classList.remove('landing-scroll');
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      window.removeEventListener('load', schedule);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  return (
+    <div ref={railRef} className="scroll-rail" data-on-night="true" aria-hidden="true">
+      <span className="scroll-rail-track" />
+      <span ref={thumbRef} className="scroll-rail-thumb" />
+    </div>
+  );
+}
+
 export function LandingPage() {
   const { account } = useApp();
   if (account) return <Navigate to="/app" replace />;
 
   return (
     <div className="min-h-screen bg-paper text-ink">
+      <ScrollRail />
       <TrailHero />
 
       <main>

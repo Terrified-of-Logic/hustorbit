@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router';
 import { addDays, rankCompetitions } from '@hustorbit/rules';
-import type { AdmissionPolicy, Competition, RankedCompetition } from '@hustorbit/rules';
+import type { Competition, RankedCompetition } from '@hustorbit/rules';
+import { useAcademicCatalog } from '@/app/academic-data';
 import { useApp, useData, usePlan, useProfile } from '@/app/store';
 import { DataFreshness, EmptyState, PageHeader, Reveal, SectionCard, StateBanner } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
@@ -18,14 +19,9 @@ import { uid } from '@/lib/format';
 import { describeError, type PlanRecord, type PlanTask } from '@/app/api';
 import { useResource } from '@/app/resources';
 
-const publicPolicy: AdmissionPolicy = {
-  college: '', collegeName: '', year: 0, sourceUrl: '', crawledAt: '',
-  weighted: { description: '', includedCategories: [], note: '' },
-  tiers: [], recognized: {},
-};
-
 export function CompetitionsPage() {
   const { account, personalization } = useApp();
+  const { policy } = useAcademicCatalog();
   const { profile: savedProfile } = useProfile();
   const profile = personalization ? savedProfile : null;
   const { today, loading, error, competitions, crawledAt, reload } = useData();
@@ -40,8 +36,8 @@ export function CompetitionsPage() {
   const [detailOpen, setDetailOpen] = useState(false);
 
   const ranked = useMemo(
-    () => rankCompetitions(profile, competitions, publicPolicy, { today, windowDays: Infinity }),
-    [profile, competitions, today],
+    () => rankCompetitions(profile, competitions, policy, { today, windowDays: Infinity }),
+    [profile, competitions, policy, today],
   );
   const openTotal = useMemo(() => ranked.filter(isOpen).length, [ranked]);
   const visible = useMemo(

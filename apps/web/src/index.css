@@ -343,6 +343,57 @@
   background-color: rgba(243, 235, 221, 0.1);
 }
 
+/* ---------- 落地页滚动：隐藏系统滚动条，右侧只留一根进度刻度 ---------- */
+html.landing-scroll {
+  scrollbar-width: none;
+}
+
+html.landing-scroll::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.scroll-rail {
+  position: fixed;
+  top: 50%;
+  right: 14px;
+  z-index: 30;
+  display: none;
+  width: 2px;
+  height: 112px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.scroll-rail-track {
+  position: absolute;
+  inset: 0;
+  background: rgba(42, 32, 28, 0.14);
+}
+
+.scroll-rail-thumb {
+  position: absolute;
+  inset: 0;
+  transform: scaleY(var(--scroll-progress, 0));
+  transform-origin: top center;
+  background: var(--ink-3);
+  transition: background-color var(--motion-base) var(--ease-out);
+}
+
+.scroll-rail[data-on-night='true'] .scroll-rail-track {
+  background: rgba(232, 226, 214, 0.16);
+}
+
+.scroll-rail[data-on-night='true'] .scroll-rail-thumb {
+  background: rgba(232, 226, 214, 0.62);
+}
+
+@media (min-width: 861px) {
+  .scroll-rail {
+    display: block;
+  }
+}
+
 /* 减少动效：CSS 动画和过渡全部压到瞬时；Framer 组件各自用 useReducedMotion 处理。 */
 @media (prefers-reduced-motion: reduce) {
   *,
