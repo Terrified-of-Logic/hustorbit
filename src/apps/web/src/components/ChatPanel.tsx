@@ -1,40 +1,38 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { cn } from 'cn';
-import { Bot, Send, Square, Trash2 } from 'lucide-react';
+import { Bot, History, Plus, Send, Square, Trash2 } from 'lucide-react';
 import { Link } from 'react-router';
 import { PRESET_QUESTIONS, answerPreset } from '@hustorbit/rules';
 import { useCandidates } from '@/app/ai-candidates';
-import { describeError, type AgentHistoryTurn, type ChatAnswer, type ChatSource, type ChatTurn } from '@/app/api';
+import { describeError, type ChatAnswer, type ChatTurn } from '@/app/api';
+import { useChatHistory } from '@/app/chat-history';
 import { useAgentContext } from '@/app/chat-context';
 import { useApp } from '@/app/store';
 import { PlanDraftCard, ScenarioDraftCard } from './AgentDrafts';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
-import { uid } from '@/lib/format';
+import { dateTime, uid } from '@/lib/format';
 
 const ChatMarkdown = lazy(() => import('./ChatMarkdown'));
-
-interface Message extends Pick<ChatAnswer, 'scenarioDraft' | 'planDraft'> {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  sources?: ChatSource[];
-}
 
 function isWebLink(value: string) {
   try { return ['http:', 'https:'].includes(new URL(value).protocol); } catch { return false; }
 }
 
 export function ChatPanel({ onOpenSettings }: { onOpenSettings?: () => void }) {
-  const { api } = useApp();
+  const { api, account } = useApp();
   const { items, refresh } = useCandidates();
   const { preset: presetContext, academic } = useAgentContext();
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [history, setHistory] = useState<AgentHistoryTurn[]>([]);
+  const { sessions, sessionId, messages, setMessages, newChat, selectChat, removeCurrent, storageError } = useChatHistory(account!.id);
+  const [historyOpen, setHistoryOpen] = useState(sessions.length > 0);
+  const history = messages.flatMap((message, index) => {
+    const question = messages[index - 1];
+    return message.role === 'assistant' && message.historyProof && question?.role === 'user'
+      ? [{ message: question.content, reply: [...message.content].slice(0, 1000).join(''), proof: message.historyProof }] : [];
+  }).slice(-2);
   const [input, setInput] = useState('');
-  const [sessionId, setSessionId] = useState(uid);
   const [pending, setPending] = useState(false);
   const [clearing, setClearing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,6 +40,13 @@ export function ChatPanel({ onOpenSettings }: { onOpenSettings?: () => void }) {
   const reduce = useReducedMotion();
   const active = useRef<AbortController | null>(null);
   const transcript = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setInput('');
+    setError(null);
+    const last = messages.at(-1);
+    setRetry(last?.role === 'user' ? { message: last.content, messageId: last.id, sessionId } : null);
+  }, [sessionId]);
 
   useEffect(() => () => active.current?.abort(), []);
   const scrollToLatest = useCallback(() => {
@@ -59,12 +64,7 @@ export function ChatPanel({ onOpenSettings }: { onOpenSettings?: () => void }) {
     try {
       const result = await api<ChatAnswer>('/ai/chat', { method: 'POST', body: { ...turn, academic, history }, signal: controller.signal });
       if (controller.signal.aborted) return;
-      const proof = result.historyProof;
-      if (proof) {
-        const reply = Array.from(result.answer).slice(0, 1000).join('');
-        setHistory((current) => [...current.slice(-1), { message: turn.message, reply, proof }]);
-      }
-      setMessages((current) => [...current, { id: uid(), role: 'assistant', content: result.answer, sources: result.sources, scenarioDraft: result.scenarioDraft, planDraft: result.planDraft }]);
+      setMessages((current) => [...current, { id: uid(), role: 'assistant', content: result.answer, sources: result.sources, historyProof: result.historyProof, scenarioDraft: result.scenarioDraft, planDraft: result.planDraft }]);
     } catch (cause) {
       setError(controller.signal.aborted ? '已停止等待回答' : describeError(cause));
       setRetry(turn);
@@ -91,10 +91,8 @@ export function ChatPanel({ onOpenSettings }: { onOpenSettings?: () => void }) {
     setError(null);
     try {
       await api(`/ai/chat/${encodeURIComponent(sessionId)}`, { method: 'DELETE' });
-      setMessages([]);
-      setHistory([]);
+      removeCurrent();
       setRetry(null);
-      setSessionId(uid());
       refresh();
     } catch (cause) {
       setError(describeError(cause));
@@ -104,23 +102,42 @@ export function ChatPanel({ onOpenSettings }: { onOpenSettings?: () => void }) {
   };
 
   return (
-    <Card className="flex h-dvh flex-col">
+    <Card className="orbit-chat-panel flex h-full min-h-0 flex-col">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2"><Bot className="size-4" /> 对话</CardTitle>
+        <CardTitle className="flex items-center gap-2"><Bot className="size-4" /> AI 助手</CardTitle>
         <CardDescription>
           <Link to="/app/account#ai-profile" onClick={onOpenSettings} className="underline underline-offset-4">
             {items?.length ? `待确认画像建议 ${items.length} 项` : '画像提取设置'}
           </Link>
         </CardDescription>
-        <CardAction>
+        <CardAction className="flex gap-1">
+          <Button variant="ghost" size="icon-sm" aria-label="历史对话" title="历史对话" aria-expanded={historyOpen}
+            aria-controls="chat-history-list" onClick={() => setHistoryOpen(!historyOpen)}><History /></Button>
+          <Button variant="ghost" size="icon-sm" aria-label="新建对话" title="新建对话" disabled={pending || clearing}
+            onClick={() => { newChat(); setHistoryOpen(false); }}><Plus /></Button>
           <Button variant="ghost" size="icon-sm" aria-label="清除对话" title="清除对话" disabled={!messages.length || pending || clearing} onClick={() => void clear()}>
             <Trash2 />
           </Button>
         </CardAction>
       </CardHeader>
-      <CardContent className="flex min-h-0 flex-1 flex-col gap-3">
+      <CardContent className={cn('orbit-chat-body flex min-h-0 flex-1 gap-3', historyOpen && 'history-open')}>
+        {historyOpen ? <aside id="chat-history-list" className="orbit-chat-history" aria-label="历史对话">
+          <div className="space-y-1"><h3 className="text-sm font-medium">历史对话</h3><p className="text-xs text-muted-foreground">保存在当前浏览器</p></div>
+          {sessions.length ? <ul className="space-y-2">{sessions.map((session) => <li key={session.id}>
+            <button type="button" className="orbit-chat-history-item" aria-current={session.id === sessionId ? 'true' : undefined}
+              disabled={pending || clearing} onClick={() => { selectChat(session.id); setHistoryOpen(false); }}>
+              <span>{session.title}</span><time dateTime={session.updatedAt}>{dateTime(session.updatedAt)}</time>
+            </button>
+          </li>)}</ul> : <p className="text-sm text-muted-foreground">暂无历史对话</p>}
+        </aside> : null}
+        <div className="orbit-chat-conversation flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+        {storageError ? <p role="alert" className="text-xs text-warning-ink">{storageError}</p> : null}
         <div ref={transcript} aria-live="polite" className="flex-1 space-y-3 overflow-y-auto pr-1">
-          {messages.length === 0 ? <p className="text-sm text-muted-foreground">可以问竞赛、课程或推免规则。</p> : null}
+          {messages.length === 0 ? <div className="orbit-chat-empty">
+            <Bot className="size-8 text-brand" aria-hidden="true" />
+            <p className="text-base">今天想规划什么？</p>
+            <p className="text-sm text-muted-foreground">可以问竞赛、课程或推免规则。</p>
+          </div> : null}
           {messages.map(({ id, role, content, sources, scenarioDraft, planDraft }) => (
             <motion.div
               key={id}
@@ -151,7 +168,7 @@ export function ChatPanel({ onOpenSettings }: { onOpenSettings?: () => void }) {
         </div>
 
         {presetContext && messages.length === 0 ? (
-          <div className="grid gap-1.5">
+          <div className="orbit-chat-presets grid gap-1.5">
             {PRESET_QUESTIONS.map((preset) => (
               <Button key={preset.id} variant="outline" size="sm" className="h-auto justify-start py-1.5 text-left whitespace-normal"
                 onClick={() => setMessages([{ id: uid(), role: 'user', content: preset.question }, { id: uid(), role: 'assistant', content: answerPreset(preset.id, presetContext) }])}>
@@ -174,6 +191,7 @@ export function ChatPanel({ onOpenSettings }: { onOpenSettings?: () => void }) {
             <Button type="submit" size="icon" className="self-end" aria-label="发送" disabled={!input.trim() || clearing}><Send /></Button>
           )}
         </form>
+        </div>
       </CardContent>
     </Card>
   );

@@ -1,10 +1,9 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft } from 'lucide-react';
-import { Link, Navigate, useNavigate } from 'react-router';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { ApiError, describeError } from '@/app/api';
 import { useApp } from '@/app/store';
-import { BrandPanel } from '@/components/BrandPanel';
 import { Logo } from '@/components/Logo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -33,12 +32,19 @@ export function AuthPage() {
   const { account, authenticate } = useApp();
   const navigate = useNavigate();
   const reduce = useReducedMotion();
-  const [mode, setMode] = useState<Mode>(() => new URLSearchParams(window.location.search).get('mode') === 'register' ? 'register' : 'login');
+  const [params, setParams] = useSearchParams();
+  const mode: Mode = params.get('mode') === 'register' ? 'register' : 'login';
+  const setMode = (next: Mode) => setParams(next === 'register' ? { mode: next } : {}, { replace: true });
   const [nickname, setNickname] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setFieldErrors({});
+    setError(null);
+  }, [mode]);
 
   if (account) return <Navigate to="/app" replace />;
 
@@ -98,28 +104,22 @@ export function AuthPage() {
       initial={reduce ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-      className="grid min-h-screen bg-paper lg:grid-cols-[1fr_1.1fr]"
+      className="auth-layout orbit-auth bg-paper"
     >
-      <BrandPanel />
-      <div className="flex flex-col justify-center px-6 py-10 sm:px-12 lg:px-20">
+      <header className="auth-brand-header">
+        <Link to="/" aria-label="Hustorbit 首页"><Logo /></Link>
+      </header>
+      <main id="main-content" className="auth-main">
+      <div className="auth-card">
         <div className="mx-auto w-full max-w-sm">
-          <motion.div
-            initial={reduce ? false : { opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="mb-10 lg:hidden"
-          >
-            <Logo />
-          </motion.div>
           <motion.div
             initial={reduce ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.18, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
-            className="border-t border-line-strong pt-6"
+            className="auth-card-heading"
           >
             <div className="meta-zh">{mode === 'login' ? '登录' : '注册'}</div>
             <h1 className="h2 mt-2">{mode === 'login' ? '欢迎回来' : '创建账号'}</h1>
-            <p className="body-text mt-2 text-ink-2">只需昵称和密码，冰岩账号在登录后单独连接</p>
           </motion.div>
 
           <motion.div
@@ -191,10 +191,10 @@ export function AuthPage() {
               <ArrowLeft className="size-3.5" />
               回到主页介绍
             </Link>
-            <p className="meta-zh">演示版 · 页面数据均为示例</p>
           </motion.div>
         </div>
       </div>
+      </main>
     </motion.div>
   );
 }

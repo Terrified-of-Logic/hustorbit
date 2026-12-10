@@ -6,7 +6,7 @@ import './TrailHero.css';
 
 const LEAVE_MS = 320;
 
-/** 未登录访客的首屏，按 design/trail-preview/hero-kandinsky.html 1:1 复刻。
+/** 未登录访客的深色首屏，保留原有星轨图形、主标题和开始入口。
  * three.js 场景按需加载，且只在首屏可见时渲染；WebGL 起不来时保留静态夜空，文字照常显示。
  */
 export function TrailHero() {
@@ -87,27 +87,12 @@ export function TrailHero() {
               </h1>
 
               <div className="lede-body">
-                <p>填学院、专业、年级和兴趣，查看还能报的比赛、每门课对加权的影响、离目标还差多少。</p>
                 <Link className="cta" to="/auth" onClick={start}>
                   <span>开始</span>
                   <span className="arrow" />
                 </Link>
               </div>
 
-              <div className="bottom">
-                <div>
-                  <b>01 · 比赛</b>
-                  <span className="k">有哪些适合你</span>
-                </div>
-                <div>
-                  <b>02 · 课程</b>
-                  <span className="k">哪门拉动加权</span>
-                </div>
-                <div>
-                  <b>03 · 学业</b>
-                  <span className="k">离目标差多少</span>
-                </div>
-              </div>
             </div>
           </div>
         </div>

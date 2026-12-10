@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { describeError } from '@/app/api';
 import { useApp } from '@/app/store';
+import { clearChatHistory, readChatHistory } from '@/app/chat-history';
 import { SectionCard } from '@/components/common';
 import { FieldSelect } from '@/components/FieldSelect';
 import { Button } from '@/components/ui/button';
@@ -20,7 +21,7 @@ const deleteScopes = {
 type Scope = keyof typeof deleteScopes;
 
 export function PersonalData() {
-  const { api, logout, refreshWorkspace, refreshAccount, localData } = useApp();
+  const { api, account, logout, refreshWorkspace, refreshAccount, localData } = useApp();
   const navigate = useNavigate();
   const [scope, setScope] = useState<Scope>('grades');
   const [confirmation, setConfirmation] = useState('');
@@ -34,7 +35,8 @@ export function PersonalData() {
     setError('');
     try {
       const records = await api<Record<string, unknown>>('/me/data/export');
-      const data = localData.manualCourses.length ? { ...records, browserCourses: localData.manualCourses } : records;
+      const data = { ...records, ...(localData.manualCourses.length ? { browserCourses: localData.manualCourses } : {}),
+        browserConversations: account ? readChatHistory(account.id).sessions : [] };
       const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
       const link = document.createElement('a');
       link.href = url;
@@ -52,6 +54,7 @@ export function PersonalData() {
     setBusy(true);
     try {
       await api(scope === 'account' ? '/me' : `/me/data/${scope}`, { method: 'DELETE' });
+      if (account && (scope === 'account' || scope === 'conversations')) clearChatHistory(account.id);
       refreshWorkspace(scope);
       if (scope === 'account') {
         logout();

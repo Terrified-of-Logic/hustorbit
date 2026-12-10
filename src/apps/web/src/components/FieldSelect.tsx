@@ -11,8 +11,7 @@ export interface FieldSelectOption {
 }
 
 /**
- * 全站唯一的下拉：固定 h-9、直角、和 Input 同一套边框。
- * 之前 15 处原生 <select> 的圆角、边框深浅和高度各不相同，混在 shadcn 控件里是视觉断层最明显的一类。
+ * 全站共用的下拉选择器：沿用 Input 的高度、边框和焦点反馈。
  */
 export function FieldSelect({
   value,

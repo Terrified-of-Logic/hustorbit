@@ -510,7 +510,7 @@ function AcademicContent({ profile }: { profile: Profile }) {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="学业" description="按适用培养方案核对进度，记录成绩并推演加权" accent="academic" variant="bar"
+      <PageHeader title="学业" accent="academic" variant="bar"
         actions={<Button asChild variant="outline" size="sm"><Link to="/app/recommendation">查看推免认定</Link></Button>} />
 
       {status === 'expired' ? (
