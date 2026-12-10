@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { motion, LayoutGroup, useReducedMotion } from 'framer-motion';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { cn } from 'cn';
 import { Bell, LogOut, MessageSquare, User } from 'lucide-react';
 import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
@@ -30,34 +30,58 @@ const NAV = [
 
 function TopNav({ onChat }: { onChat: () => void }) {
   const { account, logout, roles } = useApp();
-  const reduce = useReducedMotion();
+  const { pathname } = useLocation();
   const navigate = useNavigate();
+  const navRef = useRef<HTMLElement>(null);
+  const [indicator, setIndicator] = useState<{ left: number; width: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const activeLink = nav?.querySelector<HTMLAnchorElement>('a[aria-current="page"]');
+    if (!nav || !activeLink) {
+      setIndicator(null);
+      return;
+    }
+
+    function measure(link: HTMLAnchorElement) {
+      const { offsetLeft: left, offsetWidth: width } = link;
+      setIndicator((previous) => previous?.left === left && previous.width === width ? previous : { left, width });
+    }
+
+    measure(activeLink);
+    const observer = new ResizeObserver(() => measure(activeLink));
+    observer.observe(nav);
+    observer.observe(activeLink);
+    return () => observer.disconnect();
+  }, [pathname]);
+
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-paper">
       <div className="mx-auto flex h-14 w-full max-w-[1480px] items-center gap-6 px-4 lg:px-6">
         <NavLink to="/">
           <Logo />
         </NavLink>
-        <LayoutGroup>
-          <nav aria-label="工作区" className="hidden items-center gap-0.5 lg:flex">
-            {NAV.map((item) => (
-              <NavLink key={item.to} to={item.to} className="relative px-2 py-1.5 text-[14px] leading-[20px] xl:px-3">
-                {({ isActive }) => (
-                  <>
-                    {isActive ? (
-                      <motion.span
-                        layoutId="nav-active"
-                        className="absolute inset-0 bg-ink"
-                        transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 34 }}
-                      />
-                    ) : null}
-                    <span className={cn('relative', isActive ? 'text-paper' : 'text-ink-2 hover:text-ink')}>{item.label}</span>
-                  </>
-                )}
-              </NavLink>
-            ))}
-          </nav>
-        </LayoutGroup>
+        <nav ref={navRef} aria-label="工作区" className="relative isolate hidden shrink-0 items-stretch gap-1 lg:flex">
+          {indicator ? (
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-y-0 left-0 bg-ink transition-[transform,width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+              style={{ width: indicator.width, transform: `translateX(${indicator.left}px)` }}
+            />
+          ) : null}
+          {NAV.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) => cn(
+                'relative z-10 px-3 py-2 text-base/6 font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring xl:px-4',
+                isActive ? 'text-paper' : 'text-ink-2 hover:text-ink',
+              )}
+            >
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
         <div className="ml-auto flex items-center gap-2">
           <Button variant="ghost" size="icon" aria-label="打开对话" onClick={onChat}>
             <MessageSquare />

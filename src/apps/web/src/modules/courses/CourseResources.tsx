@@ -38,7 +38,7 @@ function ReviewItem({ review }: { review: Review }) {
   </li>;
 }
 
-export function CourseEvaluation({ path }: { path: string }) {
+function CourseEvaluation({ path }: { path: string }) {
   const { api, account } = useApp();
   const evaluation = useResource<Evaluation>(api, path, account?.id);
   if (evaluation.loading) return <p role="status">正在读取评价…</p>;
@@ -120,41 +120,5 @@ export function CourseResources({ id, mode, onCredits }: {
       finally { setBusy(false); }
     }}>恢复自动学分</Button>
     {message ? <p role="status">{message}</p> : null}
-  </div>;
-}
-
-interface CatalogCourse { name: string; teacher: string; review_count: number; credit?: number }
-
-export function CourseSearch() {
-  const { api, account } = useApp();
-  const [query, setQuery] = useState('');
-  const [search, setSearch] = useState({ keyword: '', page: 1 });
-  const [selected, setSelected] = useState<CatalogCourse>();
-  const result = useResource<{ items: CatalogCourse[]; has_more: boolean }>(api, search.keyword
-    ? `/bingyan/courses/search?${new URLSearchParams({ keyword: search.keyword, page: String(search.page) })}` : null, account?.id);
-  return <div className="space-y-3">
-    <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); setSelected(undefined); setSearch({ keyword: query.trim(), page: 1 }); }}>
-      <Input aria-label="课程或教师" maxLength={50} required value={query} onChange={(event) => setQuery(event.target.value)} placeholder="课程名或教师" />
-      <Button size="sm">搜索</Button>
-    </form>
-    {result.loading && !result.data ? <p role="status" className="text-sm">正在搜索…</p> : null}
-    {result.error ? <p role="alert" className="text-sm">{result.error}</p> : null}
-    {result.data ? <div className="space-y-2">
-      {result.data.items.length ? <ul className="divide-y">{result.data.items.map((item) =>
-        <li key={JSON.stringify([item.name, item.teacher])} className="flex items-center justify-between gap-2 py-2 text-sm">
-          <span>{item.name} · {item.teacher} · {item.review_count} 条评价</span>
-          <Button size="sm" variant="outline" onClick={() => setSelected(item)}>查看评价</Button>
-        </li>)}</ul> : <p className="text-sm text-muted-foreground">没有匹配课程</p>}
-      <div className="flex gap-2">
-        <Button size="sm" variant="outline" disabled={search.page === 1 || result.loading}
-          onClick={() => { setSelected(undefined); setSearch({ ...search, page: search.page - 1 }); }}>上一页</Button>
-        <Button size="sm" variant="outline" disabled={!result.data.has_more || result.loading}
-          onClick={() => { setSelected(undefined); setSearch({ ...search, page: search.page + 1 }); }}>下一页</Button>
-      </div>
-    </div> : null}
-    {selected ? <div className="space-y-2 border-t border-line pt-3">
-      <h3 className="font-medium">{selected.name} · {selected.teacher}</h3>
-      <CourseEvaluation path={`/bingyan/courses/detail?${new URLSearchParams({ name: selected.name, teacher: selected.teacher })}`} />
-    </div> : null}
   </div>;
 }

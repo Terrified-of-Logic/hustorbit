@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { courseLeverage, reviewPriority } from '@hustorbit/rules';
 import type { CourseCategory, CourseRecord, Difficulty } from '@hustorbit/rules';
 import { describeError } from '@/app/api';
@@ -12,9 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { dateTime, signed } from '@/lib/format';
-import { ScheduleEvents } from './ScheduleEvents';
-import { GradeImport } from './GradeImport';
-import { CREDIT_SOURCES, CourseResources, CourseSearch } from './CourseResources';
+import { CREDIT_SOURCES, CourseResources } from './CourseResources';
 
 const CATEGORIES: CourseCategory[] = ['必修', '限选', '任选', '实践'];
 const DIFFICULTIES: Difficulty[] = ['吃力', '正常', '轻松'];
@@ -117,10 +116,6 @@ function Timetable() {
         ))}
       </div>)}
     </div> : null}
-    {feed.data?.events?.length ? <div className="mt-3 space-y-1 text-sm">
-      <h3 className="font-medium">自定义日程</h3>
-      {feed.data.events.map((item, index) => <p key={index}>{item.date} · 第 {item.period} 节 · {item.name} {item.content}</p>)}
-    </div> : null}
   </SectionCard>;
 }
 
@@ -164,40 +159,49 @@ export function CoursesPage() {
     <SectionCard title="我的课程" description={`共 ${courses.length} 门`} accent="course"
       actions={<Button size="sm" onClick={() => setEditor('new')}>添加课程</Button>}>
       {gradeError ? <p role="alert" className="text-sm text-destructive">{gradeError}</p> : null}
-      {courses.length === 0 ? <EmptyState title="还没有课程" description="同步冰岩课表或手动录入课程后查看"
-        action={<Button size="sm" onClick={() => setEditor('new')}>添加课程</Button>} /> : null}
-      <ul className="divide-y">{displayCourses.map((course) => <li key={course.id} className="space-y-2 py-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <strong className="text-sm">{course.name}</strong>
-          <span className="text-xs text-muted-foreground">{[course.instructor, course.term, course.code].filter(Boolean).join(' · ')}</span>
-          <Badge variant="outline">{course.source === 'bingyan' ? '冰岩同步' : '手动记录'}</Badge>
-          <Badge variant="outline">{course.categoryKnown === false ? '类别待核对' : `${course.category}${course.categorySource === 'curriculum' ? ' · 培养方案' : course.categorySource === 'user' ? ' · 本人确认' : ''}`}</Badge>
-          <Badge variant="outline">{course.status === 'in_progress' ? '在修' : course.score === null ? '已修 · 未录成绩' : course.gradeLabel ? `${course.gradeLabel}（${course.score} 分）` : `${course.score} 分`}</Badge>
-        </div>
-        <p className="text-sm">
-          {course.credits ? `${course.credits} 学分${course.creditSource ? `（${CREDIT_SOURCES[course.creditSource] ?? course.creditSource}）` : ''}` : '学分待确认'}
-          {course.status === 'in_progress' && leverage[course.id] > 0 ? ` · 每提高 1 分，总加权 ${signed(leverage[course.id] / 10)}` : ''}
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="outline" onClick={() => setEditor(course)}>
-            {course.score === null ? (course.source === 'bingyan' ? '录入成绩' : '录入成绩') : '编辑成绩'}
-          </Button>
-          {course.syncedId && connected ? <>
-            {(['evaluation', 'materials', 'credits'] as const).map((mode) => <Button key={mode} size="sm" variant="ghost"
-              onClick={() => setResource({ id: course.syncedId!, name: course.name, mode })}>
-              {RESOURCE_LABEL[mode]}
-            </Button>)}
-          </> : null}
-          {course.source === 'manual' ? <Button size="sm" variant="ghost" aria-label={`删除 ${course.name}`} onClick={() => {
-            setGradeError('');
-            void removeManualCourse(course.id).catch((cause) => setGradeError(describeError(cause)));
-          }}>删除</Button> : null}
-          {course.status === 'in_progress' && course.credits > 0 ? <div className="flex gap-1" role="group" aria-label={`${course.name}的吃力程度`}>
-            {DIFFICULTIES.map((item) => <Button size="sm" variant={(course.difficulty ?? '正常') === item ? 'secondary' : 'ghost'}
-              key={item} onClick={() => { void setDifficulty(course.id, item).catch((cause) => setGradeError(describeError(cause))); }}>{item}</Button>)}
-          </div> : null}
-        </div>
-      </li>)}</ul>
+      {displayCourses.length ? <ul className="space-y-2">{displayCourses.map((course) => {
+        const { syncedId } = course;
+        const metadata = [course.instructor, course.term, course.code].filter(Boolean).join(' · ');
+
+        return <li key={course.id}>
+          <details className="group/course border border-line bg-paper open:border-course/40">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-base font-semibold hover:bg-course-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring group-open/course:bg-course-soft [&::-webkit-details-marker]:hidden">
+              <span className="min-w-0 wrap-break-word">{course.name}</span>
+              <ChevronDown aria-hidden className="size-4 shrink-0 text-ink-2 transition-transform duration-200 group-open/course:rotate-180" />
+            </summary>
+            <div className="space-y-3 border-t border-line px-4 py-3">
+              {metadata ? <p className="text-sm text-muted-foreground">{metadata}</p> : null}
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="outline">{course.source === 'bingyan' ? '冰岩同步' : '手动记录'}</Badge>
+                <Badge variant="outline">{course.categoryKnown === false ? '类别待核对' : `${course.category}${course.categorySource === 'curriculum' ? ' · 培养方案' : course.categorySource === 'user' ? ' · 本人确认' : ''}`}</Badge>
+                <Badge variant="outline">{course.status === 'in_progress' ? '在修' : course.score === null ? '已修 · 未录成绩' : course.gradeLabel ? `${course.gradeLabel}（${course.score} 分）` : `${course.score} 分`}</Badge>
+              </div>
+              <p className="text-sm">
+                {course.credits ? `${course.credits} 学分${course.creditSource ? `（${CREDIT_SOURCES[course.creditSource] ?? course.creditSource}）` : ''}` : '学分待确认'}
+                {course.status === 'in_progress' && leverage[course.id] > 0 ? ` · 每提高 1 分，总加权 ${signed(leverage[course.id] / 10)}` : ''}
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button size="sm" variant="outline" onClick={() => setEditor(course)}>
+                  {course.score === null ? '录入成绩' : '编辑成绩'}
+                </Button>
+                {syncedId && connected ? (['evaluation', 'materials', 'credits'] as const).map((mode) => (
+                  <Button key={mode} size="sm" variant="ghost" onClick={() => setResource({ id: syncedId, name: course.name, mode })}>
+                    {RESOURCE_LABEL[mode]}
+                  </Button>
+                )) : null}
+                {course.source === 'manual' ? <Button size="sm" variant="ghost" aria-label={`删除 ${course.name}`} onClick={() => {
+                  setGradeError('');
+                  void removeManualCourse(course.id).catch((cause) => setGradeError(describeError(cause)));
+                }}>删除</Button> : null}
+                {course.status === 'in_progress' && course.credits > 0 ? <div className="flex gap-1" role="group" aria-label={`${course.name}的吃力程度`}>
+                  {DIFFICULTIES.map((item) => <Button size="sm" variant={(course.difficulty ?? '正常') === item ? 'secondary' : 'ghost'}
+                    key={item} onClick={() => { void setDifficulty(course.id, item).catch((cause) => setGradeError(describeError(cause))); }}>{item}</Button>)}
+                </div> : null}
+              </div>
+            </div>
+          </details>
+        </li>;
+      })}</ul> : <EmptyState title="还没有课程" description="同步冰岩课表或手动录入课程后查看" />}
     </SectionCard>
 
     {connected ? <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -223,10 +227,6 @@ export function CoursesPage() {
         <strong>{item.course.name}</strong> · 建议投入 {item.suggestedDays} 天 · {item.reason}
       </li>)}</ul> : <p className="text-sm text-muted-foreground">确认在修课程学分后可查看复习优先级</p>}
     </SectionCard>
-
-    {connected ? <SectionCard title="课程搜索" description="按课程名或教师查找评价" accent="course"><CourseSearch /></SectionCard> : null}
-    <ScheduleEvents />
-    <GradeImport />
 
     <Sheet open={editor !== undefined} onOpenChange={(open) => { if (!open) setEditor(undefined); }}>
       <SheetContent side="right" className="w-full! max-w-[480px]! gap-0 p-0">
