@@ -1,11 +1,9 @@
-import { useState } from 'react';
 import { motion, LayoutGroup, useReducedMotion } from 'framer-motion';
 import { cn } from 'cn';
-import { LogOut, MessageSquare, User } from 'lucide-react';
+import { LogOut, User } from 'lucide-react';
 import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { CandidatesProvider } from '@/app/ai-candidates';
 import { useApp, useProfile } from '@/app/store';
-import { ChatPanel } from '@/components/ChatPanel';
 import { Logo } from '@/components/Logo';
 import { ProfileBand } from '@/components/ProfileBand';
 import { Button } from '@/components/ui/button';
@@ -17,7 +15,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
+
 
 const NAV = [
   { to: '/app/home', label: '首页', color: 'var(--ink)' },
@@ -28,7 +26,7 @@ const NAV = [
   { to: '/app/teams', label: '组队', color: 'var(--team)' },
 ];
 
-function TopNav({ onChat }: { onChat: () => void }) {
+function TopNav() {
   const { account, logout } = useApp();
   const reduce = useReducedMotion();
   const navigate = useNavigate();
@@ -59,9 +57,6 @@ function TopNav({ onChat }: { onChat: () => void }) {
           </nav>
         </LayoutGroup>
         <div className="ml-auto flex items-center gap-2">
-          <Button variant="ghost" size="icon" className="xl:hidden" aria-label="打开对话" onClick={onChat}>
-            <MessageSquare />
-          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm">
@@ -121,7 +116,6 @@ export function AppShell() {
   const { profile } = useProfile();
   const location = useLocation();
   const reduce = useReducedMotion();
-  const [chatOpen, setChatOpen] = useState(false);
 
   if (!account) return <Navigate to="/auth" replace />;
   if (!profile) return <Navigate to="/onboarding" replace />;
@@ -129,7 +123,7 @@ export function AppShell() {
   return (
     <CandidatesProvider key={account.id}>
       <div className="app-canvas min-h-screen">
-        <TopNav onChat={() => setChatOpen(true)} />
+        <TopNav />
         <ProfileBand />
         <div className="mx-auto flex w-full max-w-[1480px] items-start gap-6 px-4 py-8 pb-24 lg:px-6 lg:pb-8">
           <main className="min-w-0 flex-1 space-y-8">
@@ -142,17 +136,7 @@ export function AppShell() {
               <Outlet />
             </motion.div>
           </main>
-          <aside className="sticky top-20 hidden w-[360px] shrink-0 xl:block">
-            <ChatPanel />
-          </aside>
         </div>
-        <Sheet open={chatOpen} onOpenChange={setChatOpen}>
-          <SheetContent side="right" className="w-full gap-0 p-0 sm:max-w-[380px]">
-            <SheetTitle className="sr-only">对话</SheetTitle>
-            <SheetDescription className="sr-only">向 Hustorbit 助手提问</SheetDescription>
-            <ChatPanel onOpenSettings={() => setChatOpen(false)} />
-          </SheetContent>
-        </Sheet>
         <MobileNav />
       </div>
     </CandidatesProvider>
