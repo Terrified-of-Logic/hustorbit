@@ -61,11 +61,18 @@ function CourseEditor({ course, onDone }: { course?: CourseRecord; onDone: () =>
   </form>;
 }
 
+function weekOfTerm(term: { weeks: number; startDate?: string } | null | undefined) {
+  if (!term?.startDate) return 1;
+  const start = new Date(`${term.startDate}T00:00:00+08:00`).getTime();
+  const days = Math.floor((Date.now() - start) / 86_400_000);
+  return Math.min(term.weeks, Math.max(1, Math.floor(days / 7) + 1));
+}
+
 function Timetable() {
   const { feed, terms, termId, setTermId } = useBingyan();
   const term = feed.data?.term;
   const [selection, setSelection] = useState({ term: '', week: 1 });
-  const week = term?.id === selection.term ? selection.week : 1;
+  const week = term?.id === selection.term ? selection.week : weekOfTerm(term);
   const lessons = (feed.data?.schedule ?? []).flatMap((course) => (course.lessons ?? [])
     .filter((lesson) => lesson.weeks.includes(week)).map((lesson) => ({ course, lesson })))
     .sort((a, b) => a.lesson.weekday - b.lesson.weekday || a.lesson.startPeriod - b.lesson.startPeriod);

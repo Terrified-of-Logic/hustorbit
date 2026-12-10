@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { COLLEGES } from '@hustorbit/data';
 import { competitionStatus, weightedScore } from '@hustorbit/rules';
 import { matchCurriculum, policyRecords, useAcademicCatalog } from '@/app/academic-data';
-import { useBingyan, useData, useProfile, useSettings } from '@/app/store';
+import { useApp, useBingyan, useData, useProfile, useSettings } from '@/app/store';
 
 const RINGS = [
   { radius: 42, color: 'var(--competition)', shape: 'triangle', angle: -54, label: '比赛' },
@@ -39,6 +39,7 @@ function OrbitDiagram() {
 
 /** 工作区顶带：亮底、细线、一个中心三条环；星轨只在这里和截止星座出现。 */
 export function ProfileBand() {
+  const { account } = useApp();
   const { profile, record } = useProfile();
   const { competitions, today } = useData();
   const { courses } = useBingyan();
@@ -62,7 +63,7 @@ export function ProfileBand() {
     { label: '课程', value: `${inProgress} 门在修`, color: 'var(--course)' },
     {
       label: '学业',
-      value: gap === null ? `目标 ${target}` : `目标 ${target} · 差 ${Math.abs(gap).toFixed(1)}`,
+      value: gap === null ? `目标 ${target}` : `目标 ${target} 差 ${Math.abs(gap).toFixed(1)}`,
       color: 'var(--academic)',
     },
   ];
@@ -71,9 +72,9 @@ export function ProfileBand() {
     <section className="border-y border-line bg-card">
       <div className="mx-auto flex w-full max-w-[1480px] flex-wrap items-center justify-between gap-x-10 gap-y-5 px-4 py-6 lg:px-6">
         <div className="min-w-0 space-y-2">
-          <div className="meta-zh">画像 · 比赛、课程、学业共用一份</div>
+          <div className="meta-zh">{account?.nickname ?? '—'}</div>
           <p className="max-w-[34em] text-[20px] leading-[28px] font-normal">
-            {college} · {profile.grade} · {interests}
+            {college} {profile.grade} {interests}
           </p>
           <Link to="/app/account" className="meta-zh inline-block underline decoration-line-strong underline-offset-4 hover:text-ink">
             修改画像
