@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router';
 import { describeError } from '@/app/api';
 import { useApp, useProfile } from '@/app/store';
 import { BrandPanel } from '@/components/BrandPanel';
-import { Logo } from '@/components/Logo';
+import { PublicHeader, SiteFooter } from '@/components/SiteHeader';
 import { ProfileFields, profileDraft, profileDraftComplete, toProfile } from '@/components/ProfileFields';
 import { Button } from '@/components/ui/button';
 
@@ -21,15 +21,13 @@ export function OnboardingPage() {
       initial={reduce ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-      className="grid min-h-screen bg-paper lg:grid-cols-[1fr_1.1fr]"
+      className="auth-layout bg-paper"
     >
-      <BrandPanel />
-      <div className="flex flex-col justify-center px-6 py-10 sm:px-12 lg:px-20">
+      <PublicHeader />
+      <main id="main-content" className="auth-main">
+      <div className="auth-card">
         <div className="mx-auto w-full max-w-lg">
-          <div className="mb-10 lg:hidden">
-            <Logo />
-          </div>
-          <div className="border-t border-line-strong pt-6">
+          <div className="auth-card-heading">
             <div className="meta-zh">填写画像</div>
             <h1 className="h2 mt-2">先填写画像</h1>
             <p className="body-text mt-2 text-ink-2">带 * 的必填。比赛、课程、学业都读这份画像，之后可在账号页修改</p>
@@ -59,6 +57,9 @@ export function OnboardingPage() {
           </form>
         </div>
       </div>
+      <BrandPanel />
+      </main>
+      <SiteFooter />
     </motion.div>
   );
 }

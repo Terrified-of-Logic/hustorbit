@@ -238,11 +238,26 @@ export interface SyncedCourse {
   credits: Credit;
 }
 
+export interface CourseTerm {
+  id: string;
+  name: string;
+  startDate: string;
+  endDate: string;
+  weeks: number;
+  current: boolean;
+}
+
+/** The upstream terms endpoint is passed through with snake_case dates. */
+export interface BingyanTerm extends Omit<CourseTerm, 'startDate' | 'endDate'> {
+  start_date: string;
+  end_date: string;
+}
+
 export interface CourseFeed {
   binding: Binding;
   stale: boolean;
   notice: { code: string; retryAfterSeconds?: number } | null;
-  term: { id: string; name: string; weeks: number } | null;
+  term: CourseTerm | null;
   schedule: SyncedCourse[];
   completed: SyncedCourse[];
   events?: { name: string; date: string; period: number; content?: string }[];

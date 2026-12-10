@@ -4,7 +4,8 @@ import { describeError, type NotificationKind } from '@/app/api';
 import { useApp, useBingyan } from '@/app/store';
 import { useAcademicCatalog } from '@/app/academic-data';
 import { useResource } from '@/app/resources';
-import { PageHeader, SectionCard, StateBanner } from '@/components/common';
+import { SectionCard, StateBanner } from '@/components/common';
+import { ProfileBand } from '@/components/ProfileBand';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { dateTime } from '@/lib/format';
@@ -78,11 +79,12 @@ export function HomePage() {
   }
 
   return <div className="space-y-6">
-    <PageHeader title="首页" description="查看待办、比赛和学业进度" accent="brand" variant="bar"
-      actions={<Button asChild size="sm" variant="outline"><Link to="/app/notifications">查看通知</Link></Button>} />
+    <ProfileBand />
     {home.error ? <StateBanner kind="error" title="首页读取失败" description={home.error}
       action={<Button size="sm" onClick={home.reload}>重试</Button>} /> : null}
 
+    <div className="home-grid">
+    <div className="home-main">
     <SectionCard title="待办与变更" actions={<Button asChild variant="outline" size="sm"><Link to="/app/plan">查看备战计划</Link></Button>}>
       {home.loading && !home.data ? <p role="status" className="text-sm">正在读取首页…</p> : null}
       {home.data?.todos.length === 0 ? <p className="text-sm text-muted-foreground">暂无临期任务或变更。</p> : null}
@@ -111,9 +113,15 @@ export function HomePage() {
     </SectionCard>)}
     {error ? <p role="alert" className="text-sm">{error}</p> : null}
 
-    <div className="grid gap-4 sm:grid-cols-2">
+    </div>
+    <aside className="home-sidebar" aria-label="课程与学业概况">
       <SectionCard title="本学期课程">
         <p className="mb-2 text-sm">{current.length ? `${current.length} 门在修课` : '暂无在修课程'}</p>
+        {current.length ? <ul className="orbit-course-preview">{current.slice(0, 4).map((course) => <li key={course.id}>
+          <span>{course.name}</span><span>{course.creditStatus && course.creditStatus !== 'confirmed'
+            ? course.name.includes('考试') ? null : '学分待确认'
+            : `${course.credits} 学分`}</span>
+        </li>)}</ul> : null}
         <Link className="text-sm underline" to="/app/courses">查看课程与资料</Link>
       </SectionCard>
       <SectionCard title="学业进度">
@@ -123,7 +131,8 @@ export function HomePage() {
         </p> : null}
         <Link className="text-sm underline" to="/app/academic">查看学业</Link>
       </SectionCard>
-    </div>
     <CampusHot posts={home.data?.hot ?? []} />
+    </aside>
+    </div>
   </div>;
 }

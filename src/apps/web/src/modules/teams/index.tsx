@@ -500,7 +500,6 @@ export function TeamsPage() {
     <div className="space-y-6">
       <PageHeader
         title="组队"
-        description="按比赛找人，共享备战时间线和任务"
         accent="team"
         variant="bar"
         actions={

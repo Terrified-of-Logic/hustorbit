@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useApp } from '@/app/store';
 import { useResource } from '@/app/resources';
 import { describeError } from '@/app/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
 interface Reply { id: string; author: string; content: string; replies?: Reply[] }
 interface Review extends Reply { rating: string; replyCount?: number; reply_count?: number }
@@ -128,18 +129,34 @@ interface CatalogCourse { name: string; teacher: string; review_count: number; c
 export function CourseSearch() {
   const { api, account } = useApp();
   const [query, setQuery] = useState('');
+  const [composing, setComposing] = useState(false);
   const [search, setSearch] = useState({ keyword: '', page: 1 });
   const [selected, setSelected] = useState<CatalogCourse>();
-  const result = useResource<{ items: CatalogCourse[]; has_more: boolean }>(api, search.keyword
-    ? `/bingyan/courses/search?${new URLSearchParams({ keyword: search.keyword, page: String(search.page) })}` : null, account?.id);
+  const keyword = query.trim();
+  useEffect(() => {
+    if (composing || !keyword || search.keyword === keyword) return;
+    const timer = setTimeout(() => setSearch({ keyword, page: 1 }), 250);
+    return () => clearTimeout(timer);
+  }, [keyword, composing, search.keyword]);
+  const active = Boolean(keyword && !composing && search.keyword === keyword);
+  const result = useResource<{ items: CatalogCourse[]; has_more: boolean }>(api, active
+    ? `/bingyan/courses/search?${new URLSearchParams({ keyword: search.keyword, page: String(search.page) })}` : null,
+    JSON.stringify([account?.id, search.keyword]));
   return <div className="space-y-3">
-    <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); setSelected(undefined); setSearch({ keyword: query.trim(), page: 1 }); }}>
-      <Input aria-label="课程或教师" maxLength={50} required value={query} onChange={(event) => setQuery(event.target.value)} placeholder="课程名或教师" />
-      <Button size="sm">搜索</Button>
+    <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); if (!keyword || composing) return; setSelected(undefined); setSearch({ keyword, page: 1 }); }}>
+      <Input aria-label="课程或教师" maxLength={50} required value={query}
+        onCompositionStart={() => setComposing(true)} onCompositionEnd={() => setComposing(false)}
+        onChange={(event) => {
+          const value = event.target.value;
+          setQuery(value);
+          setSelected(undefined);
+          if (!value.trim()) setSearch({ keyword: '', page: 1 });
+        }} placeholder="课程名或教师" />
+      <Button size="sm" disabled={!keyword || composing}>搜索</Button>
     </form>
-    {result.loading && !result.data ? <p role="status" className="text-sm">正在搜索…</p> : null}
-    {result.error ? <p role="alert" className="text-sm">{result.error}</p> : null}
-    {result.data ? <div className="space-y-2">
+    {keyword && !composing && (!active || (result.loading && !result.data)) ? <p role="status" className="text-sm">正在搜索…</p> : null}
+    {active && result.error ? <p role="alert" className="text-sm">{result.error}</p> : null}
+    {active && result.data ? <div className="space-y-2">
       {result.data.items.length ? <ul className="divide-y">{result.data.items.map((item) =>
         <li key={JSON.stringify([item.name, item.teacher])} className="flex items-center justify-between gap-2 py-2 text-sm">
           <span>{item.name} · {item.teacher} · {item.review_count} 条评价</span>
@@ -152,9 +169,17 @@ export function CourseSearch() {
           onClick={() => { setSelected(undefined); setSearch({ ...search, page: search.page + 1 }); }}>下一页</Button>
       </div>
     </div> : null}
-    {selected ? <div className="space-y-2 border-t border-line pt-3">
-      <h3 className="font-medium">{selected.name} · {selected.teacher}</h3>
-      <CourseEvaluation path={`/bingyan/courses/detail?${new URLSearchParams({ name: selected.name, teacher: selected.teacher })}`} />
-    </div> : null}
+    <Sheet open={Boolean(selected)} onOpenChange={(open) => { if (!open) setSelected(undefined); }}>
+      <SheetContent side="right" className="w-full! max-w-[480px]! gap-0 p-0">
+        <SheetHeader className="shrink-0 border-b pr-10">
+          <SheetTitle>{selected ? `${selected.name} · ${selected.teacher}` : '课程评价'}</SheetTitle>
+          <SheetDescription>课程评价</SheetDescription>
+        </SheetHeader>
+        <div className="min-h-0 flex-1 overflow-y-auto p-4">
+          {selected ? <CourseEvaluation key={JSON.stringify([selected.name, selected.teacher])}
+            path={`/bingyan/courses/detail?${new URLSearchParams({ name: selected.name, teacher: selected.teacher })}`} /> : null}
+        </div>
+      </SheetContent>
+    </Sheet>
   </div>;
 }

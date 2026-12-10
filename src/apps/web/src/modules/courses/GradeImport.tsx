@@ -22,13 +22,14 @@ const statusLabel = { new: '新增', duplicate: '重复', conflict: '冲突', mi
 const REQUIRED_COLUMNS = 'name（课程名）、term（学期）、score（分数）、credits（学分）';
 const OPTIONAL_COLUMNS = 'courseCode、category、retake、instructor、gradeLabel、gradedOn';
 
-export function GradeImport() {
+export function GradeImport({ onManualEntry }: { onManualEntry: () => void }) {
   const { api, grades, feed } = useApp();
   const [csv, setCSV] = useState('');
   const [rows, setRows] = useState<GradeImportRow[]>();
   const [edits, setEdits] = useState<Record<number, Edit>>({});
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [expanded, setExpanded] = useState(false);
 
   /** 预览结果 + 当前编辑 = 现在提交会发生什么；编辑后不再需要「重新核对」才能提交。 */
   const resolved = (rows ?? []).map((row) => {
@@ -73,8 +74,13 @@ export function GradeImport() {
     finally { setBusy(false); }
   }
 
-  return <SectionCard title="导入成绩" description="从教务系统导出的 CSV 批量录入">
-    <div className="space-y-3">
+  return <SectionCard title="成绩录入" actions={<div className="flex flex-wrap gap-2">
+    <Button size="sm" variant="outline" onClick={onManualEntry}>手动录入</Button>
+    <Button size="sm" variant="outline" aria-expanded={expanded} aria-controls="grade-csv-import" onClick={() => setExpanded(!expanded)}>
+      {expanded ? '收起 CSV 导入' : 'CSV 导入'}
+    </Button>
+  </div>}>
+    <div id="grade-csv-import" className="space-y-3" hidden={!expanded}>
       <details className="space-y-1 text-sm">
         <summary className="cursor-pointer">CSV 格式要求</summary>
         <p className="text-muted-foreground">必填列：{REQUIRED_COLUMNS}</p>
@@ -90,7 +96,7 @@ export function GradeImport() {
           event.target.value = '';
         }} />
       </Label>
-      <Textarea aria-label="成绩 CSV" className="max-h-56 min-h-24 resize-y" rows={4} placeholder={'name,term,score,credits\n力学,20261,90,4'}
+      <Textarea aria-label="成绩 CSV" className="max-h-40 min-h-16 resize-y" rows={2} placeholder={'name,term,score,credits\n力学,20261,90,4'}
         disabled={busy} value={csv} onChange={(event) => { setCSV(event.target.value); reset(); }} />
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="outline" disabled={busy || !csv.trim()} onClick={() => void preview()}>核对</Button>

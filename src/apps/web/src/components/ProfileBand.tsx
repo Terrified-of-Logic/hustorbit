@@ -1,63 +1,55 @@
+import { BookOpen, GraduationCap, Trophy } from 'lucide-react';
 import { Link } from 'react-router';
 import { COLLEGES } from '@hustorbit/data';
-import { competitionStatus, weightedScore } from '@hustorbit/rules';
-import { matchCurriculum, policyRecords, useAcademicCatalog } from '@/app/academic-data';
+import { competitionStatus, curriculumProgress, weightedScore } from '@hustorbit/rules';
+import { curriculumRecords, matchCurriculum, policyRecords, useAcademicCatalog } from '@/app/academic-data';
 import { useBingyan, useData, useProfile, useSettings } from '@/app/store';
 
-/**
- * 首页顶带：身份一行 + 三个数字一行。
- * 之前是 182px 高的身份块加 132px 轨道图，每页都付这笔开销，数字还和下面的卡片重复；
- * 现在只在首页出现，压成一条，轨道图留给落地页。
- */
+/** 首页与学业页共用课程匹配、培养方案及加权口径。 */
 export function ProfileBand() {
   const { profile, record } = useProfile();
-  const { policy, published, curriculum, assigned, modules, precision } = useAcademicCatalog();
-  const { competitions, today } = useData();
-  const { courses } = useBingyan();
+  const { policy, published, curriculum, assigned, modules, precision, details, policies } = useAcademicCatalog();
+  const { competitions, today, loading: competitionsLoading, error: competitionsError } = useData();
+  const { courses, grades, draftCourses, feed } = useBingyan();
   const { target } = useSettings();
   if (!profile) return null;
 
   const college = COLLEGES.find((item) => item.id === profile.college)?.name ?? profile.college;
-  const open = competitions.filter((competition) => {
-    const status = competitionStatus(competition, today);
-    return status === 'open' || status === 'closing';
-  }).length;
-  const inProgress = courses.filter((course) => course.status === 'in_progress').length;
-  const weighted = weightedScore(policyRecords(matchCurriculum(courses, curriculum, assigned, modules), published, record?.enrollmentYear), policy).weighted;
+  const open = competitions.filter((competition) => ['open', 'closing'].includes(competitionStatus(competition, today))).length;
+  const current = courses.filter((course) => course.status === 'in_progress').length;
+  const matched = matchCurriculum(courses, curriculum, assigned, modules);
+  const weighted = weightedScore(policyRecords(matched, published, record?.enrollmentYear), policy).weighted;
+  const progress = curriculumProgress(curriculum, curriculumRecords(matched, curriculum));
+  const pending = grades.loading || draftCourses.loading || feed.loading || details.loading || policies.loading;
+  const failed = Boolean(grades.error || draftCourses.error || feed.error || details.error || policies.error);
   const gap = weighted === null ? null : target - weighted;
 
-  const stats = [
-    { to: '/app/competitions', label: '比赛', value: `${open} 场可报名`, color: 'var(--competition)' },
-    { to: '/app/courses', label: '课程', value: `${inProgress} 门在修`, color: 'var(--course)' },
-    {
-      to: '/app/academic',
-      label: '学业',
-      value: gap === null ? `目标 ${target}` : `目标 ${target} · ${gap > 0 ? '差' : gap < 0 ? '超出' : '达标'}${gap ? ` ${Math.abs(gap).toFixed(precision)}` : ''}`,
-      color: 'var(--academic)',
-    },
-  ];
-
-  return (
-    <section className="border-b border-line bg-card">
-      <div className="mx-auto flex w-full max-w-[1480px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 lg:px-6">
-        <p className="min-w-0 text-[14px] leading-[24px]">
-          {college} · {profile.grade} · {profile.interests.length ? profile.interests.join('、') : '未选兴趣'}
-        </p>
-        <ul className="flex flex-wrap items-center gap-x-5 gap-y-1">
-          {stats.map((stat) => (
-            <li key={stat.label}>
-              <Link to={stat.to} className="flex items-center gap-2 text-[14px] leading-[24px] hover:underline">
-                <span aria-hidden className="size-2" style={{ backgroundColor: stat.color }} />
-                <span className="text-ink-2">{stat.label}</span>
-                <span className="font-medium tabular">{stat.value}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <Link to="/app/account" className="meta-zh ml-auto underline decoration-line-strong underline-offset-4 hover:text-ink">
-          修改画像
-        </Link>
+  return <div className="orbit-overview">
+    <section className="orbit-welcome" aria-labelledby="orbit-welcome-title">
+      <div className="orbit-welcome-copy">
+        <p className="orbit-eyebrow">YOUR ACADEMIC ORBIT</p>
+        <h1 id="orbit-welcome-title">让每一步，都靠近目标。</h1>
+        <p className="orbit-welcome-description">比赛、课程与学业规划，在同一条轨道上。</p>
+        <div className="orbit-identity"><span>{college} · {profile.grade}</span></div>
       </div>
+      <div className="orbit-emblem" aria-hidden="true"><span className="orbit-emblem-ring" /><span className="orbit-emblem-core" /><span className="orbit-emblem-dot orbit-emblem-dot-one" /><span className="orbit-emblem-dot orbit-emblem-dot-two" /></div>
     </section>
-  );
+    <div className="orbit-metrics" aria-label="个人学业概览" aria-busy={pending}>
+      <Link to="/app/academic" className="orbit-metric">
+        <div className="orbit-metric-label"><span>当前加权</span><GraduationCap size={17} aria-hidden="true" /></div>
+        <div className="orbit-metric-value">{pending ? '…' : failed || weighted === null ? '—' : weighted.toFixed(precision)}</div>
+        <p>{pending ? '正在核对课程与口径' : failed ? '数据读取异常，请前往学业页重试' : gap === null ? '录入成绩后查看加权' : gap > 0 ? `距目标 ${target} 还差 ${gap.toFixed(precision)} 分` : `已${gap === 0 ? '达到' : '超过'}目标 ${target}`}</p>
+      </Link>
+      <Link to="/app/academic" className="orbit-metric">
+        <div className="orbit-metric-label"><span>培养方案进度</span><BookOpen size={17} aria-hidden="true" /></div>
+        <div className="orbit-metric-value">{pending ? '…' : !details.data || failed ? '—' : progress.earned}<small>{!pending && !failed && details.data ? ` / ${progress.required} 学分` : '学分'}</small></div>
+        <p>{pending ? '正在匹配培养方案' : failed ? '数据读取异常，请前往学业页重试' : details.data ? `在修 ${progress.inProgress} 学分 · 完成 ${progress.percent.toFixed(1)}%` : '选择适用方案后查看进度'}</p>
+      </Link>
+      <Link to="/app/competitions" className="orbit-metric">
+        <div className="orbit-metric-label"><span>可报名比赛</span><Trophy size={17} aria-hidden="true" /></div>
+        <div className="orbit-metric-value">{competitionsLoading ? '…' : competitionsError ? '—' : open}<small>场</small></div>
+        <p>{competitionsError ? '比赛目录读取异常，点击重试' : `${current} 门课程在修 · 合理安排备赛时间`}</p>
+      </Link>
+    </div>
+  </div>;
 }

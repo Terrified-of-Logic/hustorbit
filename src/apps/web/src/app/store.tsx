@@ -3,7 +3,7 @@ import { COLLEGES } from '@hustorbit/data';
 import type { Competition, CourseCategory, CourseRecord, Difficulty, Profile } from '@hustorbit/rules';
 import { uid } from '@/lib/format';
 import { readJson, removeJson, writeJson } from './storage';
-import { ApiError, describeError, request, type CourseFeed, type GradeRecord, type ManualCourse } from './api';
+import { ApiError, describeError, request, type BingyanTerm, type CourseFeed, type GradeRecord, type ManualCourse } from './api';
 import { useBackendSession } from './backend-session';
 import { competitionFromAPI, type PublishedCompetition } from './competition-data';
 import { useResource } from './resources';
@@ -57,7 +57,7 @@ function useAppValue() {
   const bindingScope = JSON.stringify([accountId, binding?.updatedAt, binding?.keyMasked]);
   const feed = useResource<CourseFeed>(api, binding?.status === 'connected'
     ? `/courses${termId ? `?termId=${encodeURIComponent(termId)}` : ''}` : null, bindingScope);
-  const terms = useResource<{ terms: { id: string; name: string; current: boolean }[] }>(
+  const terms = useResource<{ terms: BingyanTerm[] }>(
     api, binding?.status === 'connected' ? '/bingyan/schedule/terms' : null, bindingScope);
   const grades = useResource<{ items: GradeRecord[] }>(api, accountId ? '/grades' : null, accountId);
   const draftCourses = useResource<{ items: ManualCourse[] }>(api, accountId ? '/courses/manual' : null, accountId);

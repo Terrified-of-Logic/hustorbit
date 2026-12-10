@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { AcademicCatalogProvider } from '@/app/academic-data';
 import { AppProvider, DataProvider, useApp } from '@/app/store';
 import { AppShell } from '@/components/AppShell';
-import { Logo } from '@/components/Logo';
+import { PublicHeader, SiteFooter } from '@/components/SiteHeader';
 import { Button } from '@/components/ui/button';
 import { RecommendationPage } from '@/modules/academic/Recommendation';
 import { AcademicPage } from '@/modules/academic';
@@ -47,13 +47,9 @@ function RequireAuth({ children }: { children: ReactNode }) {
 function PublicLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-paper">
-      <header className="border-b border-line bg-paper">
-        <div className="mx-auto flex h-14 w-full max-w-[1080px] items-center gap-4 px-4 lg:px-6">
-          <a href="/" aria-label="回到 Hustorbit 首页"><Logo /></a>
-          <a href="/auth" className="ml-auto text-[14px] leading-[20px] underline underline-offset-4">登录 / 注册</a>
-        </div>
-      </header>
-      <main className="mx-auto w-full max-w-[1080px] px-4 py-8 lg:px-6">{children}</main>
+      <PublicHeader />
+      <main id="main-content" className="site-container py-7">{children}</main>
+      <SiteFooter />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronRight, X } from 'lucide-react';
+import { ChevronRight, Search, X } from 'lucide-react';
 import { cn } from 'cn';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { addDays, presentCompetition } from '@hustorbit/rules';
@@ -31,14 +31,24 @@ export function CompetitionsPage() {
   const [params, setParams] = useSearchParams();
   const query = params.get('q') ?? '';
   const requestedDetail = params.get('detail');
-  const setQuery = (value: string) => setParams(value ? { q: value } : {}, { replace: true });
+  const setQuery = (value: string) => setParams((previous) => {
+    const next = new URLSearchParams(previous);
+    if (value) next.set('q', value); else next.delete('q');
+    next.delete('detail');
+    return next;
+  }, { replace: true });
+  const [settledQuery, setSettledQuery] = useState(query);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSettledQuery(query), 250);
+    return () => window.clearTimeout(timer);
+  }, [query]);
   const [grade, setGrade] = useState('');
   const [team, setTeam] = useState('');
   const [recognition, setRecognition] = useState('');
   const [level, setLevel] = useState<LevelFilter>('全部');
   const [page, setPage] = useState<{ criteria: string; cursor: string }>({ criteria: '', cursor: '' });
   const criteria = new URLSearchParams();
-  if (query.trim()) criteria.set('q', query.trim());
+  if (settledQuery.trim()) criteria.set('q', settledQuery.trim());
   if (grade) criteria.set('grade', grade);
   if (team) criteria.set('teamMode', team);
   if (level !== '全部') criteria.set('level', level);
@@ -103,16 +113,22 @@ export function CompetitionsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-2">
+      <div className="space-y-4">
         <PageHeader
           title="比赛"
-          description={personalization && account ? "按报名状态和画像匹配排序" : "浏览赛事、报名节点和官方来源"}
           accent="competition"
           variant="bar"
-          actions={<LevelFilterBar value={level} onChange={setLevel} />}
+
         />
+        <div className="catalog-toolbar">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <LevelFilterBar value={level} onChange={setLevel} />
+          {query || grade || team || recognition || level !== '全部' ? <Button size="sm" variant="ghost" onClick={() => { setLevel('全部'); setQuery(''); setGrade(''); setTeam(''); setRecognition(''); setPage({ criteria: '', cursor: '' }); }}>清除筛选</Button> : null}
+        </div>
         <div className="grid gap-2 sm:grid-cols-2 xl:flex xl:flex-wrap">
-          <Input aria-label="搜索比赛" placeholder="搜索比赛、主办方或方向" className="xl:max-w-xs" value={query} onChange={(event) => setQuery(event.target.value)} />
+          <div className="catalog-search min-w-0 xl:flex-1"><Search aria-hidden="true" /><Input aria-label="搜索比赛" placeholder="搜索比赛、主办方或方向" value={query} onChange={(event) => setQuery(event.target.value)} />
+            {query ? <button type="button" aria-label="清空搜索" onClick={() => setQuery('')}><X size={14} className="mx-auto" /></button> : null}
+          </div>
           <FieldSelect className="xl:w-auto" label="按年级筛选" value={grade} onChange={setGrade}
             options={[{ value: '', label: '全部年级' }, ...['大一', '大二', '大三', '大四'].map((value) => ({ value, label: value }))]} />
           <FieldSelect className="xl:w-auto" label="按组队方式筛选" value={team} onChange={setTeam}
@@ -122,7 +138,8 @@ export function CompetitionsPage() {
               { value: 'excluded', label: '规则明确排除' }, { value: 'unverified', label: '待核实' }]} /> : null}
           {!account ? <Button asChild size="sm" variant="outline"><Link to="/auth">登录保存计划</Link></Button> : null}
         </div>
-        {loading || error || !crawledAt ? null : <DataFreshness crawledAt={crawledAt} total={ranked.length} open={openTotal} />}
+        {loading || error || !crawledAt ? null : <div className="flex flex-wrap justify-between gap-2 border-t border-line pt-3"><DataFreshness crawledAt={crawledAt} total={ranked.length} open={openTotal} /><span className="meta-zh" role="status">当前显示 {visible.length} 场</span></div>}
+        </div>
       </div>
 
       {loading ? <ListSkeleton /> : null}
@@ -159,38 +176,38 @@ export function CompetitionsPage() {
 
       {!loading && !error && visible.length > 0 ? (
         <>
-          <Reveal className="space-y-3">
+          <Reveal className="catalog-group">
             <GroupTitle title="可报名" count={groups.open.length} hint={personalization && account ? "按适合度排序" : "可查看报名入口"} />
             {groups.open.length > 0 ? (
-              <div className="grid gap-4 xl:grid-cols-2">{groups.open.map(card)}</div>
+              <div>{groups.open.map(card)}</div>
             ) : (
-              <p className="text-sm text-muted-foreground">该级别下暂无可报名的比赛</p>
+              <p className="competition-list-empty">该级别下暂无可报名的比赛</p>
             )}
           </Reveal>
 
-          <Reveal className="space-y-3" delay={0.05}>
+          <Reveal className="catalog-group" delay={0.05}>
             <GroupTitle title="即将开放报名" count={groups.upcoming.length} hint="以官方时间为准" />
             {groups.upcoming.length > 0 ? (
-              <div className="grid gap-4 xl:grid-cols-2">{groups.upcoming.map(card)}</div>
+              <div>{groups.upcoming.map(card)}</div>
             ) : (
-              <p className="text-sm text-muted-foreground">该级别下暂无即将开放报名的比赛</p>
+              <p className="competition-list-empty">该级别下暂无即将开放报名的比赛</p>
             )}
           </Reveal>
 
-          {groups.unannounced.length > 0 ? <Reveal className="space-y-3">
+          {groups.unannounced.length > 0 ? <Reveal className="catalog-group">
             <GroupTitle title="报名时间待公布" count={groups.unannounced.length} hint="关注官方公告" />
-            <div className="grid gap-4 xl:grid-cols-2">{groups.unannounced.map(card)}</div>
+            <div>{groups.unannounced.map(card)}</div>
           </Reveal> : null}
-          <Reveal className="space-y-3" delay={0.1}>
+          <Reveal className="catalog-group" delay={0.1}>
             <details className="group">
-              <summary className="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
+              <summary className="catalog-group-heading cursor-pointer list-none [&::-webkit-details-marker]:hidden">
                 <ChevronRight className="size-4 text-muted-foreground transition-transform group-open:rotate-90" />
                 <h2 className="text-sm font-medium">已截止</h2>
                 <Badge variant="secondary">{groups.closed.length} 场</Badge>
                 <span className="text-xs text-muted-foreground">保留供对比参考</span>
               </summary>
               {groups.closed.length > 0 ? (
-                <div className="mt-3 grid gap-4 xl:grid-cols-2">{groups.closed.map(card)}</div>
+                <div>{groups.closed.map(card)}</div>
               ) : (
                 <p className="mt-3 text-sm text-muted-foreground">该级别下暂无已截止的比赛</p>
               )}
@@ -234,7 +251,6 @@ export function PlanPage() {
     <div className="space-y-6">
       <PageHeader
         title="备战计划"
-        description="核对官方节点，编辑个人任务和完成进度"
         accent="competition"
         variant="bar"
       />
@@ -391,7 +407,7 @@ function LevelFilterBar({ value, onChange }: { value: LevelFilter; onChange: (ne
 
 function GroupTitle({ title, count, hint }: { title: string; count: number; hint: string }) {
   return (
-    <div className="flex flex-wrap items-baseline gap-2">
+    <div className="catalog-group-heading">
       <h2 className="h3">{title}</h2>
       <span className="meta-zh tabular">{count} 场</span>
       <span className="meta-zh">{hint}</span>
@@ -401,9 +417,9 @@ function GroupTitle({ title, count, hint }: { title: string; count: number; hint
 
 function ListSkeleton() {
   return (
-    <div className="grid gap-4 xl:grid-cols-2" aria-busy="true" aria-label="正在加载竞赛数据">
+    <div className="grid gap-2" aria-busy="true" aria-label="正在加载竞赛数据">
       {[0, 1, 2, 3].map((index) => (
-        <Skeleton key={index} className="h-52 w-full rounded-xl" />
+        <Skeleton key={index} className="h-24 w-full" />
       ))}
     </div>
   );

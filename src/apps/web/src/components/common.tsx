@@ -15,13 +15,7 @@ const ACCENT_VAR: Record<Accent, string> = {
   academic: 'var(--academic)',
 };
 
-/** 页面级色边比功能块少一个约束：组队没有形状，只用朱红。 */
 type PageAccent = Accent | 'team';
-
-const PAGE_ACCENT_VAR: Record<PageAccent, string> = {
-  ...ACCENT_VAR,
-  team: 'var(--team)',
-};
 
 /** 形状跟着语义走：比赛三角、课程方、学业圆。 */
 export function AccentGlyph({ accent }: { accent: Accent }) {
@@ -87,7 +81,7 @@ export function PageHeader({
   description?: string;
   kicker?: string;
   actions?: ReactNode;
-  /** 页面级模块色：line 画 2px 底边，bar 换成标题左侧的竖条。 */
+  /** 保留模块标识，标题统一用细分隔线或左侧品牌标记。 */
   accent?: PageAccent;
   variant?: 'line' | 'bar';
 }) {
@@ -97,10 +91,9 @@ export function PageHeader({
   return (
     <div
       className={cn(
-        'flex flex-wrap items-end justify-between gap-4 pb-5',
-        accent && variant === 'line' ? 'border-b-2 border-solid' : 'border-b border-line-strong',
+        'page-heading flex flex-wrap items-end justify-between gap-4 pb-5',
+        'border-b border-line',
       )}
-      style={accent && variant === 'line' ? { borderBottomColor: PAGE_ACCENT_VAR[accent] } : undefined}
     >
       <div className="space-y-2">
         {kicker ? <div className="meta-zh">{kicker}</div> : null}
@@ -111,8 +104,8 @@ export function PageHeader({
               initial={reduce ? false : { opacity: 0, scaleY: 0.6 }}
               animate={{ opacity: 1, scaleY: 1 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="mt-0.5 block h-12 w-2 shrink-0 origin-top sm:h-14 sm:w-2.5"
-              style={{ backgroundColor: accent ? PAGE_ACCENT_VAR[accent] : undefined }}
+              className="page-heading-mark mt-1.5 block h-6 w-1 shrink-0 origin-top"
+              style={{ backgroundColor: 'var(--brand)' }}
             />
           ) : null}
           <div className="min-w-0 space-y-2">
@@ -135,7 +128,7 @@ export function SectionCard({
   contentClassName,
   accent,
 }: {
-  title: string;
+  title: ReactNode;
   description?: string;
   actions?: ReactNode;
   /** 传了就画一个小形状，颜色和形状都跟着模块走。 */
@@ -145,7 +138,7 @@ export function SectionCard({
   contentClassName?: string;
 }) {
   return (
-    <Card className={className} style={accent ? { borderTop: `2px solid ${ACCENT_VAR[accent]}` } : undefined}>
+    <Card className={cn('section-panel', className)}>
       <CardHeader>
         <CardTitle className="h3 flex items-center gap-2">
           {accent ? <AccentGlyph accent={accent} /> : null}
@@ -236,7 +229,7 @@ export function ScoreRing({
 
 export function EmptyState({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 bg-card px-6 py-12 text-center">
+    <div className="empty-state flex flex-col items-center justify-center gap-3 rounded border border-dashed border-line bg-card px-6 py-12 text-center">
       <div className="text-base font-normal">{title}</div>
       <div className="max-w-md text-sm text-muted-foreground">{description}</div>
       {action}
