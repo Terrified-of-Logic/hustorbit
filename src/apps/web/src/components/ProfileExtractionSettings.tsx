@@ -32,21 +32,22 @@ function candidateTitle(item: Candidate) {
 }
 
 export function ProfileExtractionSettings({ hasUnsavedEdits }: { hasUnsavedEdits: boolean }) {
-  const { api, consent, profileRecord, profileBusy, setExtractionConsent, confirmCandidate } = useApp();
+  const { api, consent, profileRecord, profileBusy, setAIConsent, confirmCandidate } = useApp();
   const { items, clarifications, weeklyHours, error: loadError, refresh, remove, dismiss } = useCandidates();
   const [saving, setSaving] = useState(false);
   const [working, setWorking] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const toggle = async (enabled: boolean) => {
+  const toggle = async (field: 'extractProfile' | 'autoApplyProfile', enabled: boolean) => {
     setSaving(true);
     setError(null);
     setStatus(null);
     try {
-      await setExtractionConsent(enabled);
+      await setAIConsent({ [field]: enabled });
       refresh();
-      setStatus(enabled ? '已开启画像提取' : '已关闭画像提取');
+      const label = field === 'extractProfile' ? '画像提取' : '自动应用偏好';
+      setStatus(enabled ? `已开启${label}` : `已关闭${label}`);
     } catch (cause) {
       setError(describeError(cause));
     } finally {
@@ -91,14 +92,26 @@ export function ProfileExtractionSettings({ hasUnsavedEdits }: { hasUnsavedEdits
         <div className="space-y-4">
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-1">
-              <Label htmlFor="extract-profile">允许从对话提取画像建议</Label>
+              <Label htmlFor="extract-profile">从对话提取学业偏好</Label>
               <p id="extract-profile-description" className="text-sm text-muted-foreground">
-                开启后，后台会分析你发送的消息。你确认建议后，才会更新正式画像。
+                星伴会在后台分析你发送的消息，整理你明确表达的学业偏好。
               </p>
             </div>
             <Switch id="extract-profile" aria-describedby="extract-profile-description" checked={consent?.extractProfile === true}
-              disabled={!consent || saving || working !== null} onCheckedChange={(enabled) => void toggle(enabled)} />
+              disabled={!consent || saving || working !== null} onCheckedChange={(enabled) => void toggle('extractProfile', enabled)} />
           </div>
+          {consent?.extractProfile ? (
+            <div className="flex items-start justify-between gap-4">
+              <div className="space-y-1">
+                <Label htmlFor="auto-apply-profile">自动应用明确偏好</Label>
+                <p id="auto-apply-profile-description" className="text-sm text-muted-foreground">
+                  星伴会自动填写空白偏好，也可更新此前自动填写的值。已确认的偏好和本周临时安排留待你核对。
+                </p>
+              </div>
+              <Switch id="auto-apply-profile" aria-describedby="auto-apply-profile-description" checked={consent.autoApplyProfile === true}
+                disabled={saving || working !== null} onCheckedChange={(enabled) => void toggle('autoApplyProfile', enabled)} />
+            </div>
+          ) : null}
           {status ? <p role="status" className="text-sm text-muted-foreground">{status}</p> : null}
           {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
           {consent?.extractProfile ? (

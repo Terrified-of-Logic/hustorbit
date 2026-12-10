@@ -24,7 +24,7 @@ import { CompetitionLeads } from './CompetitionLeads';
 import { FieldSelect } from '@/components/FieldSelect';
 
 export function CompetitionsPage() {
-  const { account, api, personalization } = useApp();
+  const { account, api, personalization, recommendationScope } = useApp();
   const { record } = useProfile();
   const catalog = useData();
   const { has, toggle, loading: saving, error: favoriteError, reload: reloadFavorites } = usePlan();
@@ -46,10 +46,10 @@ export function CompetitionsPage() {
   if (record) {
     criteria.set('college', record.college); criteria.set('major', record.major); criteria.set('cohort', String(record.targetCohort));
   }
-  const criteriaKey = criteria.toString();
+  const criteriaKey = JSON.stringify([criteria.toString(), recommendationScope]);
   const cursor = page.criteria === criteriaKey ? page.cursor : '';
   if (cursor) criteria.set('cursor', cursor);
-  const list = useResource<CompetitionList>(api, account ? `/competitions?${criteria}` : null, account?.id);
+  const list = useResource<CompetitionList>(api, account ? `/competitions?${criteria}` : null, recommendationScope);
   const today = list.data?.asOf ?? catalog.today;
   const loading = account ? list.loading : catalog.loading;
   const error = account ? list.error : catalog.error;
@@ -73,7 +73,7 @@ export function CompetitionsPage() {
     unannounced: visible.filter((item) => item.status === 'unannounced'), closed: visible.filter((item) => item.status === 'closed') };
   const present = ranked.find((item) => item.competition.id === requestedDetail);
   const detailResource = useResource<CompetitionDetails>(account ? api : request, requestedDetail && !present
-    ? `${account ? '' : '/content'}/competitions/${encodeURIComponent(requestedDetail)}` : null, account?.id);
+    ? `${account ? '' : '/content'}/competitions/${encodeURIComponent(requestedDetail)}` : null, recommendationScope);
   const detail = present ?? (detailResource.data
     ? presentCompetition(competitionFromAPI(detailResource.data), today, rankingFromAPI(detailResource.data)) : null);
   const openDetail = (item: RankedCompetition) => setParams((previous) => {

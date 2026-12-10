@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { cn } from 'cn';
 import { Bot, Send, Square, Trash2 } from 'lucide-react';
@@ -13,6 +13,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { uid } from '@/lib/format';
+
+const ChatMarkdown = lazy(() => import('./ChatMarkdown'));
 
 interface Message extends Pick<ChatAnswer, 'scenarioDraft' | 'planDraft'> {
   id: string;
@@ -42,9 +44,10 @@ export function ChatPanel({ onOpenSettings }: { onOpenSettings?: () => void }) {
   const transcript = useRef<HTMLDivElement>(null);
 
   useEffect(() => () => active.current?.abort(), []);
-  useEffect(() => {
+  const scrollToLatest = useCallback(() => {
     if (transcript.current) transcript.current.scrollTop = transcript.current.scrollHeight;
-  }, [messages, pending, error]);
+  }, []);
+  useEffect(() => { scrollToLatest(); }, [messages, pending, error, scrollToLatest]);
 
   const send = async (turn: ChatTurn) => {
     if (active.current || clearing) return;
@@ -126,9 +129,13 @@ export function ChatPanel({ onOpenSettings }: { onOpenSettings?: () => void }) {
               transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
               className={cn('flex flex-col gap-1', role === 'user' ? 'items-end' : 'items-start')}
             >
-              <p className={cn('max-w-[92%] rounded-lg px-3 py-2 text-sm whitespace-pre-wrap break-words', role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground')}>
-                {content}
-              </p>
+              <div className={cn('min-w-0 max-w-[92%] rounded-lg px-3 py-2 text-sm', role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground')}>
+                {role === 'assistant' ? (
+                  <Suspense fallback={<p className="whitespace-pre-wrap break-words">{content}</p>}>
+                    <ChatMarkdown content={content} onRender={scrollToLatest} />
+                  </Suspense>
+                ) : <p className="whitespace-pre-wrap break-words">{content}</p>}
+              </div>
               {sources?.length ? <ul aria-label="回答来源" className="space-y-1 pl-3 text-xs text-muted-foreground">
                 {sources.filter(({ url }) => isWebLink(url)).map(({ title, url }) => (
                   <li key={url}><a href={url} target="_blank" rel="noreferrer" className="underline underline-offset-4">{title || '查看来源'}</a></li>

@@ -14,10 +14,10 @@ export function useChatContext(): ChatContext | null {
 }
 
 export function useAgentContext() {
-  const { api, account, profile, target, profileRecord, consent, personalization } = useApp();
+  const { api, account, profile, target, profileRecord, consent, personalization, recommendationScope } = useApp();
   const { policy, curriculum, published, assigned, modules, details, policies, general, memberships } = useAcademicCatalog();
   const { courses, grades, draftCourses, feed } = useBingyan();
-  const list = useResource<CompetitionList>(api, account ? '/competitions' : null, account?.id);
+  const list = useResource<CompetitionList>(api, account ? '/competitions' : null, recommendationScope);
 
   return useMemo(() => {
     const matched = matchCurriculum(courses, curriculum, assigned, modules);

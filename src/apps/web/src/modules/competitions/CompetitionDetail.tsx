@@ -20,11 +20,11 @@ interface Props {
 }
 
 export function CompetitionDetail({ item, open, inPlan, onClose, onToggle }: Props) {
-  const { account, api, personalization } = useApp();
+  const { account, api, personalization, recommendationScope } = useApp();
   const { record } = useProfile();
   const competition = item?.competition;
   const id = open && competition ? encodeURIComponent(competition.id) : null;
-  const detail = useResource<CompetitionDetails>(account ? api : request, id ? `${account ? '' : '/content'}/competitions/${id}` : null, account?.id);
+  const detail = useResource<CompetitionDetails>(account ? api : request, id ? `${account ? '' : '/content'}/competitions/${id}` : null, recommendationScope);
   const query = record && new URLSearchParams({ college: record.college, major: record.major, cohort: String(record.targetCohort) });
   const recognitions = useResource<{ items: Recognition[] }>(api,
     id && query && account ? `/competitions/${id}/recognitions?${query}` : null, account?.id);

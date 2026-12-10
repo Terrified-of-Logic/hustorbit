@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { LogOut } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router';
 import { useResource } from '@/app/resources';
-import { describeError } from '@/app/api';
+import { describeError, type ProfileInput } from '@/app/api';
 import { buildSystemPrompt } from '@hustorbit/rules';
 import { useChatContext } from '@/app/chat-context';
 import { useApp, useBingyan, useProfile, useSettings } from '@/app/store';
@@ -50,6 +50,7 @@ export function AccountPage() {
 
   const [tab, setTab] = useState<Tab>(() => TAB_BY_HASH[hash] ?? 'profile');
   const [draft, setDraft] = useState<ProfileDraft | null>(null);
+  const draftBase = useRef<ProfileDraft | null>(null);
   const [targetDraft, setTargetDraft] = useState<number | null>(null);
   const [saved, setSaved] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
@@ -70,6 +71,15 @@ export function AccountPage() {
     document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [hash]);
 
+  const editProfile = (value: ProfileDraft) => {
+    draftBase.current ??= profileDraft(record);
+    setDraft(value);
+    setSaved(false);
+  };
+  const closeDraft = () => {
+    draftBase.current = null;
+    setDraft(null);
+  };
   const prompt = ctx ? buildSystemPrompt(ctx) : '';
 
   const downloadPrompt = () => {
@@ -125,24 +135,27 @@ export function AccountPage() {
               {suggestion.error ? <span role="alert">{suggestion.error} <Button size="sm" onClick={suggestion.reload}>重试</Button></span> : null}
               {suggestion.data?.major ? <><span>冰岩提供：{suggestion.data.major}</span>
                 <Button size="sm" variant="outline" onClick={() => {
-                  setDraft({ ...(draft ?? profileDraft(record)), major: suggestion.data?.major ?? '' }); setSaved(false);
+                  editProfile({ ...(draft ?? profileDraft(record)), major: suggestion.data?.major ?? '' });
                 }}>填入专业</Button></> : suggestion.data ? <span>冰岩资料未填写专业。</span> : null}
             </div> : null}
             <form id="account-profile" className="space-y-4" onSubmit={async (event) => {
               event.preventDefault();
-              if (!draft) return;
+              if (!draft || !draftBase.current) return;
               setProfileError(null);
               try {
-                await saveProfile(toProfile(draft));
-                setDraft(null);
+                const initial = toProfile(draftBase.current);
+                const changed = Object.entries(toProfile(draft)).filter(([key, value]) =>
+                  JSON.stringify(initial[key as keyof typeof initial]) !== JSON.stringify(value));
+                if (changed.length) await saveProfile(Object.fromEntries(changed) as Partial<ProfileInput>);
+                closeDraft();
                 setSaved(true);
               } catch (cause) { setProfileError(describeError(cause)); }
             }}>
-              <ProfileFields value={draft ?? profileDraft(record)} onChange={(next) => { setDraft(next); setSaved(false); }} />
+              <ProfileFields value={draft ?? profileDraft(record)} onChange={editProfile} />
               {/* 保存/取消贴着字段末尾，错误也在同一处；之前在卡片头，失败信息落在屏幕外。 */}
               <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
                 <Button type="submit" disabled={busy || !draft || !profileDraftComplete(draft)}>{busy ? '保存中…' : '保存画像'}</Button>
-                {draft ? <Button type="button" variant="outline" disabled={busy} onClick={() => { setDraft(null); setProfileError(null); }}>取消</Button> : null}
+                {draft ? <Button type="button" variant="outline" disabled={busy} onClick={() => { closeDraft(); setProfileError(null); }}>取消</Button> : null}
                 {profileError ? <p role="alert" className="text-sm text-destructive">{profileError}</p>
                   : saved ? <p role="status" className="text-sm text-muted-foreground">已保存</p>
                     : draft ? <p className="text-sm text-muted-foreground">有未保存的修改</p> : null}

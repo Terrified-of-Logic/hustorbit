@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { describeError, type Candidate, type Clarification } from './api';
+import { describeError, type Candidate, type Clarification, type ProfileRecord } from './api';
 import { useApp } from './store';
 
 interface CandidatesValue {
@@ -16,7 +16,9 @@ interface CandidatesValue {
 const CandidatesContext = createContext<CandidatesValue | null>(null);
 
 export function CandidatesProvider({ children }: { children: ReactNode }) {
-  const { api, consent, workspaceRevision } = useApp();
+  const { api, account, consent, profileRecord, syncProfile, workspaceRevision } = useApp();
+  const accountId = account?.id;
+  const profileVersion = profileRecord?.version ?? 0;
   const enabled = consent?.extractProfile === true;
   const [items, setItems] = useState<Candidate[] | null>(null);
   const [clarifications, setClarifications] = useState<Clarification[]>([]);
@@ -41,7 +43,7 @@ export function CandidatesProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
-    if (!enabled) {
+    if (!enabled || !accountId) {
       setItems(null);
       setClarifications([]);
       setWeeklyHours(null);
@@ -55,12 +57,14 @@ export function CandidatesProvider({ children }: { children: ReactNode }) {
       const requested = generation.current;
       loading = true;
       try {
-        const result = await api<{ items: Candidate[]; clarifications: Clarification[]; weeklyHours: number | null }>(
-          '/profile/candidates', { signal: controller.signal });
+        const result = await api<{
+          items: Candidate[]; clarifications: Clarification[]; weeklyHours: number | null; profile?: ProfileRecord;
+        }>(`/profile/candidates?afterVersion=${profileVersion}`, { signal: controller.signal });
         if (!controller.signal.aborted && generation.current === requested) {
           setItems(result.items);
           setClarifications(result.clarifications);
           setWeeklyHours(result.weeklyHours);
+          if (result.profile) syncProfile(accountId, result.profile);
           setError(null);
         }
       } catch (cause) {
@@ -77,7 +81,7 @@ export function CandidatesProvider({ children }: { children: ReactNode }) {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', load);
     };
-  }, [api, enabled, refreshCount, workspaceRevision]);
+  }, [api, accountId, enabled, profileVersion, refreshCount, syncProfile, workspaceRevision]);
 
   return (
     <CandidatesContext.Provider value={{

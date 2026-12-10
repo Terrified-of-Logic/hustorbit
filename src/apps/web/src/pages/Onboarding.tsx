@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 
 export function OnboardingPage() {
   const { record, busy, saveProfile } = useProfile();
-  const { logout } = useApp();
+  const { logout, consent } = useApp();
   const navigate = useNavigate();
   const reduce = useReducedMotion();
   const [draft, setDraft] = useState(() => profileDraft(record));
@@ -33,6 +33,9 @@ export function OnboardingPage() {
             <div className="meta-zh">填写画像</div>
             <h1 className="h2 mt-2">先填写画像</h1>
             <p className="body-text mt-2 text-ink-2">带 * 的必填。比赛、课程、学业都读这份画像，之后可在账号页修改</p>
+            {consent?.extractProfile && consent.autoApplyProfile ? (
+              <p className="mt-2 text-sm text-muted-foreground">星伴会在后台整理对话里明确表达的学业偏好。可在个人设置里关闭，也可恢复偏好的上一版本。</p>
+            ) : null}
           </div>
           <form className="mt-8" onSubmit={async (event) => {
             event.preventDefault();

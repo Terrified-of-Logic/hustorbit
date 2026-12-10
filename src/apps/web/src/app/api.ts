@@ -22,7 +22,8 @@ export interface ProfileInput {
 }
 
 export interface ProfileRecord extends ProfileInput {
-  meta: Record<string, { source: 'user' | 'bingyan' | 'ai' | 'derived'; confirmedAt?: string }>;
+  version?: number;
+  meta: Record<string, { source: 'user' | 'bingyan' | 'ai' | 'derived'; confirmedAt?: string; automatic?: boolean; updatedAt?: string }>;
 }
 
 export interface AIConsent {
@@ -31,6 +32,7 @@ export interface AIConsent {
   shareGrades: boolean;
   shareSchedule: boolean;
   extractProfile: boolean;
+  autoApplyProfile: boolean;
 }
 
 export interface Me {

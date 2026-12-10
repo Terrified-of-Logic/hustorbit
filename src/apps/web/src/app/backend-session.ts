@@ -104,7 +104,8 @@ export function useBackendSession() {
       const profile = wrapped
         ? (await api<{ profile: ProfileRecord }>(path, options)).profile
         : await api<ProfileRecord>(path, options);
-      setSession((previous) => previous?.token === current ? { ...previous, me: { ...previous.me, profile } } : previous);
+      setSession((previous) => previous?.token === current && (profile.version ?? 0) >= (previous.me.profile?.version ?? 0)
+        ? { ...previous, me: { ...previous.me, profile } } : previous);
       return profile;
     } finally {
       if (mutationToken.current === current) mutationToken.current = null;
@@ -112,9 +113,28 @@ export function useBackendSession() {
     }
   }, [api]);
 
-  const saveProfile = (patch: Partial<ProfileInput>) => {
-    const { meta: _meta, ...stored } = session?.me.profile ?? {};
-    return writeProfile('/profile', { method: 'PUT', body: { interests: [], improveCourses: [], ...stored, ...patch } });
+  const syncProfile = useCallback((accountId: string, profile: ProfileRecord) => {
+    setSession((previous) => previous?.me.account.id === accountId && (profile.version ?? 0) > (previous.me.profile?.version ?? 0)
+      ? { ...previous, me: { ...previous.me, profile } } : previous);
+  }, []);
+
+  const saveProfile = async (patch: Partial<ProfileInput>) => {
+    const current = token.current;
+    const save = (profile?: ProfileRecord | null) => {
+      const { meta: _meta, version, ...stored } = profile ?? {};
+      return writeProfile('/profile', {
+        method: 'PUT', body: { interests: [], improveCourses: [], ...stored, ...patch, profileVersion: version },
+      });
+    };
+    try {
+      return await save(session?.me.profile);
+    } catch (error) {
+      if (!(error instanceof ApiError && error.code === 'PROFILE_CHANGED') || token.current !== current) throw error;
+      const me = await api<Me>('/me');
+      if (token.current !== current) throw error;
+      if (me.profile) syncProfile(me.account.id, me.profile);
+      return save(me.profile);
+    }
   };
 
   const revertPreference = (field: string) => writeProfile(`/profile/fields/${encodeURIComponent(field)}/revert`, { method: 'POST' }, true);
@@ -150,5 +170,5 @@ export function useBackendSession() {
     setSession((previous) => previous?.token === current ? { ...previous, me: { ...previous.me, personalization: enabled } } : previous);
   };
 
-  return { refreshAccount, setPersonalization, updateBinding, revertPreference, session, startup, restore, authenticate, logout, api, saveProfile, confirmCandidate, setAIConsent, setExtractionConsent: (extractProfile: boolean) => setAIConsent({ extractProfile }), profileBusy };
+  return { refreshAccount, setPersonalization, updateBinding, revertPreference, session, startup, restore, authenticate, logout, api, saveProfile, syncProfile, confirmCandidate, setAIConsent, profileBusy };
 }

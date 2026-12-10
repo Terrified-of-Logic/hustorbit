@@ -41,6 +41,7 @@ function useAppValue() {
   const account = me?.account ?? null;
   const accountId = account?.id ?? null;
   const profileRecord = me?.profile ?? null;
+  const recommendationScope = accountId ? `${accountId}:${profileRecord?.version ?? 0}:${Boolean(me?.personalization)}` : null;
   const [local, setLocal] = useState<{ accountId: string | null; data: LocalData }>({ accountId: null, data: EMPTY });
   const localData = useMemo(() => local.accountId === accountId ? local.data : loadLocalData(accountId), [local, accountId]);
   const profile = useMemo<Profile | null>(() => profileRecord ? {
@@ -216,7 +217,7 @@ function useAppValue() {
   }
 
   return {
-    account, profileRecord, profile, target, api, localData, grades, feed, termId, terms,
+    account, profileRecord, profile, target, recommendationScope, api, localData, grades, feed, termId, terms,
     roles: me?.roles ?? [], draftCourses, preferences, refreshWorkspace, workspaceRevision, chatRevision, planningRevision,
     binding: feed.data?.binding ?? binding,
     bindingPending, connectBingyan: setBinding,
@@ -232,10 +233,10 @@ function useAppValue() {
     logout: backend.logout,
     profileBusy: backend.profileBusy,
     saveProfile: backend.saveProfile,
+    syncProfile: backend.syncProfile,
     consent: me?.consent ?? null,
     personalization: me?.personalization ?? false,
     setPersonalization: backend.setPersonalization,
-    setExtractionConsent: backend.setExtractionConsent,
     setAIConsent: backend.setAIConsent,
     confirmCandidate: backend.confirmCandidate,
     revertPreference: backend.revertPreference,

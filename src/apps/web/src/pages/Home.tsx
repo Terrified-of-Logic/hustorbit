@@ -60,8 +60,8 @@ function CampusHot({ posts }: { posts: HotPost[] }) {
 }
 
 export function HomePage() {
-  const { api, account } = useApp();
-  const home = useResource<HomeData>(api, '/home', account?.id);
+  const { api, recommendationScope } = useApp();
+  const home = useResource<HomeData>(api, '/home', recommendationScope);
   const { curriculum, details } = useAcademicCatalog();
   const { courses, status } = useBingyan();
   const [error, setError] = useState('');

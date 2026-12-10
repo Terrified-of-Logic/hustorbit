@@ -93,7 +93,12 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/Profile' }
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/Profile'
+                - type: object
+                  properties:
+                    profileVersion: { type: integer, minimum: 0, description: 客户端所读到的版本 }
       responses:
         '200':
           description: 更新后的画像和字段元信息
@@ -102,10 +107,16 @@ paths:
               schema: { $ref: '#/components/schemas/ProfileResponse' }
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { description: 画像已更新 }
   /profile/candidates:
     get:
       tags: [profile]
-      summary: 待确认的画像候选，来自冰岩资料或 AI 对话
+      summary: 查看待确认项和同步新的画像
+      parameters:
+        - in: query
+          name: afterVersion
+          schema: { type: integer, minimum: 0 }
+          description: 客户端已有的画像版本
       responses:
         '200':
           description: 候选列表
@@ -123,7 +134,8 @@ paths:
                     items: { $ref: '#/components/schemas/Clarification' }
                   weeklyHours:
                     type: [number, 'null']
-                    description: 本周生效的每周投入；有临时安排时与画像里的长期值不同
+                    description: 本周生效的每周投入
+                  profile: { $ref: '#/components/schemas/ProfileResponse', description: 仅在提交了 afterVersion 且存在较新画像时返回 }
         '401': { $ref: '#/components/responses/Unauthorized' }
   /profile/candidates/{id}/accept:
     post:
@@ -1251,7 +1263,17 @@ paths:
         required: true
         content:
           application/json:
-            schema: {"type": "object", "properties": {"shareProfile": {"type": "boolean"}, "shareCourses": {"type": "boolean"}, "shareGrades": {"type": "boolean"}, "shareSchedule": {"type": "boolean"}, "extractProfile": {"type": "boolean"}}}
+            schema:
+              type: object
+              required: [shareProfile, shareCourses, shareGrades, shareSchedule]
+              properties:
+                shareProfile: { type: boolean }
+                shareCourses: { type: boolean }
+                shareGrades: { type: boolean }
+                shareSchedule: { type: boolean }
+                extractProfile: { type: boolean }
+                autoApplyProfile: { type: boolean }
+                personalization: { type: boolean }
       responses:
         '200':
           description: 接口结果
@@ -1794,13 +1816,14 @@ components:
         updatedAt: { type: [string, 'null'], format: date-time }
     Consent:
       type: object
-      required: [shareProfile, shareCourses, shareGrades, shareSchedule, extractProfile]
+      required: [shareProfile, shareCourses, shareGrades, shareSchedule, extractProfile, autoApplyProfile]
       properties:
-        shareProfile: { type: boolean }
+        shareProfile: { type: boolean, description: 新账号默认开启 }
         shareCourses: { type: boolean }
         shareGrades: { type: boolean }
         shareSchedule: { type: boolean }
-        extractProfile: { type: boolean, description: 是否允许从聊天消息异步提取画像候选 }
+        extractProfile: { type: boolean, description: 新账号默认开启后台画像提取 }
+        autoApplyProfile: { type: boolean, description: 新账号默认开启自动应用 }
     Profile:
       type: object
       required: [college, major, enrollmentYear, grade, targetCohort]
@@ -1821,8 +1844,9 @@ components:
       allOf:
         - $ref: '#/components/schemas/Profile'
         - type: object
-          required: [meta]
+          required: [version, meta]
           properties:
+            version: { type: integer }
             meta:
               type: object
               additionalProperties:
@@ -1831,6 +1855,8 @@ components:
                 properties:
                   source: { type: string, enum: [user, bingyan, ai, derived] }
                   confirmedAt: { type: string, format: date-time }
+                  automatic: { type: boolean }
+                  updatedAt: { type: string, format: date-time }
     Candidate:
       type: object
       required: [id, field, op, scope, value, delta, previous, source, createdAt]
