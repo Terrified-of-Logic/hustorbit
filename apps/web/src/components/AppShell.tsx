@@ -128,7 +128,7 @@ export function AppShell() {
 
   return (
     <CandidatesProvider key={account.id}>
-      <div className="min-h-screen bg-paper">
+      <div className="app-canvas min-h-screen">
         <TopNav onChat={() => setChatOpen(true)} />
         <ProfileBand />
         <div className="mx-auto flex w-full max-w-[1480px] items-start gap-6 px-4 py-8 pb-24 lg:px-6 lg:pb-8">

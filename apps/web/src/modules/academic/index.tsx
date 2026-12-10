@@ -93,7 +93,7 @@ function OverviewCard({ model, target, onTarget }: { model: AcademicModel; targe
   const { weighted, earned } = model;
   const gap = weighted.weighted === null ? null : weighted.weighted - target;
   return (
-    <SectionCard title="总览" accent="academic">
+    <SectionCard title="总览" accent="academic" className="bg-academic-soft/40">
       <div className="grid gap-6 sm:grid-cols-3">
         <Metric
           label="已出分加权"

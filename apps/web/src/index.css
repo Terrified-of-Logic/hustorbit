@@ -226,16 +226,31 @@
   border-radius: 0;
 }
 
-/* 环境光：只给抬起的表面，低对比、冷墨色。 */
-[data-slot='card'] {
-  box-shadow: var(--shadow-ambient);
-}
-
+/* 环境光：地面负责受光，卡片不再各自投影。 */
 [data-slot='dialog-content'],
 [data-slot='sheet-content'],
 [data-slot='select-content'],
 [data-slot='dropdown-menu-content'] {
   box-shadow: var(--shadow-overlay);
+}
+
+/* 工作区的地面：左上暖、右侧冷、右下极淡梅紫；只做环境，不做装饰渐变。 */
+.app-canvas {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--paper);
+}
+
+.app-canvas::before {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  content: '';
+  background:
+    radial-gradient(1100px 700px at 8% -8%, rgba(255, 250, 235, 0.55), transparent 62%),
+    radial-gradient(900px 700px at 96% 16%, rgba(220, 221, 212, 0.42), transparent 64%),
+    radial-gradient(1200px 800px at 70% 92%, rgba(108, 74, 121, 0.045), transparent 70%);
 }
 
 /* ---------- 字阶：8 档 ---------- */

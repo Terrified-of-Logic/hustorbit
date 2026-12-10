@@ -398,7 +398,7 @@ export function CoursesPage() {
           </details>
         </div> : null}
 
-        {examEntries.length ? <SectionCard title="本学期考试" description="时间按课表推算，考场以教务处通知为准" accent="course">
+        {examEntries.length ? <SectionCard title="本学期考试" description="时间按课表推算，考场以教务处通知为准" accent="course" className="bg-warning-soft/45">
           <ul className="divide-y">
             {examEntries.map((entry) => <li key={entry.key} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2 text-sm">
               <span className="font-medium">{entry.name}</span>
