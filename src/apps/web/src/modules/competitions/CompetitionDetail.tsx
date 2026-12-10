@@ -5,7 +5,6 @@ import { request } from '@/app/api';
 import type { CompetitionDetails, Recognition } from '@/app/competition-data';
 import { useResource } from '@/app/resources';
 import { useApp, useProfile } from '@/app/store';
-import { ReasonList } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -45,7 +44,13 @@ export function CompetitionDetail({ item, open, inPlan, onClose, onToggle }: Pro
             {competition.entryUrl ? <Button size="sm" variant="outline" asChild>
               <a href={competition.entryUrl} target="_blank" rel="noreferrer">官方报名入口 <ExternalLink className="size-3" /></a>
             </Button> : null}
-            {record && personalization ? <ReasonList whyYou={item.whyYou} whyNow={item.whyNow} /> : null}
+            {personalization && item.fit !== null ? <section className="space-y-2">
+              <h3 className="text-sm font-medium">适合度 {item.fit} 分</h3>
+              {item.reason ? <p className="text-sm text-ink-2">{item.reason}</p> : null}
+              {item.unknowns.length > 0 ? <ul className="space-y-1 text-sm text-muted-foreground">
+                {item.unknowns.map((unknown) => <li key={unknown}>待核实：{unknown}</li>)}
+              </ul> : null}
+            </section> : null}
             {detail.loading ? <p role="status">正在读取详情…</p> : null}
             {detail.error ? <p role="alert">{detail.error} <Button size="sm" onClick={detail.reload}>重试</Button></p> : null}
             {detail.data ? <>

@@ -40,8 +40,8 @@ src/
 
 关键边界：
 
-- 后端只提供数据、规则配置和 AI 调用，**不在 Go 里重复实现推荐/资格/加权/推演**。
-- `packages/rules` 是前端、CLI、后端三边共用的规则来源。
+- 比赛排序、资格判定和推荐理由只在后端 `internal/recommend` 实现一次，首页、列表和详情共用；前端不再重复打分。
+- `packages/rules` 负责加权、推演、进度和复习优先级，以及整理服务端给出的比赛结果。
 - 冰岩接口是透传层，原样保留上游 snake_case；Hustorbit 自己的接口统一 camelCase。
 - 内容数据由 `backend` 的导入命令写入 SQLite；`src/data` 只保留 demo 所需的最小数据。
 
@@ -51,7 +51,7 @@ src/
 
 `packages/rules` 负责：
 
-- `rankCompetitions`：按资格、兴趣、认定、时间、级别排序，并生成“为什么是你/为什么是现在”。
+- `presentCompetition` / `competitionStatus` / `buildPrepTimeline`：整理服务端给出的资格、合适度、理由和倒计时，并倒推备战节点。排序本身由后端 `internal/recommend` 统一计算。
 - `weightedScore` / `whatIf` / `requiredAverage`：加权、推演、目标反推。
 - `curriculumProgress`：按培养方案类别汇总已修、在修、缺口。
 - `reviewPriority` / `courseLeverage`：复习优先级和单科提分影响。

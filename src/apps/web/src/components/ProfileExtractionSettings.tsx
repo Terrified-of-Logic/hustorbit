@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useCandidates } from '@/app/ai-candidates';
-import { describeError, type Candidate } from '@/app/api';
+import { describeError, type Candidate, type CandidateField, type CandidateValue } from '@/app/api';
 import { useApp } from '@/app/store';
 import { SectionCard } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 
-const labels = {
+const labels: Record<CandidateField, string> = {
   interests: '兴趣',
   weeklyHours: '每周投入',
   teamPreference: '组队偏好',
@@ -16,17 +16,24 @@ const labels = {
   recommendationIntent: '推免意向',
 };
 
-function displayValue(field: Candidate['field'], value: Candidate['value'] | undefined) {
-  if (value === undefined || value === '' || (Array.isArray(value) && !value.length)) return '未设置';
+const opLabels: Record<Candidate['op'], string> = { add: '新增', remove: '移除', set: '改为' };
+
+function displayValue(field: CandidateField, value: CandidateValue | undefined) {
+  if (value === undefined || value === null || value === '' || (Array.isArray(value) && !value.length)) return '未设置';
   if (Array.isArray(value)) return value.join('、');
   if (typeof value === 'boolean') return value ? '考虑推免' : '暂不考虑推免';
   if (field === 'weeklyHours') return `${value} 小时`;
   return String(value);
 }
 
+function candidateTitle(item: Candidate) {
+  const week = item.scope === 'week' ? `本周（${item.weekStart ?? ''} 起）` : '';
+  return `${week}${labels[item.field]} · ${opLabels[item.op]}`;
+}
+
 export function ProfileExtractionSettings({ hasUnsavedEdits }: { hasUnsavedEdits: boolean }) {
   const { api, consent, profileRecord, profileBusy, setExtractionConsent, confirmCandidate } = useApp();
-  const { items, error: loadError, refresh, remove } = useCandidates();
+  const { items, clarifications, weeklyHours, error: loadError, refresh, remove, dismiss } = useCandidates();
   const [saving, setSaving] = useState(false);
   const [working, setWorking] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
@@ -55,7 +62,21 @@ export function ProfileExtractionSettings({ hasUnsavedEdits }: { hasUnsavedEdits
       if (accept) await confirmCandidate(item.id);
       else await api(`/profile/candidates/${encodeURIComponent(item.id)}`, { method: 'DELETE' });
       remove(item.id);
-      setStatus(accept ? `已更新画像中的${labels[item.field]}` : `已拒绝${labels[item.field]}建议`);
+      setStatus(accept ? `已更新${item.scope === 'week' ? '本周' : '画像中的'}${labels[item.field]}` : `已拒绝${labels[item.field]}建议`);
+    } catch (cause) {
+      setError(describeError(cause));
+      refresh();
+    } finally {
+      setWorking(null);
+    }
+  };
+
+  const close = async (id: string) => {
+    setWorking(id);
+    setError(null);
+    try {
+      await api(`/profile/clarifications/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      dismiss(id);
     } catch (cause) {
       setError(describeError(cause));
       refresh();
@@ -87,15 +108,18 @@ export function ProfileExtractionSettings({ hasUnsavedEdits }: { hasUnsavedEdits
                 <Button size="sm" variant="outline" onClick={refresh}>刷新</Button>
               </div>
               {loadError ? <p role="alert" className="text-sm text-destructive">{loadError}</p> : null}
-              {!items?.length && !loadError ? <p className="text-sm text-muted-foreground">{items ? '暂无待确认建议' : '正在读取建议…'}</p> : null}
+              {!items?.length && !clarifications.length && !loadError ? <p className="text-sm text-muted-foreground">{items ? '暂无待确认建议' : '正在读取建议…'}</p> : null}
               {items?.length && hasUnsavedEdits ? <p className="text-sm text-muted-foreground">请先保存或取消当前画像编辑，再确认建议。</p> : null}
+              {weeklyHours !== null && weeklyHours !== profileRecord?.weeklyHours ? (
+                <p className="text-sm text-muted-foreground">本周按每周 {weeklyHours} 小时安排，画像里的长期投入仍是 {displayValue('weeklyHours', profileRecord?.weeklyHours)}。</p>
+              ) : null}
               <ul className="space-y-2">
                 {items?.map((item) => (
                   <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3 py-2">
                     <div className="min-w-0 space-y-0.5">
-                      <p className="text-sm font-medium">{labels[item.field]}</p>
-                      <p className="text-sm text-muted-foreground">当前 {displayValue(item.field, profileRecord?.[item.field])}</p>
-                      <p className="text-sm break-words">建议 {displayValue(item.field, item.value)}</p>
+                      <p className="text-sm font-medium">{candidateTitle(item)}</p>
+                      <p className="text-sm text-muted-foreground break-words">原值 {displayValue(item.field, item.previous)} → 新值 {displayValue(item.field, item.value)}</p>
+                      {item.op !== 'set' ? <p className="text-sm break-words">本次{opLabels[item.op]}：{displayValue(item.field, item.delta)}</p> : null}
                     </div>
                     <div className="flex gap-2">
                       <Button size="sm" variant="outline" disabled={saving || working !== null} aria-label={`拒绝${labels[item.field]}建议`} onClick={() => void decide(item, false)}>拒绝</Button>
@@ -104,6 +128,22 @@ export function ProfileExtractionSettings({ hasUnsavedEdits }: { hasUnsavedEdits
                   </li>
                 ))}
               </ul>
+              {clarifications.length > 0 ? (
+                <div className="space-y-2">
+                  <h3 className="text-sm font-medium">需要你补充一句</h3>
+                  <ul className="space-y-2">
+                    {clarifications.map((item) => (
+                      <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3 py-2">
+                        <div className="min-w-0 space-y-0.5">
+                          <p className="text-sm break-words">{item.question}</p>
+                          <p className="text-sm text-muted-foreground">可能涉及：{item.fields.map((field) => labels[field]).join('、')}</p>
+                        </div>
+                        <Button size="sm" variant="outline" disabled={working !== null} onClick={() => void close(item.id)}>知道了</Button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
             </div>
           ) : null}
         </div>

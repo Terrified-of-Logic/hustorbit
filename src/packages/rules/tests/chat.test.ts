@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PRESET_QUESTIONS, answerPreset, buildSystemPrompt } from '../src/chat';
 import type { ChatContext } from '../src/chat';
-import { rankCompetitions } from '../src/competitions';
+import { presentCompetition } from '../src/competitions';
 import { weightedScore } from '../src/academic';
 import { competition, course, curriculum, policy, profile } from './helpers';
 
@@ -11,8 +11,10 @@ const courses = [
   course({ id: 'm2', code: 'M2', name: '数据结构', credits: 5, semester: 3, status: 'in_progress', score: null }),
 ];
 const p = profile();
-const pol = policy({ recognized: { c1: 'A' } });
-const ranked = rankCompetitions(p, [competition({ registrationEnd: '2027-01-20' })], pol, { today });
+const pol = policy();
+const ranked = [presentCompetition(competition({ registrationEnd: '2027-01-20' }), today, {
+  eligible: true, fit: 82, reason: '匹配超算兴趣', unknowns: [],
+})];
 
 const ctx: ChatContext = {
   profile: p,
@@ -39,11 +41,18 @@ describe('answerPreset', () => {
     expect(text).toContain('平均需达到');
   });
 
-  it('比赛答案带截止天数和理由', () => {
+  it('比赛答案带截止天数、服务端合适度和理由', () => {
     const text = answerPreset('competitions', ctx);
     expect(text).toContain('测试比赛');
     expect(text).toContain('天后截止');
+    expect(text).toContain('适合度 82');
+    expect(text).toContain('匹配超算兴趣');
     expect(text).toContain('数据截至 2026-12-08');
+  });
+
+  it('没有服务端排序时不提适合度', () => {
+    const plain: ChatContext = { ...ctx, ranked: [presentCompetition(competition({ registrationEnd: '2027-01-20' }), today)] };
+    expect(answerPreset('competitions', plain)).not.toContain('适合度');
   });
 
   it('没有课程时给出说明而不是空答案', () => {

@@ -11,12 +11,6 @@ export const policy = (over: Partial<AdmissionPolicy> = {}): AdmissionPolicy => 
     includedCategories: ['必修', '限选'],
     note: '任选和实践不计入',
   },
-  tiers: [
-    { tier: 'A', score: 3, cap: 5 },
-    { tier: 'B', score: 2, cap: 5 },
-    { tier: 'C', score: 1, cap: 5 },
-  ],
-  recognized: {},
   ...over,
 });
 

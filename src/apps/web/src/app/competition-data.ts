@@ -1,4 +1,4 @@
-import type { Competition, Grade, CompetitionLevel } from '@hustorbit/rules';
+import type { Competition, CompetitionRanking, Grade, CompetitionLevel } from '@hustorbit/rules';
 
 export interface PublishedCompetition {
   id: string;
@@ -20,6 +20,11 @@ export interface PublishedCompetition {
   entryUrl?: string;
   teamMode: 'solo' | 'team' | 'both';
   teamModeKnown: boolean;
+  /** 服务端共享排序的结果；关闭个性化或公开浏览时没有这些字段。 */
+  eligible?: boolean;
+  fit?: number;
+  reason?: string;
+  unknowns?: string[];
 }
 
 export interface CompetitionDetails extends PublishedCompetition {
@@ -40,6 +45,12 @@ export function competitionFromAPI(item: PublishedCompetition): Competition {
     prepWeeks: item.prepWeeks ?? 0,
     tags: item.direction,
   };
+}
+
+/** 服务端给出的排序结果；没有个性化时返回 undefined。 */
+export function rankingFromAPI(item: PublishedCompetition): CompetitionRanking | undefined {
+  if (item.fit === undefined) return undefined;
+  return { eligible: item.eligible ?? null, fit: item.fit, reason: item.reason ?? '', unknowns: item.unknowns ?? [] };
 }
 
 export interface Recognition {

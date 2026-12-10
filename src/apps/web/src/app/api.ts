@@ -44,10 +44,30 @@ export interface Me {
 
 export type CandidateField = 'interests' | 'weeklyHours' | 'teamPreference' | 'improveCourses' | 'target' | 'recommendationIntent';
 
+export type CandidateValue = string | string[] | number | boolean | null;
+
 export interface Candidate {
   id: string;
   field: CandidateField;
-  value: string | string[] | number | boolean;
+  /** add、remove 只用于列表字段；单值字段只有 set */
+  op: 'add' | 'remove' | 'set';
+  /** profile 改长期画像；week 只影响本周的每周投入 */
+  scope: 'profile' | 'week';
+  weekStart?: string;
+  /** 接受后字段的新值 */
+  value: CandidateValue;
+  /** 消息里点名的内容：新增项、要移除的项，或 set 的整值 */
+  delta: CandidateValue;
+  /** 接受前的值 */
+  previous: CandidateValue;
+  sourceMessageId: string;
+}
+
+/** 提取器没法确定是哪一项时留下的问题，不猜。 */
+export interface Clarification {
+  id: string;
+  question: string;
+  fields: CandidateField[];
   sourceMessageId: string;
 }
 

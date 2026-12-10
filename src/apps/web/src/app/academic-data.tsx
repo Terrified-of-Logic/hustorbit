@@ -63,7 +63,7 @@ export interface PolicyRecord {
 
 const categories: CourseCategory[] = ['必修', '限选', '任选', '实践'];
 export const GENERAL_POLICY: AdmissionPolicy = {
-  college: '', collegeName: '通用估算', year: 0, sourceUrl: '', crawledAt: '', tiers: [], recognized: {},
+  college: '', collegeName: '通用估算', year: 0, sourceUrl: '', crawledAt: '',
   weighted: { description: '百分制成绩按学分加权', includedCategories: categories, note: '适用学院口径待核实时使用通用估算。' },
 };
 

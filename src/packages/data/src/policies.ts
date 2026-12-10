@@ -1,63 +1,21 @@
-import type { AdmissionPolicy, CollegeId, CourseCategory, Tier } from '@hustorbit/rules';
+import type { AdmissionPolicy, CollegeId, CourseCategory } from '@hustorbit/rules';
 import { ANCHOR, collegeName } from './colleges';
 
-interface PolicySeed {
-  included: CourseCategory[];
-  cap: number;
-  A: string[];
-  B: string[];
-  C: string[];
-}
-
-const SEEDS: Record<CollegeId, PolicySeed> = {
-  cs: {
-    included: ['必修', '限选'],
-    cap: 5,
-    A: ['lanqiao', 'icpc', 'ccpc', 'jsjdsj', 'cpmcm', 'tiaozhanbei-xk', 'tiaozhanbei-cy', 'internetplus'],
-    B: ['mcm', 'nuedc', 'waibao', 'smartcar', 'robomaster', 'dachuang'],
-    C: ['cmc', 'neccs', 'cupt', 'ad', 'chengtu', 'hust-cpc', 'hust-edc', 'hb-mcm', 'hb-edc', 'hust-dachuang'],
-  },
-  ee: {
-    included: ['必修', '限选'],
-    cap: 6,
-    A: ['nuedc', 'hb-edc', 'smartcar', 'robomaster', 'internetplus', 'tiaozhanbei-xk', 'tiaozhanbei-cy'],
-    B: ['hust-edc', 'cpmcm', 'mcm', 'lanqiao', 'waibao', 'jsjdsj', 'dachuang'],
-    C: ['icpc', 'ccpc', 'cmc', 'neccs', 'cupt', 'ad', 'chengtu', 'hust-cpc', 'hb-mcm', 'hust-dachuang'],
-  },
-  opt: {
-    included: ['必修', '限选', '任选'],
-    cap: 5,
-    A: ['nuedc', 'hb-edc', 'hust-edc', 'internetplus', 'tiaozhanbei-xk', 'tiaozhanbei-cy'],
-    B: ['smartcar', 'robomaster', 'cpmcm', 'mcm', 'lanqiao', 'waibao', 'jsjdsj', 'dachuang', 'cupt'],
-    C: ['icpc', 'ccpc', 'cmc', 'neccs', 'ad', 'chengtu', 'hust-cpc', 'hb-mcm', 'hust-dachuang'],
-  },
-  elec: {
-    included: ['必修', '限选', '实践'],
-    cap: 6,
-    A: ['smartcar', 'nuedc', 'robomaster', 'internetplus', 'tiaozhanbei-xk', 'tiaozhanbei-cy'],
-    B: ['hb-edc', 'hust-edc', 'cpmcm', 'mcm', 'dachuang'],
-    C: ['lanqiao', 'icpc', 'ccpc', 'waibao', 'jsjdsj', 'cmc', 'neccs', 'cupt', 'ad', 'chengtu', 'hust-cpc', 'hb-mcm', 'hust-dachuang'],
-  },
-  mech: {
-    included: ['必修', '限选', '实践'],
-    cap: 5,
-    A: ['robomaster', 'chengtu', 'smartcar', 'internetplus', 'tiaozhanbei-xk', 'tiaozhanbei-cy'],
-    B: ['nuedc', 'hb-edc', 'cpmcm', 'mcm', 'dachuang'],
-    C: ['hust-edc', 'lanqiao', 'icpc', 'ccpc', 'waibao', 'jsjdsj', 'cmc', 'neccs', 'cupt', 'ad', 'hust-cpc', 'hb-mcm', 'hust-dachuang'],
-  },
+const SEEDS: Record<CollegeId, CourseCategory[]> = {
+  cs: ['必修', '限选'],
+  ee: ['必修', '限选'],
+  opt: ['必修', '限选', '任选'],
+  elec: ['必修', '限选', '实践'],
+  mech: ['必修', '限选', '实践'],
 };
 
 const ALL_CATEGORIES: CourseCategory[] = ['必修', '限选', '任选', '实践'];
 
-/** 推免细则示例数据：加权口径、竞赛加分档位和本院认可的竞赛清单。 */
+/** 推免细则示例数据：加权口径。竞赛认定由后端按学院和届别给出，不在示例里。 */
 export function loadPolicy(college: CollegeId): AdmissionPolicy {
   const available = Object.hasOwn(SEEDS, college);
-  const seed = available ? SEEDS[college] : { included: ALL_CATEGORIES, cap: 0, A: [], B: [], C: [] };
-  const recognized: Record<string, Tier> = {};
-  for (const id of seed.A) recognized[id] = 'A';
-  for (const id of seed.B) recognized[id] = 'B';
-  for (const id of seed.C) recognized[id] = 'C';
-  const excluded = ALL_CATEGORIES.filter((category) => !seed.included.includes(category));
+  const included = available ? SEEDS[college] : ALL_CATEGORIES;
+  const excluded = ALL_CATEGORIES.filter((category) => !included.includes(category));
   return {
     college,
     collegeName: collegeName(college),
@@ -65,15 +23,9 @@ export function loadPolicy(college: CollegeId): AdmissionPolicy {
     sourceUrl: available ? `https://example.com/policy/${college}` : '',
     crawledAt: ANCHOR,
     weighted: {
-      description: `加权 = Σ(成绩 × 学分) / Σ学分，只计${seed.included.join('、')}`,
-      includedCategories: seed.included,
+      description: `加权 = Σ(成绩 × 学分) / Σ学分，只计${included.join('、')}`,
+      includedCategories: included,
       note: excluded.length > 0 ? `${excluded.join('、')}不计入` : '全部类别都计入',
     },
-    tiers: available ? [
-      { tier: 'A', score: 3, cap: seed.cap },
-      { tier: 'B', score: 2, cap: seed.cap },
-      { tier: 'C', score: 1, cap: seed.cap },
-    ] : [],
-    recognized,
   };
 }

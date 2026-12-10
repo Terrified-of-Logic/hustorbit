@@ -15,7 +15,8 @@ type HotSearchPost = { id: string; title: string; content: string; publisher: { 
 interface HomeData {
   personalized: boolean;
   todos: { eventType: NotificationKind; eventId: string; targetId: string; version: string; title: string; dueDate: string | null }[];
-  cards: { id: string; type: 'competition' | 'material'; title: string; targetId: string; reason: string; dueDate?: string; url?: string }[];
+  cards: { id: string; type: 'competition' | 'material'; title: string; targetId: string; reason: string; dueDate?: string; url?: string;
+    fit?: number; unknowns?: string[] }[];
   hot: HotPost[];
   progress?: { title: string; earned: number; inProgress: number; gap: number } | null;
 }
@@ -91,6 +92,7 @@ export function HomePage() {
           {card.url ? <a className="font-medium underline" href={card.url} target="_blank" rel="noreferrer">{card.title}</a> :
             <Link className="font-medium underline" to={`/app/competitions?detail=${encodeURIComponent(card.targetId)}`}>{card.title}</Link>}
           <p className="text-muted-foreground">{card.reason}{card.dueDate ? ` · ${card.dueDate} 截止` : ''}</p>
+          {card.fit !== undefined ? <p className="text-xs text-muted-foreground">适合度 {card.fit} 分{card.unknowns?.length ? ` · 待核实：${card.unknowns.join('、')}` : ''}</p> : null}
         </div>
         <Button size="sm" variant="ghost" disabled={Boolean(hiding)} aria-label={`隐藏推荐 ${card.title}`} onClick={() => void hide(card.id)}>隐藏</Button>
       </li>)}</ul>

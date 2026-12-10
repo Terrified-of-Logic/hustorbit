@@ -271,30 +271,6 @@ export function StateBanner({
   );
 }
 
-/** 「为什么是你」和「为什么是现在」两组理由。 */
-export function ReasonList({ whyYou, whyNow }: { whyYou: string[]; whyNow: string[] }) {
-  return (
-    <div className="grid gap-3 text-[14px] leading-[24px] sm:grid-cols-2">
-      <div className="border-l-2 border-brand pl-3">
-        <div className="meta-zh">为什么是你</div>
-        <ul className="mt-1.5 space-y-1 text-ink-2">
-          {whyYou.map((reason) => (
-            <li key={reason}>{reason}</li>
-          ))}
-        </ul>
-      </div>
-      <div className="border-l-2 border-line-strong pl-3">
-        <div className="meta-zh">为什么是现在</div>
-        <ul className="mt-1.5 space-y-1 text-ink-2">
-          {whyNow.map((reason) => (
-            <li key={reason}>{reason}</li>
-          ))}
-        </ul>
-      </div>
-    </div>
-  );
-}
-
 /** 数据截至日期和收录量，任何展示竞赛数据的页面都要带上。 */
 export function DataFreshness({ crawledAt, total, open }: { crawledAt: string; total: number; open?: number }) {
   return (

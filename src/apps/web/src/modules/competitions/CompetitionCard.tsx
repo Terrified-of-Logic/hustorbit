@@ -1,6 +1,6 @@
 import { cn } from 'cn';
 import type { RankedCompetition } from '@hustorbit/rules';
-import { ReasonList, ScoreRing } from '@/components/common';
+import { ScoreRing } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,13 +19,13 @@ interface Props {
 }
 
 export function CompetitionCard({ item, inPlan, muted = false, personalized, canSave, saving, onToggle, onOpen }: Props) {
-  const { competition, score, status, eligible } = item;
+  const { competition, fit, status, eligible, reason, unknowns } = item;
   return (
     <Card
       style={{ borderTop: '2px solid var(--competition)' }}
       className={cn(
         'motion-safe:transition-transform motion-safe:duration-200 motion-safe:hover:-translate-y-0.5',
-        (muted || (personalized && !eligible)) && 'opacity-60',
+        (muted || eligible === false) && 'opacity-60',
       )}
     >
       <CardHeader>
@@ -36,17 +36,22 @@ export function CompetitionCard({ item, inPlan, muted = false, personalized, can
           <span aria-hidden>·</span>
           <span>{competition.organizer}</span>
         </CardDescription>
-        {personalized ? <CardAction>
-          <ScoreRing value={score} accent="competition" label={`适合度 ${score} 分`} />
+        {personalized && fit !== null ? <CardAction>
+          <ScoreRing value={fit} accent="competition" label={`适合度 ${fit} 分`} />
         </CardAction> : null}
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className={cn('font-medium', countdownClass(status))}>{countdown(item)}</span>
-          {personalized ? <span className="text-muted-foreground">适合度 {score} 分</span> : null}
-          {!personalized || eligible ? null : <Badge variant="outline">你不能报</Badge>}
+          {personalized && fit !== null ? <span className="text-muted-foreground">适合度 {fit} 分</span> : null}
+          {eligible === false ? <Badge variant="outline">你不能报</Badge> : null}
         </div>
-        {personalized ? <ReasonList whyYou={item.whyYou} whyNow={item.whyNow} /> : null}
+        {personalized && reason ? <p className="text-sm text-ink-2">{reason}</p> : null}
+        {personalized && unknowns.length > 0 ? (
+          <ul className="flex flex-wrap gap-1.5" aria-label="待核实">
+            {unknowns.map((unknown) => <li key={unknown}><Badge variant="outline" className="font-normal text-muted-foreground">{unknown}</Badge></li>)}
+          </ul>
+        ) : null}
       </CardContent>
       <CardFooter className="justify-end gap-2">
         <Button variant="outline" size="sm" onClick={onOpen}>

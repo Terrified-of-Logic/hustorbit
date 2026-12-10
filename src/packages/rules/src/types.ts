@@ -16,8 +16,6 @@ export type CompetitionLevel = '国际级' | '国家级' | '省级' | '校级';
 
 export type CourseCategory = '必修' | '限选' | '任选' | '实践';
 
-export type Tier = 'A' | 'B' | 'C';
-
 /** 推荐规则使用的画像字段。 */
 export interface Profile {
   college: CollegeId;
@@ -66,10 +64,6 @@ export interface AdmissionPolicy {
     includedCategories: CourseCategory[];
     note: string;
   };
-  /** 竞赛加分档位与总上限 */
-  tiers: { tier: Tier; score: number; cap: number }[];
-  /** 本院认可的竞赛：competitionId → 档位 */
-  recognized: Record<string, Tier>;
 }
 
 export type CourseStatus = 'completed' | 'in_progress';

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router';
-import { addDays, rankCompetitions } from '@hustorbit/rules';
-import type { AdmissionPolicy, Competition, RankedCompetition } from '@hustorbit/rules';
+import { addDays, presentCompetition } from '@hustorbit/rules';
+import type { Competition, RankedCompetition } from '@hustorbit/rules';
 import { useApp, useData, usePlan, useProfile } from '@/app/store';
 import { DataFreshness, EmptyState, PageHeader, Reveal, SectionCard, StateBanner } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
@@ -17,19 +17,12 @@ import { Input } from '@/components/ui/input';
 import { uid } from '@/lib/format';
 import { describeError, request, type PlanRecord, type PlanTask } from '@/app/api';
 import { useResource } from '@/app/resources';
-import { competitionFromAPI, type CompetitionDetails, type CompetitionList } from '@/app/competition-data';
+import { competitionFromAPI, rankingFromAPI, type CompetitionDetails, type CompetitionList } from '@/app/competition-data';
 import { CompetitionLeads } from './CompetitionLeads';
-
-const publicPolicy: AdmissionPolicy = {
-  college: '', collegeName: '', year: 0, sourceUrl: '', crawledAt: '',
-  weighted: { description: '', includedCategories: [], note: '' },
-  tiers: [], recognized: {},
-};
 
 export function CompetitionsPage() {
   const { account, api, personalization } = useApp();
-  const { profile: savedProfile, record } = useProfile();
-  const profile = personalization ? savedProfile : null;
+  const { record } = useProfile();
   const catalog = useData();
   const { has, toggle, loading: saving, error: favoriteError, reload: reloadFavorites } = usePlan();
   const [params, setParams] = useSearchParams();
@@ -54,29 +47,32 @@ export function CompetitionsPage() {
   const cursor = page.criteria === criteriaKey ? page.cursor : '';
   if (cursor) criteria.set('cursor', cursor);
   const list = useResource<CompetitionList>(api, account ? `/competitions?${criteria}` : null, account?.id);
-  const competitions = useMemo(() => account
-    ? (list.data?.groups ?? []).flatMap(({ items }) => items.map(competitionFromAPI)) : catalog.competitions, [account, list.data, catalog.competitions]);
   const today = list.data?.asOf ?? catalog.today;
   const loading = account ? list.loading : catalog.loading;
   const error = account ? list.error : catalog.error;
   const reload = account ? list.reload : catalog.reload;
-  const crawledAt = competitions.reduce((date, item) => item.crawledAt > date ? item.crawledAt : date, '');
-  const ranked = useMemo(() => rankCompetitions(profile, competitions, publicPolicy, { today, windowDays: Infinity }), [profile, competitions, today]);
+  // 排序、资格和理由都由服务端给出；公开浏览时只有目录字段。
+  const ranked = useMemo<RankedCompetition[]>(() => {
+    if (!account) return catalog.competitions.map((competition) => presentCompetition(competition, today));
+    return (list.data?.groups ?? []).flatMap(({ items }) =>
+      items.map((item) => presentCompetition(competitionFromAPI(item), today, rankingFromAPI(item))));
+  }, [account, list.data, catalog.competitions, today]);
+  const crawledAt = ranked.reduce((date, item) => item.competition.crawledAt > date ? item.competition.crawledAt : date, '');
   const openTotal = ranked.filter(isOpen).length;
-  const visible = account ? ranked : ranked.filter(({ competition }) => {
-    const keyword = query.trim().toLowerCase();
-    return (level === '全部' || competition.level === level) &&
-      (!grade || competition.eligibleGrades.some((value) => value === grade)) &&
-      (!team || (competition.teamModeKnown && competition.teamMode === team)) &&
-      (!keyword || [competition.name, competition.organizer, competition.category, ...competition.tags]
-        .some((value) => value.toLowerCase().includes(keyword)));
-  });
+  const keyword = query.trim().toLowerCase();
+  const visible = account ? ranked : ranked.filter(({ competition }) =>
+    (level === '全部' || competition.level === level) &&
+    (!grade || competition.eligibleGrades.some((value) => value === grade)) &&
+    (!team || (competition.teamModeKnown && competition.teamMode === team)) &&
+    (!keyword || [competition.name, competition.organizer, competition.category, ...competition.tags]
+      .some((value) => value.toLowerCase().includes(keyword))));
   const groups = { open: visible.filter(isOpen), upcoming: visible.filter((item) => item.status === 'upcoming'),
     unannounced: visible.filter((item) => item.status === 'unannounced'), closed: visible.filter((item) => item.status === 'closed') };
   const present = ranked.find((item) => item.competition.id === requestedDetail);
   const detailResource = useResource<CompetitionDetails>(account ? api : request, requestedDetail && !present
     ? `${account ? '' : '/content'}/competitions/${encodeURIComponent(requestedDetail)}` : null, account?.id);
-  const detail = present ?? (detailResource.data ? rankCompetitions(profile, [competitionFromAPI(detailResource.data)], publicPolicy, { today, windowDays: Infinity })[0] : null);
+  const detail = present ?? (detailResource.data
+    ? presentCompetition(competitionFromAPI(detailResource.data), today, rankingFromAPI(detailResource.data)) : null);
   const openDetail = (item: RankedCompetition) => setParams((previous) => {
     const next = new URLSearchParams(previous);
     next.set('detail', item.competition.id);
@@ -94,7 +90,7 @@ export function CompetitionsPage() {
       item={item}
       inPlan={has(item.competition.id)}
       muted={item.status === 'closed'}
-      personalized={Boolean(profile)}
+      personalized={account ? personalization && item.fit !== null : false}
       canSave={Boolean(account)}
       saving={saving}
       onToggle={() => void toggle(item.competition.id)}
@@ -107,7 +103,7 @@ export function CompetitionsPage() {
       <div className="space-y-2">
         <PageHeader
           title="比赛"
-          description={profile ? "按报名状态和画像匹配排序" : "浏览赛事、报名节点和官方来源"}
+          description={personalization && account ? "按报名状态和画像匹配排序" : "浏览赛事、报名节点和官方来源"}
           accent="competition"
           variant="bar"
           actions={<LevelFilterBar value={level} onChange={setLevel} />}
@@ -127,7 +123,7 @@ export function CompetitionsPage() {
           </select> : null}
           {!account ? <Button asChild size="sm" variant="outline"><Link to="/auth">登录保存计划</Link></Button> : null}
         </div>
-        {loading || error || !crawledAt ? null : <DataFreshness crawledAt={crawledAt} total={competitions.length} open={openTotal} />}
+        {loading || error || !crawledAt ? null : <DataFreshness crawledAt={crawledAt} total={ranked.length} open={openTotal} />}
       </div>
 
       {loading ? <ListSkeleton /> : null}
@@ -165,7 +161,7 @@ export function CompetitionsPage() {
       {!loading && !error && visible.length > 0 ? (
         <>
           <Reveal className="space-y-3">
-            <GroupTitle title="可报名" count={groups.open.length} hint={profile ? "按适合度排序" : "可查看报名入口"} />
+            <GroupTitle title="可报名" count={groups.open.length} hint={personalization && account ? "按适合度排序" : "可查看报名入口"} />
             {groups.open.length > 0 ? (
               <div className="grid gap-4 xl:grid-cols-2">{groups.open.map(card)}</div>
             ) : (

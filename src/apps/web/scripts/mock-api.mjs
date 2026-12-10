@@ -78,6 +78,10 @@ const server = createServer(async (req, res) => {
     return json(res, 200, profile);
   }
 
+  if (path === '/api/v1/profile/candidates') {
+    return json(res, 200, { items: [], clarifications: [], weeklyHours: profile.weeklyHours ?? null });
+  }
+
   if (path.startsWith('/api/v1/profile/candidates/') && req.method === 'POST') {
     return json(res, 200, profile);
   }

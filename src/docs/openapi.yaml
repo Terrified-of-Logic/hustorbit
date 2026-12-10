@@ -118,6 +118,12 @@ paths:
                   items:
                     type: array
                     items: { $ref: '#/components/schemas/Candidate' }
+                  clarifications:
+                    type: array
+                    items: { $ref: '#/components/schemas/Clarification' }
+                  weeklyHours:
+                    type: [number, 'null']
+                    description: 本周生效的每周投入；有临时安排时与画像里的长期值不同
         '401': { $ref: '#/components/responses/Unauthorized' }
   /profile/candidates/{id}/accept:
     post:
@@ -141,6 +147,16 @@ paths:
         - $ref: '#/components/parameters/PathId'
       responses:
         '204': { description: 已拒绝 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /profile/clarifications/{id}:
+    delete:
+      tags: [profile]
+      summary: 关掉一条澄清问题
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '204': { description: 已关闭 }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
   /profile/fields/{field}/revert:
@@ -443,7 +459,7 @@ paths:
     get:
       tags: [competitions]
       summary: 竞赛列表，按状态分组
-      description: 后端做字段筛选和状态分组；资格判定、排序、推荐理由由调用方用 packages/rules 计算。
+      description: 后端做字段筛选、状态分组和共享排序；开启个性化时条目带 eligible、fit、reason 和 unknowns。
       parameters:
         - { name: status, in: query, schema: { type: string, enum: [open, upcoming, unannounced, closed] } }
         - { name: direction, in: query, schema: { type: string } }
@@ -1721,16 +1737,29 @@ components:
                   confirmedAt: { type: string, format: date-time }
     Candidate:
       type: object
-      required: [id, field, value, source, createdAt]
+      required: [id, field, op, scope, value, delta, previous, source, createdAt]
       properties:
         id: { type: string }
-        field: { type: string }
-        value: {}
+        field: { type: string, enum: [interests, weeklyHours, teamPreference, improveCourses, target, recommendationIntent] }
+        op: { type: string, enum: [add, remove, set], description: add 和 remove 只用于列表字段 }
+        scope: { type: string, enum: [profile, week], description: week 只影响本周的每周投入 }
+        weekStart: { type: string, format: date, description: scope 为 week 时给出，是该周的周一 }
+        value: { description: 接受后字段的新值 }
+        delta: { description: 消息里点名的内容：新增项、要移除的项，或 set 的整值 }
+        previous: { description: 接受前的值 }
         source: { type: string, enum: [bingyan, ai] }
-        reason: { type: string }
         createdAt: { type: string, format: date-time }
         sourceMessageId: { type: string }
         baseProfileVersion: { type: integer, minimum: 0 }
+    Clarification:
+      type: object
+      required: [id, question, fields, sourceMessageId, createdAt]
+      properties:
+        id: { type: string }
+        question: { type: string, description: 要问用户的一句话 }
+        fields: { type: array, items: { type: string } }
+        sourceMessageId: { type: string }
+        createdAt: { type: string, format: date-time }
     Notice:
       type: object
       required: [code]
@@ -1881,6 +1910,10 @@ components:
         direction: { type: array, items: { type: string } }
         prepWeeks: { type: integer }
         crawledAt: { type: string, format: date }
+        eligible: { type: boolean, description: 官方资格不符为 false；开启个性化时才有 }
+        fit: { type: integer, minimum: 0, maximum: 100, description: 共享排序给出的合适度；开启个性化时才有 }
+        reason: { type: string, description: 一句人话理由：先说匹配，再说冲突 }
+        unknowns: { type: array, items: { type: string }, description: 目录或画像里还没核实的部分 }
     CompetitionGroup:
       type: object
       required: [status, label, items]
