@@ -145,7 +145,7 @@ export function SectionCard({
   contentClassName?: string;
 }) {
   return (
-    <Card className={className} style={accent ? { borderTop: `2px solid ${ACCENT_VAR[accent]}` } : undefined}>
+    <Card className={className}>
       <CardHeader>
         <CardTitle className="h3 flex items-center gap-2">
           {accent ? <AccentGlyph accent={accent} /> : null}

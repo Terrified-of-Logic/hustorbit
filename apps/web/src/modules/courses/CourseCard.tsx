@@ -23,11 +23,17 @@ export function CourseCard({ name, meta, badge, hint, tone = 'course', children 
     <Card
       size="sm"
       className={cn('h-full gap-3', hint && 'min-h-[148px]', tone === 'missing' && 'bg-warning-soft/40')}
-      style={{ borderTop: `2px solid var(--${tone === 'missing' ? 'warning' : 'course'})` }}
     >
       <CardHeader className="gap-1">
         <div className="flex items-start justify-between gap-3">
-          <CardTitle className="h3 line-clamp-2 min-w-0 break-words">{name}</CardTitle>
+          <div className="flex min-w-0 items-start gap-2">
+            <span
+              aria-hidden
+              className="mt-2 size-2 shrink-0"
+              style={{ backgroundColor: tone === 'missing' ? 'var(--warning)' : 'var(--course)' }}
+            />
+            <CardTitle className="h3 line-clamp-2 min-w-0 break-words">{name}</CardTitle>
+          </div>
           {badge ? <div className="shrink-0">{badge}</div> : null}
         </div>
         <p className="meta-zh">{meta.filter(Boolean).join(' · ')}</p>

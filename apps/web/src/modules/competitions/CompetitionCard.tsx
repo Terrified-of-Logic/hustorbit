@@ -1,6 +1,6 @@
 import { cn } from 'cn';
 import type { RankedCompetition } from '@hustorbit/rules';
-import { ReasonList, ScoreRing } from '@/components/common';
+import { AccentGlyph, ReasonList, ScoreRing } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
@@ -22,14 +22,16 @@ export function CompetitionCard({ item, inPlan, muted = false, personalized, can
   const { competition, score, status, eligible } = item;
   return (
     <Card
-      style={{ borderTop: '2px solid var(--competition)' }}
       className={cn(
         'motion-safe:transition-transform motion-safe:duration-200 motion-safe:hover:-translate-y-0.5',
         (muted || (personalized && !eligible)) && 'opacity-60',
       )}
     >
       <CardHeader>
-        <CardTitle>{competition.name}</CardTitle>
+        <CardTitle className="flex items-start gap-2">
+          <span className="mt-1.5"><AccentGlyph accent="competition" /></span>
+          {competition.name}
+        </CardTitle>
         <CardDescription className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <Badge variant={levelVariant(competition.level)}>{competition.level}</Badge>
           <span>{competition.category}</span>

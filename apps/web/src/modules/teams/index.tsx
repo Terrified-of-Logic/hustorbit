@@ -94,9 +94,9 @@ function MyTeamCard({
 
   return (
     <Card className="relative">
-      <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-competition" />
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2">
+          <span aria-hidden className="size-2 shrink-0 bg-team" />
           {team.name}
           {isOwner ? <Badge variant="secondary">我发起的</Badge> : null}
           {competition ? <Badge variant="outline">{STATUS_LABEL[competitionStatus(competition, today)]}</Badge> : null}
