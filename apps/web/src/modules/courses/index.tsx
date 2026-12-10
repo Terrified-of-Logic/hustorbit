@@ -305,7 +305,7 @@ export function CoursesPage() {
     const meta = [
       course.instructor ?? '',
       course.credits > 0 ? `${course.credits} 学分` : '学分待确认',
-      course.categoryKnown === false ? '类别待核对' : course.category,
+      course.categoryKnown === false ? '类别待核对' : '',
       termLabel(course.term) || '学期待确认',
       course.score !== null ? `${course.score} 分` : '',
       moduleName ? `模块：${moduleName}` : '',
@@ -327,6 +327,7 @@ export function CoursesPage() {
           : sessionHint)
       : undefined;
     return <CourseCard key={course.id} name={course.name} meta={meta}
+      category={course.categoryKnown === false ? undefined : course.category}
       badge={missing ? <MissingGradeBadge /> : undefined}
       hint={hint} tone={missing ? 'missing' : 'course'}>
       {courseActions(course)}
@@ -338,11 +339,10 @@ export function CoursesPage() {
     const scheduled = course.semester >= 1 && course.semester <= 8;
     const meta = [
       `${course.credits} 学分`,
-      course.category,
       scheduled ? '' : '学期待定',
       moduleName ? `模块：${moduleName}` : '',
     ].filter(Boolean);
-    return <CourseCard key={course.code} name={course.name} meta={meta} />;
+    return <CourseCard key={course.code} name={course.name} meta={meta} category={course.category} />;
   }
 
   function endedHint(coursesInGroup: CourseRecord[]) {
