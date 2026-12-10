@@ -1,0 +1,191 @@
+import type { Grade } from '@hustorbit/rules';
+
+export interface Account {
+  id: string;
+  nickname: string;
+  createdAt: string;
+}
+
+export interface ProfileInput {
+  college: string;
+  major: string;
+  enrollmentYear: number;
+  grade: Grade;
+  targetCohort: number;
+  interests: string[];
+  competitionExperience?: string;
+  weeklyHours?: number;
+  teamPreference?: string;
+  improveCourses: string[];
+  target?: number;
+  recommendationIntent?: boolean;
+}
+
+export interface ProfileRecord extends ProfileInput {
+  meta: Record<string, { source: 'user' | 'bingyan' | 'ai' | 'derived'; confirmedAt?: string }>;
+}
+
+export interface AIConsent {
+  shareProfile: boolean;
+  shareCourses: boolean;
+  shareGrades: boolean;
+  shareSchedule: boolean;
+  extractProfile: boolean;
+}
+
+export interface Me {
+  account: Account;
+  profile: ProfileRecord | null;
+  consent: AIConsent;
+  binding: Binding;
+  personalization: boolean;
+}
+
+export type CandidateField = 'interests' | 'weeklyHours' | 'teamPreference' | 'improveCourses' | 'target' | 'recommendationIntent';
+
+export interface Candidate {
+  id: string;
+  field: CandidateField;
+  value: string | string[] | number | boolean;
+  sourceMessageId: string;
+}
+
+export interface ChatTurn {
+  message: string;
+  sessionId: string;
+  messageId: string;
+}
+
+export interface ChatSource {
+  title: string;
+  url: string;
+}
+
+export interface ChatAnswer {
+  answer: string;
+  sources: ChatSource[];
+}
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+    readonly fields: Readonly<Record<string, string | undefined>> = {},
+  ) {
+    super(message);
+  }
+}
+
+type RequestOptions = { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; body?: unknown; signal?: AbortSignal };
+export type ApiRequest = <T>(path: string, options?: RequestOptions) => Promise<T>;
+
+export async function request<T>(path: string, { method = 'GET', body, signal }: RequestOptions = {}, token?: string): Promise<T> {
+  const headers = new Headers({ Accept: 'application/json' });
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  if (body !== undefined) headers.set('Content-Type', 'application/json');
+
+  const response = await fetch(`${import.meta.env.VITE_API_BASE || "/api/v1"}${path}`, { method, headers, signal, body: body === undefined ? undefined : JSON.stringify(body) });
+  if (!response.ok) {
+    const payload = await response.json().catch(() => null) as {
+      error?: { code?: string; message?: string; details?: { fields?: Record<string, string> } };
+    } | null;
+    const error = payload?.error;
+    throw new ApiError(response.status, error?.code ?? '', error?.message ?? '服务暂不可用，请稍后重试', error?.details?.fields);
+  }
+  if (response.status === 204) return undefined as T;
+  const payload = await response.json();
+  if (path.startsWith('/bingyan/') && payload?.binding?.status === 'expired') {
+    throw new ApiError(409, 'BINGYAN_KEY_EXPIRED', '冰岩 Key 已失效，请重新连接');
+  }
+  return payload as T;
+}
+
+export function describeError(error: unknown): string {
+  return error instanceof ApiError ? error.message : '连接服务失败，请稍后重试';
+}
+
+export interface Binding {
+  status: 'disconnected' | 'connected' | 'expired';
+  keyMasked?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface OfficialNode {
+  id: string;
+  label: string;
+  date: string | null;
+  sourceId: string;
+  changed: boolean;
+}
+
+export interface PlanTask {
+  id: string;
+  title: string;
+  dueDate: string | null;
+  done: boolean;
+  affectedBy: string | null;
+}
+
+export interface PlanRecord {
+  officialNodes: OfficialNode[];
+  tasks: PlanTask[];
+  assumptions: { weeklyHours?: number; unannouncedNodes: string[] };
+}
+
+export interface Credit {
+  value: number | null;
+  source?: string;
+  status: 'missing' | 'candidate' | 'confirmed';
+}
+
+export interface Lesson {
+  weekday: number;
+  weeks: number[];
+  startPeriod: number;
+  endPeriod: number;
+  teacher?: string;
+  location?: string;
+}
+
+export interface SyncedCourse {
+  id: string;
+  name: string;
+  teacher: string;
+  term?: string;
+  type?: string;
+  custom?: boolean;
+  lessons?: Lesson[];
+  credits: Credit;
+}
+
+export interface CourseFeed {
+  binding: Binding;
+  stale: boolean;
+  notice: { code: string; retryAfterSeconds?: number } | null;
+  term: { id: string; name: string; weeks: number } | null;
+  schedule: SyncedCourse[];
+  completed: SyncedCourse[];
+  events?: { name: string; date: string; period: number; content?: string }[];
+}
+
+export interface GradeRecord {
+  id: string;
+  courseId?: string;
+  courseCode?: string;
+  name: string;
+  term: string;
+  score: number;
+  credits: number;
+  category?: import('@hustorbit/rules').CourseCategory;
+  retake: boolean;
+}
+
+export interface ScenarioRecord {
+  id: string;
+  name: string;
+  policyId?: string;
+  courseIds: string[];
+  expected: Record<string, number>;
+  stale: boolean;
+}

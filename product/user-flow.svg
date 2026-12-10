@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="620" viewBox="0 0 1200 620" font-family="'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif">
+  <rect width="1200" height="620" fill="#F4ECDE"/>
+  <path d="M0 0 L520 0 L360 620 L0 620 Z" fill="#DCDDC8" opacity="0.55"/>
+  <path d="M760 0 L1200 0 L1200 620 L900 620 Z" fill="#E7D4A8" opacity="0.35"/>
+
+  <text x="64" y="76" fill="#2A201C" font-size="34" font-weight="600">Hustorbit 用户流程</text>
+  <text x="64" y="108" fill="#65594D" font-size="15">一份画像，三条轨道：比赛、课程、学业</text>
+
+  <g fill="none" stroke="#2A201C" stroke-width="2">
+    <path d="M214 210 H312"/>
+    <path d="M512 210 H592"/>
+    <path d="M792 210 H872"/>
+    <path d="M420 270 V356"/>
+    <path d="M700 270 V356"/>
+    <path d="M620 420 V470"/>
+  </g>
+  <g fill="#2A201C">
+    <path d="M312 210 l-12 -7 v14 z"/>
+    <path d="M592 210 l-12 -7 v14 z"/>
+    <path d="M872 210 l-12 -7 v14 z"/>
+    <path d="M420 356 l-7 -12 h14 z"/>
+    <path d="M700 356 l-7 -12 h14 z"/>
+    <path d="M620 470 l-7 -12 h14 z"/>
+  </g>
+
+  <g>
+    <rect x="64" y="160" width="150" height="100" fill="#FBF8F0" stroke="#2A201C" stroke-width="2"/>
+    <circle cx="96" cy="192" r="10" fill="#2B4C8C"/>
+    <text x="118" y="198" fill="#2A201C" font-size="17" font-weight="600">注册 / 画像</text>
+    <text x="84" y="226" fill="#65594D" font-size="13">学院 · 专业 · 届别</text>
+    <text x="84" y="246" fill="#65594D" font-size="13">兴趣 · 目标加权</text>
+  </g>
+
+  <g>
+    <rect x="312" y="160" width="200" height="100" fill="#FBF8F0" stroke="#2A201C" stroke-width="2"/>
+    <rect x="330" y="180" width="10" height="10" fill="#2B5FA8"/>
+    <text x="352" y="190" fill="#2A201C" font-size="17" font-weight="600">比赛发现</text>
+    <text x="332" y="220" fill="#65594D" font-size="13">筛选 → 详情 → 认定</text>
+    <text x="332" y="240" fill="#65594D" font-size="13">收藏 → 备赛计划</text>
+  </g>
+
+  <g>
+    <rect x="592" y="160" width="200" height="100" fill="#FBF8F0" stroke="#2A201C" stroke-width="2"/>
+    <rect x="610" y="180" width="10" height="10" fill="#6F7D4A"/>
+    <text x="632" y="190" fill="#2A201C" font-size="17" font-weight="600">课程与资料</text>
+    <text x="612" y="220" fill="#65594D" font-size="13">课表 · 已修 · 评价</text>
+    <text x="612" y="240" fill="#65594D" font-size="13">学分确认 · 1037wiki</text>
+  </g>
+
+  <g>
+    <rect x="872" y="160" width="264" height="100" fill="#FBF8F0" stroke="#2A201C" stroke-width="2"/>
+    <circle cx="904" cy="192" r="10" fill="#5B3A63"/>
+    <text x="926" y="198" fill="#2A201C" font-size="17" font-weight="600">学业与推演</text>
+    <text x="892" y="226" fill="#65594D" font-size="13">培养方案 → 成绩 → 加权</text>
+    <text x="892" y="246" fill="#65594D" font-size="13">拖预期分 → 保存场景</text>
+  </g>
+
+  <g>
+    <rect x="330" y="356" width="180" height="86" fill="#FBF8F0" stroke="#2A201C" stroke-width="2"/>
+    <text x="352" y="388" fill="#2A201C" font-size="17" font-weight="600">我的计划</text>
+    <text x="352" y="418" fill="#65594D" font-size="13">官方节点 + 个人任务</text>
+  </g>
+
+  <g>
+    <rect x="610" y="356" width="180" height="86" fill="#FBF8F0" stroke="#2A201C" stroke-width="2"/>
+    <text x="632" y="388" fill="#2A201C" font-size="17" font-weight="600">我的成绩</text>
+    <text x="632" y="418" fill="#65594D" font-size="13">手动录入 / CSV 导入</text>
+  </g>
+
+  <g>
+    <rect x="500" y="470" width="240" height="86" fill="#FBF8F0" stroke="#2A201C" stroke-width="2"/>
+    <circle cx="532" cy="502" r="10" fill="#B83B2B"/>
+    <text x="554" y="508" fill="#2A201C" font-size="17" font-weight="600">AI 对话</text>
+    <text x="520" y="538" fill="#65594D" font-size="13">授权上下文 · 回答带来源</text>
+  </g>
+
+  <g fill="#65594D" font-size="12">
+    <text x="64" y="586">虚线关系：画像同时驱动比赛、课程和学业；AI 只读取用户授权的摘要。</text>
+    <text x="936" y="586">Hustorbit · 2026</text>
+  </g>
+</svg>

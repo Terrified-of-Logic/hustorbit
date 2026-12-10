@@ -1,0 +1,71 @@
+# ---- 依赖与包管理器 ----
+node_modules/
+.pnpm-store/
+.npm/
+.yarn/
+.pnpm-debug.log*
+# pnpm-lock.yaml 是可复现构建的锁文件，必须提交
+
+# ---- 构建与缓存 ----
+dist/
+dist-ssr/
+build/
+.vite/
+.cache/
+*.tsbuildinfo
+.eslintcache
+.stylelintcache
+
+# ---- 测试与覆盖率 ----
+coverage/
+.vitest/
+test-results/
+playwright-report/
+blob-report/
+
+# ---- 环境变量与本地配置 ----
+.env
+.env.*
+!.env.example
+*.local
+
+# ---- 日志与临时文件 ----
+*.log
+logs/
+.tmp/
+*.tmp
+*.bak
+*.orig
+*.rej
+
+# ---- 编辑器 / 操作系统 ----
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.iml
+*.swp
+*.swo
+*~
+
+# ---- Python（docs/tools 下的工具脚本） ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ---- 设计过程产物：本地保留，不入库 ----
+# 只放中间稿、脚本、试错导出。新 logo 源文件在 design/Hustorbit-icon.svg（本地）；
+# app 实际使用的双色派生 SVG 在 apps/web/src/assets/logo-*.svg，照常入库。
+/docs/design/
+/design/
+/archive/
+/logo/
+
+# ---- 其他本地资料 ----
+docs/material/
+AGENTS.md

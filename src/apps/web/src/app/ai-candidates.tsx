@@ -1,0 +1,77 @@
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { describeError, type Candidate } from './api';
+import { useApp } from './store';
+
+interface CandidatesValue {
+  items: Candidate[] | null;
+  error: string | null;
+  refresh: () => void;
+  remove: (id: string) => void;
+}
+
+const CandidatesContext = createContext<CandidatesValue | null>(null);
+
+export function CandidatesProvider({ children }: { children: ReactNode }) {
+  const { api, consent } = useApp();
+  const enabled = consent?.extractProfile === true;
+  const [items, setItems] = useState<Candidate[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [refreshCount, setRefreshCount] = useState(0);
+  const generation = useRef(0);
+
+  const refresh = useCallback(() => {
+    generation.current += 1;
+    setRefreshCount((count) => count + 1);
+  }, []);
+
+  const remove = (id: string) => {
+    setItems((current) => current?.filter((item) => item.id !== id) ?? null);
+    refresh();
+  };
+
+  useEffect(() => {
+    if (!enabled) {
+      setItems(null);
+      setError(null);
+      return;
+    }
+    const controller = new AbortController();
+    let loading = false;
+    const load = async () => {
+      if (document.hidden || loading) return;
+      const requested = generation.current;
+      loading = true;
+      try {
+        const result = await api<{ items: Candidate[] }>('/profile/candidates', { signal: controller.signal });
+        if (!controller.signal.aborted && generation.current === requested) {
+          setItems(result.items);
+          setError(null);
+        }
+      } catch (cause) {
+        if (!controller.signal.aborted && generation.current === requested) setError(describeError(cause));
+      } finally {
+        loading = false;
+      }
+    };
+    void load();
+    const timer = window.setInterval(load, 3500);
+    document.addEventListener('visibilitychange', load);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', load);
+    };
+  }, [api, enabled, refreshCount]);
+
+  return (
+    <CandidatesContext.Provider value={{ items: enabled ? items : null, error: enabled ? error : null, refresh, remove }}>
+      {children}
+    </CandidatesContext.Provider>
+  );
+}
+
+export function useCandidates() {
+  const state = useContext(CandidatesContext);
+  if (!state) throw new Error('useCandidates requires CandidatesProvider');
+  return state;
+}
