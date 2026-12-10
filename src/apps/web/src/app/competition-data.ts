@@ -4,6 +4,7 @@ export interface PublishedCompetition {
   id: string;
   name: string;
   edition: number;
+  recognized?: boolean;
   status: 'open' | 'upcoming' | 'unannounced' | 'closed';
   level: CompetitionLevel;
   category: string;
@@ -39,4 +40,29 @@ export function competitionFromAPI(item: PublishedCompetition): Competition {
     prepWeeks: item.prepWeeks ?? 0,
     tags: item.direction,
   };
+}
+
+export interface Recognition {
+  id: string;
+  competitionId: string;
+  competitionName: string;
+  college: string;
+  majors?: string[];
+  cohort: number;
+  status: 'listed' | 'applicable' | 'excluded' | 'unverified';
+  track?: string;
+  awardLevel?: string;
+  memberOrder?: string;
+  conditions?: string[];
+  mutuallyExclusiveWith?: string[];
+  score?: number;
+  cap?: number;
+  historical: boolean;
+  clause?: { sourceUrl?: string; section?: string; page?: number; quote?: string };
+}
+
+export interface CompetitionList {
+  asOf: string;
+  groups: { status: PublishedCompetition['status']; label: string; items: PublishedCompetition[] }[];
+  nextCursor: string | null;
 }

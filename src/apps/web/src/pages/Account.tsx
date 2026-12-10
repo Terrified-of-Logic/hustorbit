@@ -1,6 +1,10 @@
+import { PersonalOrbit } from './PersonalOrbit';
+import { NotificationPreferences } from './Notifications';
+import { PersonalData } from './PersonalData';
 import { useEffect, useState } from 'react';
 import { LogOut } from 'lucide-react';
-import { useLocation, useNavigate } from 'react-router';
+import { useLocation, useNavigate, useOutletContext } from 'react-router';
+import { useResource } from '@/app/resources';
 import { describeError } from '@/app/api';
 import { buildSystemPrompt } from '@hustorbit/rules';
 import { useChatContext } from '@/app/chat-context';
@@ -23,13 +27,14 @@ const STATUS_TEXT = {
 } as const;
 
 export function AccountPage() {
-  const { account, logout, consent, setAIConsent, revertPreference, personalization, setPersonalization } = useApp();
+  const { account, api, logout, consent, setAIConsent, revertPreference, personalization, setPersonalization } = useApp();
   const { record, busy, saveProfile } = useProfile();
   const { target } = useSettings();
   const { status, keyMasked, updatedAt, connect, disconnect, bindingPending } = useBingyan();
   const ctx = useChatContext();
   const navigate = useNavigate();
   const { hash } = useLocation();
+  const { openChat } = useOutletContext<{ openChat: () => void }>();
 
   const [draft, setDraft] = useState<ProfileDraft | null>(null);
   const [targetDraft, setTargetDraft] = useState<number | null>(null);
@@ -41,9 +46,11 @@ export function AccountPage() {
   const [revertMessage, setRevertMessage] = useState('');
   const [consentError, setConsentError] = useState('');
   const [consentBusy, setConsentBusy] = useState(false);
+  const [showBingyanProfile, setShowBingyanProfile] = useState(false);
+  const suggestion = useResource<{ major?: string }>(api, showBingyanProfile && status === 'connected' ? '/bingyan/me' : null, account?.id);
   const [keyError, setKeyError] = useState<string | null>(null);
   useEffect(() => {
-    if (hash === '#ai-profile') document.getElementById('ai-profile')?.scrollIntoView();
+    if (hash === '#ai-profile' || hash === '#edit-profile') document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [hash]);
 
   const prompt = ctx ? buildSystemPrompt(ctx) : '';
@@ -60,7 +67,8 @@ export function AccountPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="账号" description="管理画像、冰岩连接和 AI 授权" />
+      <PageHeader title="我的星籍" description="查看个人轨道、画像和账号设置" />
+      <PersonalOrbit openChat={openChat} />
 
       <SectionCard title="账号信息" description="注册只要昵称和密码">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -82,7 +90,7 @@ export function AccountPage() {
         </div>
       </SectionCard>
 
-      <SectionCard
+      <div id="edit-profile" className="scroll-mt-16"><SectionCard
         title="画像"
         description="修改后，比赛推荐、培养方案和建议课程随之更新"
         actions={<div className="flex gap-2">
@@ -90,6 +98,15 @@ export function AccountPage() {
           <Button type="submit" form="account-profile" size="sm" disabled={busy || !draft}>{saved ? '已保存' : '保存画像'}</Button>
         </div>}
       >
+        {status === 'connected' ? <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+          <Button size="sm" variant="outline" onClick={() => setShowBingyanProfile(true)}>读取冰岩专业</Button>
+          {suggestion.loading ? <span role="status">正在读取冰岩资料…</span> : null}
+          {suggestion.error ? <span role="alert">{suggestion.error} <Button size="sm" onClick={suggestion.reload}>重试</Button></span> : null}
+          {suggestion.data?.major ? <><span>冰岩提供：{suggestion.data.major}</span>
+            <Button size="sm" variant="outline" onClick={() => {
+              setDraft({ ...(draft ?? profileDraft(record)), major: suggestion.data?.major ?? '' }); setSaved(false);
+            }}>填入专业</Button></> : suggestion.data ? <span>冰岩资料未填写专业。</span> : null}
+        </div> : null}
         <form id="account-profile" onSubmit={async (event) => {
           event.preventDefault();
           if (!draft) return;
@@ -120,7 +137,7 @@ export function AccountPage() {
           </div>
           {revertMessage ? <p role="status" className="text-sm">{revertMessage}</p> : null}
         </div> : null}
-      </SectionCard>
+      </SectionCard></div>
 
       <SectionCard title="目标加权" description="保研线暂无公开数据，目标由你自己设定">
         <div className="space-y-3">
@@ -211,6 +228,8 @@ export function AccountPage() {
       </SectionCard>
 
       <ProfileExtractionSettings hasUnsavedEdits={draft !== null || targetDraft !== null} />
+      <NotificationPreferences />
+      <PersonalData />
 
       <SectionCard
         title="导出提示词"

@@ -133,7 +133,7 @@ location /api/ {
 
 ## 数据说明
 
-- `src/data/competitions/` 是 4 份公开赛事样本，导入后可在比赛页看到内容。
+- `src/data/competitions/` 收录 21 场有官方来源的赛事，导入后可在比赛页查看。
 - `src/data/academic/physics-pilot.json` 是物理学院 2026 级培养方案和 2027 届学业口径样本。
 - 完整内容数据在 [hustorbit-data](https://github.com/Terrified-of-Logic/hustorbit-data)，本项目只保留可运行的最小 demo。
 
@@ -141,13 +141,14 @@ location /api/ {
 
 ## 当前范围
 
-本版本聚焦三条主流程：比赛发现与备赛、课程与学分、培养方案与加权推演。以下能力不在本次提交范围：
+比赛、课程和学业工作区支持站内通知、跨账号组队和个人数据管理。运营后台提供目录审核发布、数据导入预览和回滚。注册后的账号可由维护人员授予运营或管理员角色。
 
-- 管理员/运营后台
-- 站内通知与通知偏好
-- 真实跨用户组队与实时协作
-- 全量学院、全量赛事数据
-- 自动爬虫调度
+```bash
+cd src/backend
+go run . set-role '<昵称>' operator
+```
+
+当前包包含赛事目录和物理学院样本。其他学院的培养方案可从独立数据仓库导入。官方来源通过人工核验和更新工具维护。详细联调步骤见 [验收记录](src/docs/qa/README.md)。
 
 ## 测试
 

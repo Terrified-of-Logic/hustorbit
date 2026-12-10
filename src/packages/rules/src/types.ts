@@ -12,7 +12,7 @@ export type Interest =
   | '机器人'
   | '数据分析';
 
-export type CompetitionLevel = '国家级' | '省级' | '校级';
+export type CompetitionLevel = '国际级' | '国家级' | '省级' | '校级';
 
 export type CourseCategory = '必修' | '限选' | '任选' | '实践';
 
@@ -26,6 +26,7 @@ export interface Profile {
 }
 
 export interface Competition {
+  recognized?: boolean;
   id: string;
   name: string;
   level: CompetitionLevel;
@@ -87,6 +88,10 @@ export interface CourseRecord {
   /** 在修课程为 null */
   score: number | null;
   instructor?: string;
+  gradedOn?: string;
+  gradeLabel?: string;
+  moduleId?: string;
+  categorySource?: 'user' | 'curriculum' | 'bingyan';
   term?: string;
   syncedId?: string;
   gradeId?: string;
@@ -102,6 +107,7 @@ export interface CourseRecord {
 }
 
 export interface CurriculumCourse {
+  moduleId?: string;
   code: string;
   name: string;
   credits: number;

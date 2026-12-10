@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { addDays, rankCompetitions } from '@hustorbit/rules';
 import type { AdmissionPolicy, Competition, RankedCompetition } from '@hustorbit/rules';
 import { useApp, useData, usePlan, useProfile } from '@/app/store';
@@ -15,8 +15,10 @@ import { DeadlineOrbit } from './DeadlineOrbit';
 import { LEVELS, isOpen, type LevelFilter } from './labels';
 import { Input } from '@/components/ui/input';
 import { uid } from '@/lib/format';
-import { describeError, type PlanRecord, type PlanTask } from '@/app/api';
+import { describeError, request, type PlanRecord, type PlanTask } from '@/app/api';
 import { useResource } from '@/app/resources';
+import { competitionFromAPI, type CompetitionDetails, type CompetitionList } from '@/app/competition-data';
+import { CompetitionLeads } from './CompetitionLeads';
 
 const publicPolicy: AdmissionPolicy = {
   college: '', collegeName: '', year: 0, sourceUrl: '', crawledAt: '',
@@ -25,50 +27,66 @@ const publicPolicy: AdmissionPolicy = {
 };
 
 export function CompetitionsPage() {
-  const { account, personalization } = useApp();
-  const { profile: savedProfile } = useProfile();
+  const { account, api, personalization } = useApp();
+  const { profile: savedProfile, record } = useProfile();
   const profile = personalization ? savedProfile : null;
-  const { today, loading, error, competitions, crawledAt, reload } = useData();
+  const catalog = useData();
   const { has, toggle, loading: saving, error: favoriteError, reload: reloadFavorites } = usePlan();
   const [params, setParams] = useSearchParams();
   const query = params.get('q') ?? '';
+  const requestedDetail = params.get('detail');
   const setQuery = (value: string) => setParams(value ? { q: value } : {}, { replace: true });
   const [grade, setGrade] = useState('');
   const [team, setTeam] = useState('');
+  const [recognition, setRecognition] = useState('');
   const [level, setLevel] = useState<LevelFilter>('全部');
-  const [detail, setDetail] = useState<RankedCompetition | null>(null);
-  const [detailOpen, setDetailOpen] = useState(false);
-
-  const ranked = useMemo(
-    () => rankCompetitions(profile, competitions, publicPolicy, { today, windowDays: Infinity }),
-    [profile, competitions, today],
-  );
-  const openTotal = useMemo(() => ranked.filter(isOpen).length, [ranked]);
-  const visible = useMemo(
-    () => ranked.filter(({ competition }) => {
-      const keyword = query.trim().toLowerCase();
-      return (level === '全部' || competition.level === level) &&
-        (!grade || competition.eligibleGrades.some((value) => value === grade)) &&
-        (!team || (competition.teamModeKnown && competition.teamMode === team)) &&
-        (!keyword || [competition.name, competition.organizer, competition.category, ...competition.tags]
-          .some((value) => value.toLowerCase().includes(keyword)));
-    }),
-    [ranked, level, query, grade, team],
-  );
-  const groups = useMemo(
-    () => ({
-      open: visible.filter(isOpen),
-      upcoming: visible.filter((item) => item.status === 'upcoming'),
-      unannounced: visible.filter((item) => item.status === 'unannounced'),
-      closed: visible.filter((item) => item.status === 'closed'),
-    }),
-    [visible],
-  );
-
-  const openDetail = (item: RankedCompetition) => {
-    setDetail(item);
-    setDetailOpen(true);
-  };
+  const [page, setPage] = useState<{ criteria: string; cursor: string }>({ criteria: '', cursor: '' });
+  const criteria = new URLSearchParams();
+  if (query.trim()) criteria.set('q', query.trim());
+  if (grade) criteria.set('grade', grade);
+  if (team) criteria.set('teamMode', team);
+  if (level !== '全部') criteria.set('level', level);
+  if (recognition) criteria.set('recognition', recognition);
+  if (record) {
+    criteria.set('college', record.college); criteria.set('major', record.major); criteria.set('cohort', String(record.targetCohort));
+  }
+  const criteriaKey = criteria.toString();
+  const cursor = page.criteria === criteriaKey ? page.cursor : '';
+  if (cursor) criteria.set('cursor', cursor);
+  const list = useResource<CompetitionList>(api, account ? `/competitions?${criteria}` : null, account?.id);
+  const competitions = useMemo(() => account
+    ? (list.data?.groups ?? []).flatMap(({ items }) => items.map(competitionFromAPI)) : catalog.competitions, [account, list.data, catalog.competitions]);
+  const today = list.data?.asOf ?? catalog.today;
+  const loading = account ? list.loading : catalog.loading;
+  const error = account ? list.error : catalog.error;
+  const reload = account ? list.reload : catalog.reload;
+  const crawledAt = competitions.reduce((date, item) => item.crawledAt > date ? item.crawledAt : date, '');
+  const ranked = useMemo(() => rankCompetitions(profile, competitions, publicPolicy, { today, windowDays: Infinity }), [profile, competitions, today]);
+  const openTotal = ranked.filter(isOpen).length;
+  const visible = account ? ranked : ranked.filter(({ competition }) => {
+    const keyword = query.trim().toLowerCase();
+    return (level === '全部' || competition.level === level) &&
+      (!grade || competition.eligibleGrades.some((value) => value === grade)) &&
+      (!team || (competition.teamModeKnown && competition.teamMode === team)) &&
+      (!keyword || [competition.name, competition.organizer, competition.category, ...competition.tags]
+        .some((value) => value.toLowerCase().includes(keyword)));
+  });
+  const groups = { open: visible.filter(isOpen), upcoming: visible.filter((item) => item.status === 'upcoming'),
+    unannounced: visible.filter((item) => item.status === 'unannounced'), closed: visible.filter((item) => item.status === 'closed') };
+  const present = ranked.find((item) => item.competition.id === requestedDetail);
+  const detailResource = useResource<CompetitionDetails>(account ? api : request, requestedDetail && !present
+    ? `${account ? '' : '/content'}/competitions/${encodeURIComponent(requestedDetail)}` : null, account?.id);
+  const detail = present ?? (detailResource.data ? rankCompetitions(profile, [competitionFromAPI(detailResource.data)], publicPolicy, { today, windowDays: Infinity })[0] : null);
+  const openDetail = (item: RankedCompetition) => setParams((previous) => {
+    const next = new URLSearchParams(previous);
+    next.set('detail', item.competition.id);
+    return next;
+  }, { replace: true });
+  const closeDetail = () => setParams((previous) => {
+    const next = new URLSearchParams(previous);
+    next.delete('detail');
+    return next;
+  }, { replace: true });
 
   const card = (item: RankedCompetition) => (
     <CompetitionCard
@@ -103,6 +121,10 @@ export function CompetitionsPage() {
           <select aria-label="按组队方式筛选" className="rounded border bg-background px-2 text-sm" value={team} onChange={(event) => setTeam(event.target.value)}>
             <option value="">全部组队方式</option><option value="solo">个人</option><option value="team">组队</option><option value="both">个人或组队</option>
           </select>
+          {account ? <select aria-label="按学院认定筛选" className="rounded border bg-background px-2 text-sm" value={recognition} onChange={(event) => setRecognition(event.target.value)}>
+            <option value="">全部认定状态</option><option value="listed">规则列明</option><option value="applicable">满足条件可申请</option>
+            <option value="excluded">规则明确排除</option><option value="unverified">待核实</option>
+          </select> : null}
           {!account ? <Button asChild size="sm" variant="outline"><Link to="/auth">登录保存计划</Link></Button> : null}
         </div>
         {loading || error || !crawledAt ? null : <DataFreshness crawledAt={crawledAt} total={competitions.length} open={openTotal} />}
@@ -133,7 +155,7 @@ export function CompetitionsPage() {
           title="没有符合条件的比赛"
           description="可切换其他级别，或显示全部"
           action={
-            <Button size="sm" variant="outline" onClick={() => { setLevel('全部'); setQuery(''); setGrade(''); setTeam(''); }}>
+            <Button size="sm" variant="outline" onClick={() => { setLevel('全部'); setQuery(''); setGrade(''); setTeam(''); setRecognition(''); setPage({ criteria: '', cursor: '' }); }}>
               显示全部
             </Button>
           }
@@ -182,14 +204,21 @@ export function CompetitionsPage() {
         </>
       ) : null}
 
+      {requestedDetail && !detail ? (detailResource.loading ? <p role="status">正在读取比赛…</p> : detailResource.error ?
+        <p role="alert">{detailResource.error} <Button size="sm" onClick={detailResource.reload}>重试</Button></p> : null) : null}
+      {account && (cursor || list.data?.nextCursor) ? <div className="flex gap-2">
+        {cursor ? <Button variant="outline" onClick={() => setPage({ criteria: criteriaKey, cursor: '' })}>返回第一页</Button> : null}
+        {list.data?.nextCursor ? <Button variant="outline" onClick={() => setPage({ criteria: criteriaKey, cursor: list.data?.nextCursor ?? '' })}>下一页</Button> : null}
+      </div> : null}
+      {account ? <CompetitionLeads /> : null}
       <CompetitionDetail
         item={detail}
-        open={detailOpen}
+        open={Boolean(requestedDetail && detail)}
         inPlan={detail ? has(detail.competition.id) : false}
         onToggle={() => {
           if (detail) void toggle(detail.competition.id);
         }}
-        onClose={() => setDetailOpen(false)}
+        onClose={closeDetail}
       />
     </div>
   );
@@ -198,6 +227,10 @@ export function CompetitionsPage() {
 export function PlanPage() {
   const { items, loading, error, reload, toggle } = usePlan();
   const { today } = useData();
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (!loading && hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
+  }, [loading, hash]);
   const planEntries = items.map((competition) => ({
     competition,
     closed: competition.status === 'closed' || competition.registrationEnd < today,
@@ -285,7 +318,7 @@ function PlanItem({ competition, onRemove }: { competition: Competition; onRemov
   }
 
   return (
-    <SectionCard title={competition.name}
+    <div id={competition.id} className="scroll-mt-18"><SectionCard title={competition.name}
       description={competition.registrationEnd ? `报名截止 ${competition.registrationEnd}` : '报名截止时间待公布'}
       accent="competition" actions={<Button variant="ghost" size="sm" onClick={onRemove}>移出计划</Button>}>
       {plan.loading && !record ? <p role="status">正在读取计划…</p> : null}
@@ -327,7 +360,7 @@ function PlanItem({ competition, onRemove }: { competition: Competition; onRemov
             <Button size="sm" variant="ghost" disabled={busy} onClick={() => setDraft(null)}>取消</Button></> : null}
         </div>
       </div> : null}
-    </SectionCard>
+    </SectionCard></div>
   );
 }
 
