@@ -412,22 +412,22 @@ export function CoursesPage() {
           </details>
         </div> : null}
 
-        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <div className="order-2 space-y-6 xl:order-1">
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <div className="order-2 space-y-6 lg:order-1">
             <section className="space-y-3" aria-label="本学期在修课程">
               <GroupTitle title="在修课程" count={`${inProgress.length} 门`} />
-              {inProgress.length ? <div className="grid gap-4 md:grid-cols-2">{inProgress.map(renderCourse)}</div>
+              {inProgress.length ? <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">{inProgress.map(renderCourse)}</div>
                 : syncing ? <p role="status" className="text-sm">正在同步课表…</p>
                   : <EmptyState title="本学期还没有在修课程" description="同步冰岩课表或手动添加课程后显示"
                     action={<Button size="sm" variant="outline" onClick={() => openTools('course-editor')}>手动添加课程</Button>} />}
               {currentCompleted.length ? <div className="space-y-3 pt-2">
                 <GroupTitle title="本学期已出分" count={`${currentCompleted.length} 门`} />
-                <div className="grid gap-4 md:grid-cols-2">{currentCompleted.map(renderCourse)}</div>
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">{currentCompleted.map(renderCourse)}</div>
               </div> : null}
             </section>
           </div>
 
-          <aside className="order-1 space-y-6 xl:order-2">
+          <aside className="order-1 space-y-6 lg:order-2">
             {examEntries.length ? <SectionCard title="本学期考试" description="时间按课表推算，考场以教务处通知为准" accent="course" className="bg-warning-soft/45">
               <ul className="divide-y">
                 {examEntries.map((entry) => <li key={entry.key} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2 text-sm">

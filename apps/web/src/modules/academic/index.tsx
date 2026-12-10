@@ -573,7 +573,7 @@ function AcademicContent({ profile }: { profile: Profile }) {
         />
       ) : null}
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="space-y-6">
           <OverviewCard model={model} target={target} onTarget={setTargetDraft} />
           <SemesterLedger entries={model.ledger} />
