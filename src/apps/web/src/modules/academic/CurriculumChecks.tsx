@@ -5,6 +5,7 @@ import { courseMembershipID, useAcademicCatalog } from '@/app/academic-data';
 import { useResource } from '@/app/resources';
 import { useApp } from '@/app/store';
 import { SectionCard } from '@/components/common';
+import { FieldSelect } from '@/components/FieldSelect';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -24,17 +25,17 @@ export function CurriculumMemberships({ courses }: { courses: CourseRecord[] }) 
           const id = courseMembershipID(course);
           return <li className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm" key={course.id}>
             <span>{course.name} {course.term}</span>
-            <select aria-label={`${course.name}所属模块`} className="max-w-full rounded border bg-background p-1"
-              value={assigned.get(id) ?? ''} disabled={Boolean(busy) || memberships.loading} onChange={async (event) => {
+            <FieldSelect className="w-auto min-w-44" label={`${course.name}所属模块`} value={assigned.get(id) ?? ''}
+              disabled={Boolean(busy) || memberships.loading}
+              options={[{ value: '', label: course.moduleId && !assigned.get(id)
+                ? `自动匹配：${details.data?.modules.find((module) => module.id === course.moduleId)?.name ?? '培养方案'}` : '使用自动匹配' },
+                ...(details.data?.modules ?? []).map((module) => ({ value: module.id, label: module.name }))]}
+              onChange={async (next) => {
                 setBusy(course.id); setError('');
-                try { await assign(id, event.target.value); }
+                try { await assign(id, next); }
                 catch (cause) { setError(describeError(cause)); }
                 finally { setBusy(undefined); }
-              }}>
-              <option value="">{course.moduleId && !assigned.get(id)
-                ? `自动匹配：${details.data?.modules.find((module) => module.id === course.moduleId)?.name ?? '培养方案'}` : '使用自动匹配'}</option>
-              {details.data?.modules.map((module) => <option key={module.id} value={module.id}>{module.name}</option>)}
-            </select>
+              }} />
           </li>;
         })}
       </ul>
@@ -73,9 +74,11 @@ export function ExtracurricularCredits() {
       <fieldset className="grid gap-2 sm:grid-cols-3" disabled={busy}>
         <Label className="flex flex-col items-start">活动名称<Input required maxLength={80} value={name} onChange={(event) => setName(event.target.value)} /></Label>
         <Label className="flex flex-col items-start">活动学分<Input required type="number" min="0.5" max="20" step="any" value={credits} onChange={(event) => setCredits(event.target.value)} /></Label>
-        <Label className="flex flex-col items-start">课外类别<select className="rounded border bg-background p-1" value={pool} onChange={(event) => setPool(event.target.value)}>
-          <option value="required">课外必修</option><option value="elective">课外选修</option>
-        </select></Label>
+        <div className="space-y-1.5">
+          <Label htmlFor="extracurricular-pool">课外类别</Label>
+          <FieldSelect id="extracurricular-pool" label="课外类别" value={pool} onChange={setPool}
+            options={[{ value: 'required', label: '课外必修' }, { value: 'elective', label: '课外选修' }]} />
+        </div>
       </fieldset>
       <Button size="sm" disabled={busy}>添加课外学分</Button>
     </form>

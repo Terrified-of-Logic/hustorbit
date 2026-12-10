@@ -3,6 +3,7 @@ import { describeError } from '@/app/api';
 import { useResource } from '@/app/resources';
 import { useApp } from '@/app/store';
 import { SectionCard } from '@/components/common';
+import { FieldSelect } from '@/components/FieldSelect';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -46,12 +47,14 @@ export function CompetitionLeads() {
         } catch (cause) { setMessage(describeError(cause)); }
         finally { setBusy(false); }
       }}>
-        <Label>线索类型<select className="rounded border bg-background p-1" value={kind} onChange={(event) => setKind(event.target.value)}>
-          <option value="new">新比赛</option><option value="correction">报告更正</option>
-        </select></Label>
+        <div className="space-y-1.5">
+          <Label htmlFor="lead-kind">线索类型</Label>
+          <FieldSelect id="lead-kind" label="线索类型" value={kind} onChange={setKind}
+            options={[{ value: 'new', label: '新比赛' }, { value: 'correction', label: '报告更正' }]} />
+        </div>
         <Label className="flex flex-col items-start">线索标题<Input maxLength={100} required value={title} onChange={(event) => setTitle(event.target.value)} /></Label>
         <Label className="flex flex-col items-start">公开来源链接<Input type="url" maxLength={1024} required value={url} onChange={(event) => setURL(event.target.value)} /></Label>
-        <Label className="flex flex-col items-start">线索说明<Textarea maxLength={1000} required value={description} onChange={(event) => setDescription(event.target.value)} /></Label>
+        <Label className="flex flex-col items-start">线索说明<Textarea className="max-h-40 resize-y" rows={3} maxLength={1000} required value={description} onChange={(event) => setDescription(event.target.value)} /></Label>
         <Button size="sm" disabled={busy}>提交线索</Button>
       </form>
       {message ? <p role="status" className="text-sm">{message}</p> : null}

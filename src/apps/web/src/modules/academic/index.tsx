@@ -27,6 +27,7 @@ import type {
 } from '@hustorbit/rules';
 import { currentTerm, useApp, useBingyan, useProfile, useSettings } from '@/app/store';
 import { EmptyState, Metric, PageHeader, ScoreRing, SectionCard, StateBanner } from '@/components/common';
+import { FieldSelect } from '@/components/FieldSelect';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -522,19 +523,17 @@ function AcademicContent({ profile }: { profile: Profile }) {
       <SummaryMetrics model={model} target={target} onTarget={setTargetDraft} />
 
       {catalog.items.length > 1 ? <SectionCard title="选择培养方案" description="按专业方向或班型确认适用版本">
-        <select aria-label="选择培养方案" className="max-w-full rounded border bg-background p-2 text-sm"
-          disabled={choosing} value={catalog.selected?.id ?? ''} onChange={async (event) => {
-            const id = event.target.value;
+        <FieldSelect className="max-w-md" label="选择培养方案" disabled={choosing} value={catalog.selected?.id ?? ''}
+          placeholder="请选择"
+          options={catalog.items.map((item) => ({ value: item.id, label: `${item.direction || item.major} · ${item.version}${item.durationYears ? ` · ${item.durationYears} 年制` : ''}` }))}
+          onChange={async (id) => {
             if (!id) return;
             setChoosing(true);
             setChoiceError('');
             try { await catalog.select(id); feed.reload(); }
             catch (cause) { setChoiceError(describeError(cause)); }
             finally { setChoosing(false); }
-          }}>
-          <option value="">请选择</option>
-          {catalog.items.map((item) => <option key={item.id} value={item.id}>{item.direction || item.major} · {item.version}{item.durationYears ? ` · ${item.durationYears} 年制` : ''}</option>)}
-        </select>
+          }} />
         {choiceError ? <p role="alert">{choiceError}</p> : null}
       </SectionCard> : null}
 

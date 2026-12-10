@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, LayoutGroup, useReducedMotion } from 'framer-motion';
 import { cn } from 'cn';
 import { Bell, LogOut, MessageSquare, User } from 'lucide-react';
@@ -59,7 +59,7 @@ function TopNav({ onChat }: { onChat: () => void }) {
           </nav>
         </LayoutGroup>
         <div className="ml-auto flex items-center gap-2">
-          <Button variant="ghost" size="icon" className="xl:hidden" aria-label="打开对话" onClick={onChat}>
+          <Button variant="ghost" size="icon" aria-label="打开对话" onClick={onChat}>
             <MessageSquare />
           </Button>
           <Button asChild variant="ghost" size="icon" aria-label="通知"><NavLink to="/app/notifications"><Bell /></NavLink></Button>
@@ -125,15 +125,11 @@ export function AppShell() {
   const location = useLocation();
   const reduce = useReducedMotion();
   const [chatOpen, setChatOpen] = useState(false);
-  const desktopChat = useRef<HTMLElement>(null);
 
-  function openChat() {
-    if (desktopChat.current?.getClientRects().length) {
-      desktopChat.current.querySelector('textarea')?.focus();
-    } else {
-      setChatOpen(true);
-    }
-  }
+  // 长页跳短页时浏览器保留旧 scrollY，标题会落在视口外；hash 跳转由目标页自己滚。
+  useEffect(() => {
+    if (!location.hash) window.scrollTo(0, 0);
+  }, [location.pathname, location.hash]);
 
   if (!account) return <Navigate to="/auth" replace />;
   if (!profile) return <Navigate to="/onboarding" replace />;
@@ -141,25 +137,23 @@ export function AppShell() {
   return (
     <CandidatesProvider key={account.id}>
       <div className="min-h-screen bg-paper">
-        <TopNav onChat={openChat} />
-        {location.pathname !== '/app/account' ? <ProfileBand /> : null}
-        <div className="mx-auto flex w-full max-w-[1480px] items-start gap-6 px-4 py-8 pb-24 lg:px-6 lg:pb-8">
-          <main className="min-w-0 flex-1 space-y-8">
+        <TopNav onChat={() => setChatOpen(true)} />
+        {/* 画像带 239px 高，只有首页需要；其余页面首屏留给主任务。 */}
+        {location.pathname === '/app/home' ? <ProfileBand /> : null}
+        <div className="mx-auto w-full max-w-[1480px] px-4 py-8 pb-24 lg:px-6 lg:pb-12">
+          <main className="mx-auto w-full max-w-[1080px]">
             <motion.div
               key={location.pathname}
               initial={reduce ? false : { opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             >
-              <Outlet context={{ openChat }} />
+              <Outlet />
             </motion.div>
           </main>
-          <aside ref={desktopChat} className="sticky top-20 hidden w-[360px] shrink-0 xl:block">
-            <ChatPanel key={chatRevision} />
-          </aside>
         </div>
         <Sheet open={chatOpen} onOpenChange={setChatOpen}>
-          <SheetContent side="right" className="w-full gap-0 p-0 sm:max-w-[380px]">
+          <SheetContent side="right" className="w-full! max-w-[420px]! gap-0 p-0">
             <SheetTitle className="sr-only">对话</SheetTitle>
             <SheetDescription className="sr-only">向 Hustorbit 助手提问</SheetDescription>
             <ChatPanel key={chatRevision} onOpenSettings={() => setChatOpen(false)} />

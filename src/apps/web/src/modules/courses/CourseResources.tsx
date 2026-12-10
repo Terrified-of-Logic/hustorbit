@@ -4,7 +4,7 @@ import { useResource } from '@/app/resources';
 import { describeError } from '@/app/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { SectionCard } from '@/components/common';
+import { Label } from '@/components/ui/label';
 
 interface Reply { id: string; author: string; content: string; replies?: Reply[] }
 interface Review extends Reply { rating: string; replyCount?: number; reply_count?: number }
@@ -17,8 +17,8 @@ export const CREDIT_SOURCES: Record<string, string> = {
 };
 
 function Replies({ items }: { items: Reply[] }) {
-  return <ul className="ml-3 space-y-2 border-l pl-3 text-sm">{items.map((item) => <li key={item.id}>
-    <p>{item.author || '匿名'}：{item.content}</p>
+  return <ul className="ml-3 space-y-2 border-l border-line pl-3 text-sm">{items.map((item) => <li key={item.id}>
+    <p className="break-words"><span className="text-muted-foreground">{item.author || '匿名'}：</span>{item.content}</p>
     {item.replies?.length ? <Replies items={item.replies} /> : null}
   </li>)}</ul>;
 }
@@ -30,7 +30,7 @@ function ReviewItem({ review }: { review: Review }) {
   const count = review.replyCount ?? review.reply_count ?? 0;
   return <li className="space-y-2 py-2">
     <p className="text-sm"><strong>{review.author || '匿名'}</strong> · {review.rating}</p>
-    <p className="whitespace-pre-wrap text-sm">{review.content}</p>
+    <p className="whitespace-pre-wrap break-words text-sm">{review.content}</p>
     {count > 0 ? <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(!open)}>{open ? '收起回复' : `查看 ${count} 条回复`}</Button> : null}
     {thread.loading ? <p role="status">正在读取回复…</p> : null}
     {thread.error ? <p role="alert">{thread.error}</p> : null}
@@ -46,14 +46,15 @@ export function CourseEvaluation({ path }: { path: string }) {
   const result = evaluation.data;
   if (!result) return null;
   return <div className="space-y-2">
-    <p className="text-sm">{result.reviewCount ?? result.review_count ?? 0} 条评价
-      {result.quality != null ? ` · 质量 ${result.quality.toFixed(2)}（1–3，越低越好）` : ' · 暂无综合评分'}</p>
+    <p className="text-sm text-muted-foreground">{result.reviewCount ?? result.review_count ?? 0} 条评价
+      {result.quality != null ? ` · 质量 ${result.quality.toFixed(2)}（1–3，越低越好）` : ''}</p>
     <ul className="divide-y">{(result.reviews ?? []).map((review) => <ReviewItem key={review.id} review={review} />)}</ul>
   </div>;
 }
 
-export function CourseResources({ id, name, mode, onClose, onCredits }: {
-  id: string; name: string; mode: 'materials' | 'evaluation' | 'credits'; onClose: () => void; onCredits: () => void;
+/** 面板内容本身不带卡片：标题和关闭由 Sheet 提供，之前插在页面中段时结果出现在视口之外。 */
+export function CourseResources({ id, mode, onCredits }: {
+  id: string; mode: 'materials' | 'evaluation' | 'credits'; onCredits: () => void;
 }) {
   const { api, account } = useApp();
   const path = `/courses/${encodeURIComponent(id)}`;
@@ -71,46 +72,55 @@ export function CourseResources({ id, name, mode, onClose, onCredits }: {
     try {
       await api(`${path}/credits/confirm`, { method: 'POST', body: { value: number, source } });
       onCredits();
+      credits.reload();
       setMessage('已确认学分');
     } catch (error) { setMessage(describeError(error)); }
     finally { setBusy(false); }
   }
 
-  const source = mode === 'materials' ? materials : credits;
-  return <SectionCard title={`${name} · ${{ materials: '1037wiki 资料', evaluation: '课程评价', credits: '学分核对' }[mode]}`}
-    actions={<Button variant="ghost" size="sm" onClick={onClose}>关闭</Button>}>
-    {mode === 'evaluation' ? <CourseEvaluation path={`${path}/evaluation`} /> : null}
-    {source.loading ? <p role="status">正在读取…</p> : null}
-    {source.error ? <p role="alert">{source.error} <Button size="sm" onClick={source.reload}>重试</Button></p> : null}
-    {materials.data ? <div className="space-y-2 text-sm">
-      {materials.data.items.length ? <ul className="space-y-2">{materials.data.items.map((item) => <li key={item.id}>
-        <a href={item.url} target="_blank" rel="noreferrer" className="underline">{item.title}</a> {item.category}
-      </li>)}</ul> : <p>暂无匹配资料</p>}
+  if (mode === 'evaluation') return <CourseEvaluation path={`${path}/evaluation`} />;
+
+  if (mode === 'materials') {
+    return <div className="space-y-3 text-sm">
+      {materials.error ? <p role="alert">{materials.error} <Button size="sm" onClick={materials.reload}>重试</Button></p> : null}
+      {materials.loading && !materials.data ? <p role="status">正在读取…</p> : null}
+      {materials.data ? (materials.data.items.length ? <ul className="space-y-2">{materials.data.items.map((item) => <li key={item.id}>
+        <a href={item.url} target="_blank" rel="noreferrer" className="underline">{item.title}</a>
+        {item.category ? <span className="text-muted-foreground"> · {item.category}</span> : null}
+      </li>)}</ul> : <p className="text-muted-foreground">暂无匹配资料</p>) : null}
       <div className="flex gap-2">
-        <Button size="sm" variant="outline" disabled={page === 1} onClick={() => setPage(page - 1)}>上一页</Button>
-        <Button size="sm" variant="outline" disabled={!materials.data.hasMore} onClick={() => setPage(page + 1)}>下一页</Button>
+        <Button size="sm" variant="outline" disabled={page === 1 || materials.loading} onClick={() => setPage(page - 1)}>上一页</Button>
+        <Button size="sm" variant="outline" disabled={!materials.data?.hasMore || materials.loading} onClick={() => setPage(page + 1)}>下一页</Button>
       </div>
-    </div> : null}
-    {mode === 'credits' ? <div className="space-y-2 text-sm">
-      {(credits.data?.candidates ?? []).map((item, index) => <p key={index}>
-        {item.value} 学分 · {CREDIT_SOURCES[item.source] ?? item.source} · {item.basis} {item.ambiguity}
-        <Button className="ml-2" size="sm" variant="outline" disabled={busy} onClick={() => void confirm(item.value, item.source)}>确认</Button>
-      </p>)}
-      <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); void confirm(Number(value), 'user'); }}>
-        <Input aria-label="手动确认学分" type="number" min={0.5} max={10} step="any" required value={value} onChange={(event) => setValue(event.target.value)} />
-        <Button size="sm" disabled={busy}>确认自填学分</Button>
-      </form>
-      <Button size="sm" variant="ghost" disabled={busy} onClick={async () => {
-        setBusy(true); setMessage('');
-        try {
-          await api(`${path}/credits/confirm`, { method: 'DELETE' });
-          credits.reload(); onCredits(); setMessage('已恢复自动学分');
-        } catch (error) { setMessage(describeError(error)); }
-        finally { setBusy(false); }
-      }}>恢复自动学分</Button>
-      {message ? <p role="status">{message}</p> : null}
-    </div> : null}
-  </SectionCard>;
+    </div>;
+  }
+
+  return <div className="space-y-4 text-sm">
+    {credits.error ? <p role="alert">{credits.error} <Button size="sm" onClick={credits.reload}>重试</Button></p> : null}
+    {credits.loading && !credits.data ? <p role="status">正在读取…</p> : null}
+    {credits.data?.candidates.length ? <ul className="space-y-2">{credits.data.candidates.map((item, index) => <li key={index} className="space-y-1 border border-line p-3">
+      <p className="font-medium tabular">{item.value} 学分 · {CREDIT_SOURCES[item.source] ?? item.source}</p>
+      <p className="text-muted-foreground">{item.basis}</p>
+      {item.ambiguity ? <p className="text-warning-ink">待核实：{item.ambiguity}</p> : null}
+      <Button size="sm" variant="outline" disabled={busy} onClick={() => void confirm(item.value, item.source)}>采用这个学分</Button>
+    </li>)}</ul> : credits.data ? <p className="text-muted-foreground">没有候选学分，可以自己填。</p> : null}
+    <form className="space-y-2" onSubmit={(event) => { event.preventDefault(); void confirm(Number(value), 'user'); }}>
+      <Label htmlFor="manual-credit" className="flex-col items-start">自填学分</Label>
+      <div className="flex gap-2">
+        <Input id="manual-credit" type="number" min={0.5} max={10} step="any" required value={value} onChange={(event) => setValue(event.target.value)} />
+        <Button size="sm" disabled={busy}>确认</Button>
+      </div>
+    </form>
+    <Button size="sm" variant="ghost" disabled={busy} onClick={async () => {
+      setBusy(true); setMessage('');
+      try {
+        await api(`${path}/credits/confirm`, { method: 'DELETE' });
+        credits.reload(); onCredits(); setMessage('已恢复自动学分');
+      } catch (error) { setMessage(describeError(error)); }
+      finally { setBusy(false); }
+    }}>恢复自动学分</Button>
+    {message ? <p role="status">{message}</p> : null}
+  </div>;
 }
 
 interface CatalogCourse { name: string; teacher: string; review_count: number; credit?: number }
@@ -122,29 +132,29 @@ export function CourseSearch() {
   const [selected, setSelected] = useState<CatalogCourse>();
   const result = useResource<{ items: CatalogCourse[]; has_more: boolean }>(api, search.keyword
     ? `/bingyan/courses/search?${new URLSearchParams({ keyword: search.keyword, page: String(search.page) })}` : null, account?.id);
-  return <SectionCard title="课程搜索" description="按课程名或教师查找爱选修评价">
+  return <div className="space-y-3">
     <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); setSelected(undefined); setSearch({ keyword: query.trim(), page: 1 }); }}>
-      <Input aria-label="课程或教师" maxLength={50} required value={query} onChange={(event) => setQuery(event.target.value)} />
-      <Button size="sm">搜索课程</Button>
+      <Input aria-label="课程或教师" maxLength={50} required value={query} onChange={(event) => setQuery(event.target.value)} placeholder="课程名或教师" />
+      <Button size="sm">搜索</Button>
     </form>
-    {result.loading ? <p role="status" className="mt-2">正在搜索…</p> : null}
-    {result.error ? <p role="alert" className="mt-2">{result.error}</p> : null}
-    {result.data ? <div className="mt-2 space-y-2">
+    {result.loading && !result.data ? <p role="status" className="text-sm">正在搜索…</p> : null}
+    {result.error ? <p role="alert" className="text-sm">{result.error}</p> : null}
+    {result.data ? <div className="space-y-2">
       {result.data.items.length ? <ul className="divide-y">{result.data.items.map((item) =>
         <li key={JSON.stringify([item.name, item.teacher])} className="flex items-center justify-between gap-2 py-2 text-sm">
           <span>{item.name} · {item.teacher} · {item.review_count} 条评价</span>
           <Button size="sm" variant="outline" onClick={() => setSelected(item)}>查看评价</Button>
-        </li>)}</ul> : <p className="text-sm">没有匹配课程</p>}
+        </li>)}</ul> : <p className="text-sm text-muted-foreground">没有匹配课程</p>}
       <div className="flex gap-2">
-        <Button size="sm" variant="outline" disabled={search.page === 1}
+        <Button size="sm" variant="outline" disabled={search.page === 1 || result.loading}
           onClick={() => { setSelected(undefined); setSearch({ ...search, page: search.page - 1 }); }}>上一页</Button>
-        <Button size="sm" variant="outline" disabled={!result.data.has_more}
+        <Button size="sm" variant="outline" disabled={!result.data.has_more || result.loading}
           onClick={() => { setSelected(undefined); setSearch({ ...search, page: search.page + 1 }); }}>下一页</Button>
       </div>
     </div> : null}
-    {selected ? <div className="mt-3 border-t pt-3">
-      <h3 className="mb-2 font-medium">{selected.name} · {selected.teacher}</h3>
+    {selected ? <div className="space-y-2 border-t border-line pt-3">
+      <h3 className="font-medium">{selected.name} · {selected.teacher}</h3>
       <CourseEvaluation path={`/bingyan/courses/detail?${new URLSearchParams({ name: selected.name, teacher: selected.teacher })}`} />
     </div> : null}
-  </SectionCard>;
+  </div>;
 }

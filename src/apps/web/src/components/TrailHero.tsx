@@ -3,11 +3,12 @@ import { Link, useNavigate } from 'react-router';
 import heroGrain from '@/assets/hero-grain.png';
 import logoCream from '@/assets/logo-cream.svg';
 import './TrailHero.css';
-import { mountTrailScene } from './TrailHeroScene';
 
 const LEAVE_MS = 320;
 
-/** 未登录访客的首屏，按 design/trail-preview/hero-kandinsky.html 1:1 复刻。 */
+/** 未登录访客的首屏，按 design/trail-preview/hero-kandinsky.html 1:1 复刻。
+ * three.js 场景按需加载，且只在首屏可见时渲染；WebGL 起不来时保留静态夜空，文字照常显示。
+ */
 export function TrailHero() {
   const hostRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
@@ -15,8 +16,18 @@ export function TrailHero() {
   const leaveTimer = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!hostRef.current) return;
-    return mountTrailScene(hostRef.current);
+    const host = hostRef.current;
+    if (!host) return;
+    let dispose: (() => void) | undefined;
+    let cancelled = false;
+    void import('./TrailHeroScene')
+      .then((module) => {
+        if (cancelled) return;
+        try { dispose = module.mountTrailScene(host); }
+        catch { /* 没有 WebGL：保持 .ground 渐变底，文字和 CTA 不受影响。 */ }
+      })
+      .catch(() => undefined);
+    return () => { cancelled = true; dispose?.(); };
   }, []);
 
   useEffect(
@@ -76,7 +87,7 @@ export function TrailHero() {
               </h1>
 
               <div className="lede-body">
-                <p>填学院、年级、兴趣三项，一站式获取比赛报名最新信息、各类课程对加权分数的影响、向着你的目标充满活力地前进。</p>
+                <p>填学院、专业、年级和兴趣，查看还能报的比赛、每门课对加权的影响、离目标还差多少。</p>
                 <Link className="cta" to="/auth" onClick={start}>
                   <span>开始</span>
                   <span className="arrow" />

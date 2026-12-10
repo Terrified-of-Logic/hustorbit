@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { AcademicCatalogProvider } from '@/app/academic-data';
 import { AppProvider, DataProvider, useApp } from '@/app/store';
 import { AppShell } from '@/components/AppShell';
+import { Logo } from '@/components/Logo';
 import { Button } from '@/components/ui/button';
 import { RecommendationPage } from '@/modules/academic/Recommendation';
 import { AcademicPage } from '@/modules/academic';
@@ -19,16 +20,18 @@ import { OnboardingPage } from '@/pages/Onboarding';
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { account, sessionStatus, sessionError, restoreSession, logout } = useApp();
+  // 之前是一行左上角文字，弱网下像坏页；现在居中并给骨架。
   if (sessionStatus === 'loading') {
     return (
-      <main className="mx-auto max-w-md px-6 py-20">
+      <main className="mx-auto max-w-md space-y-4 px-6 py-24 text-center">
         <p role="status" className="body-text">正在恢复登录…</p>
+        <div aria-hidden className="mx-auto h-1 w-32 bg-paper-2" />
       </main>
     );
   }
   if (sessionStatus === 'error') {
     return (
-      <main className="mx-auto max-w-md space-y-4 px-6 py-20">
+      <main className="mx-auto max-w-md space-y-4 px-6 py-24">
         <p role="alert" className="text-[14px] leading-[24px] text-destructive-ink">{sessionError}</p>
         <div className="flex gap-2">
           <Button onClick={() => void restoreSession()}>重试</Button>
@@ -40,6 +43,21 @@ function RequireAuth({ children }: { children: ReactNode }) {
   return account ? children : <Navigate to="/auth" replace />;
 }
 
+/** 公开竞赛页之前是裸 <main>：没有返回路径，宽度也是第三套（1152 / 1480 / 1200）。 */
+function PublicLayout({ children }: { children: ReactNode }) {
+  return (
+    <div className="min-h-screen bg-paper">
+      <header className="border-b border-line bg-paper">
+        <div className="mx-auto flex h-14 w-full max-w-[1080px] items-center gap-4 px-4 lg:px-6">
+          <a href="/" aria-label="回到 Hustorbit 首页"><Logo /></a>
+          <a href="/auth" className="ml-auto text-[14px] leading-[20px] underline underline-offset-4">登录 / 注册</a>
+        </div>
+      </header>
+      <main className="mx-auto w-full max-w-[1080px] px-4 py-8 lg:px-6">{children}</main>
+    </div>
+  );
+}
+
 export default function App() {
   return (
     <AppProvider>
@@ -48,7 +66,7 @@ export default function App() {
           <BrowserRouter>
             <Routes>
               <Route path="/" element={<LandingPage />} />
-              <Route path="/competitions" element={<main className="mx-auto max-w-6xl px-4 py-8"><CompetitionsPage /></main>} />
+              <Route path="/competitions" element={<PublicLayout><CompetitionsPage /></PublicLayout>} />
               <Route path="/auth" element={<AuthPage />} />
               <Route
                 path="/onboarding"

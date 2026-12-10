@@ -22,6 +22,7 @@
 .trail-hero .hero {
   position: relative;
   min-height: 100vh;
+  min-height: 100svh;
   overflow: hidden;
 }
 
@@ -255,22 +256,23 @@
   color: #b08d57;
 }
 
-@media (min-width: 1480px) {
+@media (min-width: 861px) {
+  /* 1440 笔记本之前拿到的是 40px 的「缩小版」，到 1480 才跳成 108px；改成按视口连续缩放。 */
   .trail-hero .lede {
-    max-width: max(580px, min(660px, calc(46vw - var(--inset))));
+    max-width: max(520px, min(660px, calc(46vw - var(--inset))));
   }
 
   .trail-hero .lede h1 {
-    font-size: 108px;
+    font-size: clamp(40px, 7.2vw, 108px);
   }
 
   .trail-hero .lede h1 .lede-cn {
-    margin-top: 24px;
-    font-size: 30px;
+    margin-top: clamp(16px, 1.6vw, 24px);
+    font-size: clamp(20px, 2.1vw, 30px);
   }
 
   .trail-hero .lede-body {
-    margin-top: 108px;
+    margin-top: clamp(40px, 7.3vw, 108px);
   }
 
   .trail-hero .lede-body::before {
@@ -291,11 +293,11 @@
   }
 
   .trail-hero .bottom {
-    margin-top: 108px;
+    margin-top: clamp(40px, 7.3vw, 108px);
   }
 
   .trail-hero .bottom b {
-    font-size: 20px;
+    font-size: clamp(16px, 1.4vw, 20px);
   }
 
   .trail-hero .bottom div {
@@ -315,6 +317,11 @@
 
   .trail-hero .top .rule {
     min-width: 24px;
+  }
+
+  /* 390px 宽时作者名会被裁在右边缘；手机端不显示这行署名。 */
+  .trail-hero .top .author {
+    display: none;
   }
 
   .trail-hero .mid {
@@ -345,11 +352,14 @@
 
   .trail-hero .bottom {
     grid-template-columns: 1fr;
+    gap: 12px;
     margin-top: 32px;
   }
 
-  .trail-hero .bottom div:nth-child(n + 2) {
-    display: none;
+  .trail-hero .bottom div {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
   }
 }
 

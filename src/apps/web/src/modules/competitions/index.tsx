@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, X } from 'lucide-react';
+import { cn } from 'cn';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { addDays, presentCompetition } from '@hustorbit/rules';
 import type { Competition, RankedCompetition } from '@hustorbit/rules';
@@ -14,11 +15,13 @@ import { CompetitionDetail } from './CompetitionDetail';
 import { DeadlineOrbit } from './DeadlineOrbit';
 import { LEVELS, isOpen, type LevelFilter } from './labels';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { uid } from '@/lib/format';
 import { describeError, request, type PlanRecord, type PlanTask } from '@/app/api';
 import { useResource } from '@/app/resources';
 import { competitionFromAPI, rankingFromAPI, type CompetitionDetails, type CompetitionList } from '@/app/competition-data';
 import { CompetitionLeads } from './CompetitionLeads';
+import { FieldSelect } from '@/components/FieldSelect';
 
 export function CompetitionsPage() {
   const { account, api, personalization } = useApp();
@@ -108,19 +111,15 @@ export function CompetitionsPage() {
           variant="bar"
           actions={<LevelFilterBar value={level} onChange={setLevel} />}
         />
-        <div className="flex flex-wrap gap-2">
-          <Input aria-label="搜索比赛" placeholder="搜索比赛、主办方或方向" className="sm:max-w-xs" value={query} onChange={(event) => setQuery(event.target.value)} />
-          <select aria-label="按年级筛选" className="rounded border bg-background px-2 text-sm" value={grade} onChange={(event) => setGrade(event.target.value)}>
-            <option value="">全部年级</option>
-            {['大一', '大二', '大三', '大四'].map((value) => <option key={value}>{value}</option>)}
-          </select>
-          <select aria-label="按组队方式筛选" className="rounded border bg-background px-2 text-sm" value={team} onChange={(event) => setTeam(event.target.value)}>
-            <option value="">全部组队方式</option><option value="solo">个人</option><option value="team">组队</option><option value="both">个人或组队</option>
-          </select>
-          {account ? <select aria-label="按学院认定筛选" className="rounded border bg-background px-2 text-sm" value={recognition} onChange={(event) => setRecognition(event.target.value)}>
-            <option value="">全部认定状态</option><option value="listed">规则列明</option><option value="applicable">满足条件可申请</option>
-            <option value="excluded">规则明确排除</option><option value="unverified">待核实</option>
-          </select> : null}
+        <div className="grid gap-2 sm:grid-cols-2 xl:flex xl:flex-wrap">
+          <Input aria-label="搜索比赛" placeholder="搜索比赛、主办方或方向" className="xl:max-w-xs" value={query} onChange={(event) => setQuery(event.target.value)} />
+          <FieldSelect className="xl:w-auto" label="按年级筛选" value={grade} onChange={setGrade}
+            options={[{ value: '', label: '全部年级' }, ...['大一', '大二', '大三', '大四'].map((value) => ({ value, label: value }))]} />
+          <FieldSelect className="xl:w-auto" label="按组队方式筛选" value={team} onChange={setTeam}
+            options={[{ value: '', label: '全部组队方式' }, { value: 'solo', label: '个人' }, { value: 'team', label: '组队' }, { value: 'both', label: '个人或组队' }]} />
+          {account ? <FieldSelect className="xl:w-auto" label="按学院认定筛选" value={recognition} onChange={setRecognition}
+            options={[{ value: '', label: '全部认定状态' }, { value: 'listed', label: '规则列明' }, { value: 'applicable', label: '满足条件可申请' },
+              { value: 'excluded', label: '规则明确排除' }, { value: 'unverified', label: '待核实' }]} /> : null}
           {!account ? <Button asChild size="sm" variant="outline"><Link to="/auth">登录保存计划</Link></Button> : null}
         </div>
         {loading || error || !crawledAt ? null : <DataFreshness crawledAt={crawledAt} total={ranked.length} open={openTotal} />}
@@ -320,30 +319,36 @@ function PlanItem({ competition, onRemove }: { competition: Competition; onRemov
       {plan.loading && !record ? <p role="status">正在读取计划…</p> : null}
       {plan.error ? <p role="alert">{plan.error} <Button variant="outline" size="sm" onClick={plan.reload}>重试</Button></p> : null}
       {record ? <div className="space-y-4">
-        <div className="space-y-2">
-          <h3 className="text-sm font-medium">官方节点</h3>
-          {record.officialNodes.length ? <ul className="space-y-1 text-sm">
+        {record.officialNodes.some((node) => node.changed) ? <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="outline">官方节点时间有变化</Badge>
+          <Button size="sm" variant="outline" disabled={busy || draft !== null} onClick={() => void acknowledge()}>确认已查看</Button>
+        </div> : null}
+        {record.officialNodes.length ? <details className="space-y-2">
+          <summary className="cursor-pointer text-sm">官方节点（{record.officialNodes.length}）</summary>
+          <ul className="space-y-1 text-sm">
             {record.officialNodes.map((node) => <li key={node.id}>{node.label} · {node.date ?? '待公布'}
               {node.changed ? <Badge className="ml-2" variant="outline">时间有变化</Badge> : null}</li>)}
-          </ul> : <p className="text-sm text-muted-foreground">暂无已公布节点</p>}
-          {record.officialNodes.some((node) => node.changed) ? <Button size="sm" variant="outline"
-            disabled={busy || draft !== null} onClick={() => void acknowledge()}>确认已查看变更</Button> : null}
-        </div>
+          </ul>
+        </details> : <p className="text-sm text-muted-foreground">暂无已公布节点</p>}
         <div className="flex items-center gap-3">
           <Progress value={percent} aria-label={`完成度 ${percent}%`} />
           <span className="shrink-0 text-sm">已完成 {done}/{tasks.length}</span>
         </div>
         <div className="space-y-2">
           {tasks.map((task, index) => <div key={task.id} className="flex flex-wrap items-center gap-2">
-            <input type="checkbox" aria-label={`完成 ${task.title || index + 1}`} checked={task.done} disabled={busy}
-              onChange={(event) => edit(task.id, { done: event.target.checked })} />
+            <Label className="min-h-9 gap-2">
+              <input type="checkbox" className="size-4" aria-label={`完成 ${task.title || index + 1}`} checked={task.done} disabled={busy}
+                onChange={(event) => edit(task.id, { done: event.target.checked })} />
+              <span className={cn('text-sm', task.done && 'text-muted-foreground line-through')}>{task.title || `任务 ${index + 1}`}</span>
+            </Label>
             <Input aria-label={`任务 ${index + 1} 标题`} className="min-w-32 flex-1" value={task.title} maxLength={100}
               disabled={busy} onChange={(event) => edit(task.id, { title: event.target.value })} />
             <Input type="date" aria-label={`任务 ${index + 1} 日期`} className="w-auto" value={task.dueDate ?? ''}
               disabled={busy} onChange={(event) => edit(task.id, { dueDate: event.target.value || null })} />
             {task.affectedBy && record.officialNodes.some((node) => node.id === task.affectedBy && node.changed)
               ? <Badge variant="outline">核对关联节点</Badge> : null}
-            <Button variant="ghost" size="sm" disabled={busy} onClick={() => setDraft(tasks.filter((item) => item.id !== task.id))}>删除</Button>
+            <Button variant="ghost" size="icon-sm" aria-label={`删除任务 ${task.title || index + 1}`} disabled={busy}
+              onClick={() => setDraft(tasks.filter((item) => item.id !== task.id))}><X /></Button>
           </div>)}
           {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
         </div>
@@ -380,10 +385,10 @@ function LevelFilterBar({ value, onChange }: { value: LevelFilter; onChange: (ne
 
 function GroupTitle({ title, count, hint }: { title: string; count: number; hint: string }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <h2 className="text-sm font-medium">{title}</h2>
-      <Badge variant="secondary">{count} 场</Badge>
-      <span className="text-xs text-muted-foreground">{hint}</span>
+    <div className="flex flex-wrap items-baseline gap-2">
+      <h2 className="h3">{title}</h2>
+      <span className="meta-zh tabular">{count} 场</span>
+      <span className="meta-zh">{hint}</span>
     </div>
   );
 }

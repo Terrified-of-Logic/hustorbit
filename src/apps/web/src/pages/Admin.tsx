@@ -3,6 +3,7 @@ import { describeError } from '@/app/api';
 import { useResource } from '@/app/resources';
 import { useApp } from '@/app/store';
 import { PageHeader, SectionCard } from '@/components/common';
+import { FieldSelect } from '@/components/FieldSelect';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -163,10 +164,9 @@ function LeadReview({ item, refresh }: { item: CompetitionLead; refresh: () => v
     <p><a className="underline" href={item.url} target="_blank" rel="noreferrer">{item.title}</a></p>
     <p className="text-sm">{item.description}</p>
     <div className="flex flex-wrap gap-2">
-      <select aria-label="处理状态" className="rounded border bg-background p-1 text-sm" value={status} disabled={busy}
-        onChange={(event) => setStatus(event.target.value as CompetitionLead['status'])}>
-        {Object.entries(leadStatuses).map(([key, value]) => <option key={key} value={key}>{value}</option>)}
-      </select>
+      <FieldSelect className="w-auto min-w-28" label="处理状态" value={status} disabled={busy}
+        onChange={(next) => setStatus(next as CompetitionLead['status'])}
+        options={Object.entries(leadStatuses).map(([value, label]) => ({ value, label }))} />
       <Input className="min-w-24 flex-1" aria-label="回复线索" maxLength={500} value={reply} onChange={(event) => setReply(event.target.value)} disabled={busy} />
       <Button size="sm" disabled={busy}>保存处理结果</Button>
     </div>

@@ -21,6 +21,15 @@ interface HomeData {
   progress?: { title: string; earned: number; inProgress: number; gap: number } | null;
 }
 
+/** 待核实项在列表里只给两条，其余留给详情；之前六条挤成一行 12px 灰字，848px 宽读不完。 */
+function Unknowns({ items }: { items: string[] }) {
+  if (!items.length) return null;
+  const shown = items.slice(0, 2);
+  return <p className="text-xs text-muted-foreground">
+    待核实：{shown.join('、')}{items.length > shown.length ? ` 等 ${items.length} 项` : ''}
+  </p>;
+}
+
 function CampusHot({ posts }: { posts: HotPost[] }) {
   const { api, account } = useApp();
   const { status } = useBingyan();
@@ -44,7 +53,7 @@ function CampusHot({ posts }: { posts: HotPost[] }) {
           <p>{item.content.length > 160 ? `${item.content.slice(0, 160)}…` : item.content}</p>
           <p className="text-xs text-muted-foreground">{item.publisher} · {dateTime(item.publishedAt)}</p>
         </li>)}</ul>
-        <p className="text-xs text-muted-foreground">{items.length === 0 && !hot.loading ? '暂无热点。' : ''}完整动态可在 Hustoday 查看。</p>
+        {items.length === 0 && !hot.loading ? <p className="text-xs text-muted-foreground">暂无热点。</p> : null}
       </> : <Link className="text-sm underline" to="/app/courses">连接冰岩后查看</Link>}
     </details>
   </SectionCard>;
@@ -69,35 +78,39 @@ export function HomePage() {
   }
 
   return <div className="space-y-6">
-    <PageHeader title="首页" description="查看待办、课程和学业进度" accent="brand" variant="bar"
+    <PageHeader title="首页" description="查看待办、比赛和学业进度" accent="brand" variant="bar"
       actions={<Button asChild size="sm" variant="outline"><Link to="/app/notifications">查看通知</Link></Button>} />
-    {home.loading ? <p role="status" className="text-sm">正在读取首页…</p> : null}
     {home.error ? <StateBanner kind="error" title="首页读取失败" description={home.error}
       action={<Button size="sm" onClick={home.reload}>重试</Button>} /> : null}
+
     <SectionCard title="待办与变更" actions={<Button asChild variant="outline" size="sm"><Link to="/app/plan">查看备战计划</Link></Button>}>
+      {home.loading && !home.data ? <p role="status" className="text-sm">正在读取首页…</p> : null}
       {home.data?.todos.length === 0 ? <p className="text-sm text-muted-foreground">暂无临期任务或变更。</p> : null}
       <ul className="divide-y">{(home.data?.todos ?? []).map((item) => <li className="py-2 text-sm" key={`${item.eventType}:${item.eventId}:${item.version}`}>
         <Link className="font-medium underline" to={notificationLink(item.eventType, item.targetId)}>{item.title}</Link>
         <p className="text-xs text-muted-foreground">{notificationLabels[item.eventType]} {item.dueDate ?? ''}</p>
       </li>)}</ul>
     </SectionCard>
+
     {(['competition', 'material'] as const).map((type) => <SectionCard key={type}
       title={type === 'competition' ? (home.data?.personalized ? '推荐比赛' : '可报名比赛') : '本学期资料'}
       actions={<Button asChild size="sm" variant="outline"><Link to={type === 'competition' ? '/app/competitions' : '/app/courses'}>{type === 'competition' ? '查看比赛' : '查看课程'}</Link></Button>}>
       {home.data && !cards.some((card) => card.type === type) ? <p className="text-sm text-muted-foreground">
         {type === 'competition' ? '当前暂无可报名比赛。' : status === 'connected' ? '暂无匹配的在修课程资料。' : '连接冰岩后查看本学期推荐资料。'}
       </p> : null}
-      <ul className="divide-y">{cards.filter((card) => card.type === type).map((card) => <li key={card.id} className="flex items-start justify-between gap-2 py-2 text-sm">
-        <div className="min-w-0">
+      <ul className="divide-y">{cards.filter((card) => card.type === type).map((card) => <li key={card.id} className="flex items-start justify-between gap-4 py-2 text-sm">
+        <div className="min-w-0 space-y-1">
           {card.url ? <a className="font-medium underline" href={card.url} target="_blank" rel="noreferrer">{card.title}</a> :
             <Link className="font-medium underline" to={`/app/competitions?detail=${encodeURIComponent(card.targetId)}`}>{card.title}</Link>}
           <p className="text-muted-foreground">{card.reason}{card.dueDate ? ` · ${card.dueDate} 截止` : ''}</p>
-          {card.fit !== undefined ? <p className="text-xs text-muted-foreground">适合度 {card.fit} 分{card.unknowns?.length ? ` · 待核实：${card.unknowns.join('、')}` : ''}</p> : null}
+          {card.fit !== undefined ? <p className="text-xs text-muted-foreground">适合度 {card.fit} 分</p> : null}
+          <Unknowns items={card.unknowns ?? []} />
         </div>
-        <Button size="sm" variant="ghost" disabled={Boolean(hiding)} aria-label={`隐藏推荐 ${card.title}`} onClick={() => void hide(card.id)}>隐藏</Button>
+        <Button size="sm" variant="ghost" className="shrink-0" disabled={Boolean(hiding)} aria-label={`隐藏推荐 ${card.title}`} onClick={() => void hide(card.id)}>隐藏</Button>
       </li>)}</ul>
     </SectionCard>)}
     {error ? <p role="alert" className="text-sm">{error}</p> : null}
+
     <div className="grid gap-4 sm:grid-cols-2">
       <SectionCard title="本学期课程">
         <p className="mb-2 text-sm">{current.length ? `${current.length} 门在修课` : '暂无在修课程'}</p>

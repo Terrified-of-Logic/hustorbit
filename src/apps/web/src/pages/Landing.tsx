@@ -105,8 +105,19 @@ export function LandingPage() {
     <div className="min-h-screen bg-paper text-ink">
       <TrailHero />
 
+      {/* 之前落地页没有任何导航，登录入口只有首屏和页尾两个「开始」，锚点也没有入口。 */}
+      <nav aria-label="落地页导航" className="sticky top-0 z-20 border-b border-line bg-paper/95">
+        <div className="mx-auto flex h-12 w-full max-w-[1200px] items-center gap-6 px-6 lg:px-10">
+          <a href="#blocks" className="text-[14px] leading-[20px] text-ink-2 hover:text-ink">三个问题</a>
+          <a href="#flow" className="text-[14px] leading-[20px] text-ink-2 hover:text-ink">怎么用</a>
+          <a href="#trust" className="text-[14px] leading-[20px] text-ink-2 hover:text-ink">数据与隐私</a>
+          <Link to="/competitions" className="text-[14px] leading-[20px] text-ink-2 hover:text-ink">公开竞赛</Link>
+          <Link to="/auth" className="ml-auto text-[14px] leading-[20px] font-medium underline underline-offset-4">登录 / 注册</Link>
+        </div>
+      </nav>
+
       <main>
-        <section id="blocks" className="mx-auto w-full max-w-[1200px] px-6 py-20 lg:px-10 lg:py-28">
+        <section id="blocks" className="mx-auto w-full max-w-[1200px] px-6 py-14 lg:px-10 lg:py-20">
           <div className="flex flex-wrap items-end justify-between gap-6 border-b border-line pb-6">
             <div>
               <div className="meta-zh">三个问题</div>
@@ -147,7 +158,7 @@ export function LandingPage() {
         </section>
 
         <section id="flow" className="border-y border-line bg-card">
-          <div className="mx-auto grid w-full max-w-[1200px] gap-10 px-6 py-20 lg:grid-cols-[220px_1fr] lg:px-10 lg:py-24">
+          <div className="mx-auto grid w-full max-w-[1200px] gap-10 px-6 py-14 lg:grid-cols-[220px_1fr] lg:px-10 lg:py-20">
             <div>
               <div className="meta-zh">怎么用</div>
               <h2 className="h2 mt-2">三步看到结论</h2>
@@ -171,7 +182,7 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section id="trust" className="mx-auto grid w-full max-w-[1200px] gap-10 px-6 py-20 lg:grid-cols-[220px_1fr] lg:px-10 lg:py-24">
+        <section id="trust" className="mx-auto grid w-full max-w-[1200px] gap-10 px-6 py-14 lg:grid-cols-[220px_1fr] lg:px-10 lg:py-20">
           <div>
             <div className="meta-zh">数据与隐私</div>
             <h2 className="h2 mt-2">给谁用，数据从哪来</h2>
@@ -227,10 +238,12 @@ export function LandingPage() {
 
       <footer className="border-t border-line py-6">
         <div className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-3 px-6 lg:px-10">
-          <p className="meta-zh">
-            Hustorbit · <Link to="/competitions" className="underline underline-offset-4">公开竞赛</Link>
+          {/* 演示声明之前只在桌面品牌栏出现，手机和落地页都看不到。 */}
+          <p className="meta-zh">演示版 · 页面数据均为示例 · Hustorbit</p>
+          <p className="meta-zh flex gap-4">
+            <Link to="/auth" className="underline underline-offset-4">登录</Link>
+            <Link to="/competitions" className="underline underline-offset-4">公开竞赛</Link>
           </p>
-          <p className="kicker text-ink-3">HUSTORBIT / 2026</p>
         </div>
       </footer>
     </div>

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { describeError } from '@/app/api';
 import { useApp } from '@/app/store';
 import { SectionCard } from '@/components/common';
+import { FieldSelect } from '@/components/FieldSelect';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -64,21 +65,23 @@ export function PersonalData() {
     finally { setBusy(false); }
   }
 
-  return <SectionCard title="个人数据" actions={<Button size="sm" variant="outline" disabled={busy} onClick={() => void saveFile()}>导出数据</Button>}>
-    <details className="space-y-3">
-      <summary className="cursor-pointer text-sm">删除数据或注销账号</summary>
+  return <SectionCard title="个人数据" description="导出或删除你在 Hustorbit 里的数据" actions={<Button size="sm" variant="outline" disabled={busy} onClick={() => void saveFile()}>{busy ? '正在导出…' : '导出数据'}</Button>}>
+    <details className="space-y-3 border border-line p-3">
+      <summary className="min-h-9 cursor-pointer text-sm">删除数据或注销账号</summary>
       <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); void clear(); }}>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="space-y-1.5">
           <Label htmlFor="personal-delete-scope">删除范围</Label>
-          <select id="personal-delete-scope" className="max-w-full rounded border bg-background p-2" value={scope} disabled={busy}
-            onChange={(event) => { setScope(event.target.value as Scope); setConfirmation(''); setNotice(''); }}>
-            {Object.entries(deleteScopes).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-          </select>
+          <FieldSelect id="personal-delete-scope" label="删除范围" value={scope} disabled={busy} className="max-w-sm"
+            onChange={(next) => { setScope(next as Scope); setConfirmation(''); setNotice(''); }}
+            options={Object.entries(deleteScopes).map(([value, label]) => ({ value, label }))} />
         </div>
+        <p className="text-sm text-destructive-ink">
+          {scope === 'account' ? '注销后账号和全部数据一起删除，无法恢复。' : `删除后「${deleteScopes[scope]}」无法恢复，建议先导出。`}
+        </p>
         <Label className="flex flex-col items-start">输入「{required}」后执行
           <Input value={confirmation} disabled={busy} onChange={(event) => setConfirmation(event.target.value)} />
         </Label>
-        <Button size="sm" variant="destructive" disabled={busy || confirmation !== required}>{scope === 'account' ? '注销账号' : '删除所选数据'}</Button>
+        <Button variant="destructive" disabled={busy || confirmation !== required}>{scope === 'account' ? '注销账号' : '删除所选数据'}</Button>
       </form>
     </details>
     {error ? <p role="alert" className="mt-2 text-sm">{error}</p> : null}

@@ -93,7 +93,7 @@ export function ChatPanel({ onOpenSettings }: { onOpenSettings?: () => void }) {
   };
 
   return (
-    <Card className="flex h-[calc(100vh-9rem)] min-h-[440px] flex-col max-xl:h-dvh max-xl:min-h-0">
+    <Card className="flex h-dvh flex-col">
       <CardHeader>
         <CardTitle className="flex items-center gap-2"><Bot className="size-4" /> 对话</CardTitle>
         <CardDescription>
@@ -101,7 +101,7 @@ export function ChatPanel({ onOpenSettings }: { onOpenSettings?: () => void }) {
             {items?.length ? `待确认画像建议 ${items.length} 项` : '画像提取设置'}
           </Link>
         </CardDescription>
-        <CardAction className="pr-8 xl:pr-0">
+        <CardAction>
           <Button variant="ghost" size="icon-sm" aria-label="清除对话" title="清除对话" disabled={!messages.length || pending || clearing} onClick={() => void clear()}>
             <Trash2 />
           </Button>
@@ -134,17 +134,14 @@ export function ChatPanel({ onOpenSettings }: { onOpenSettings?: () => void }) {
         </div>
 
         {context && messages.length === 0 ? (
-          <details className="text-xs text-muted-foreground">
-            <summary className="cursor-pointer">查看示例速查</summary>
-            <div className="mt-2 grid gap-1.5">
-              {PRESET_QUESTIONS.map((preset) => (
-                <Button key={preset.id} variant="outline" size="sm" className="h-auto justify-start py-1.5 text-left whitespace-normal"
-                  onClick={() => setMessages([{ id: uid(), role: 'user', content: preset.question }, { id: uid(), role: 'assistant', content: answerPreset(preset.id, context) }])}>
-                  {preset.question}
-                </Button>
-              ))}
-            </div>
-          </details>
+          <div className="grid gap-1.5">
+            {PRESET_QUESTIONS.map((preset) => (
+              <Button key={preset.id} variant="outline" size="sm" className="h-auto justify-start py-1.5 text-left whitespace-normal"
+                onClick={() => setMessages([{ id: uid(), role: 'user', content: preset.question }, { id: uid(), role: 'assistant', content: answerPreset(preset.id, context) }])}>
+                {preset.question}
+              </Button>
+            ))}
+          </div>
         ) : null}
         <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); submit(); }}>
           <Textarea aria-label="对话消息" value={input} rows={2} maxLength={2000} placeholder="输入问题，回车发送"

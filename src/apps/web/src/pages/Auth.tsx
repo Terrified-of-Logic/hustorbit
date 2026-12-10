@@ -33,7 +33,7 @@ export function AuthPage() {
   const { account, authenticate } = useApp();
   const navigate = useNavigate();
   const reduce = useReducedMotion();
-  const [mode, setMode] = useState<Mode>('login');
+  const [mode, setMode] = useState<Mode>(() => new URLSearchParams(window.location.search).get('mode') === 'register' ? 'register' : 'login');
   const [nickname, setNickname] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -136,13 +136,9 @@ export function AuthPage() {
                 setError(null);
               }}
             >
-              <TabsList className="w-full bg-paper-2">
-                <TabsTrigger value="login" className="data-[state=active]:bg-ink data-[state=active]:text-paper">
-                  登录
-                </TabsTrigger>
-                <TabsTrigger value="register" className="data-[state=active]:bg-ink data-[state=active]:text-paper">
-                  注册
-                </TabsTrigger>
+              <TabsList variant="line" className="w-full">
+                <TabsTrigger value="login">登录</TabsTrigger>
+                <TabsTrigger value="register">注册</TabsTrigger>
               </TabsList>
             </Tabs>
           </motion.div>
@@ -191,10 +187,11 @@ export function AuthPage() {
             transition={{ duration: 0.18, delay: 0.24, ease: [0.22, 1, 0.36, 1] }}
             className="mt-6"
           >
-            <Link to="/" className="flex items-center gap-1.5 text-[14px] leading-[24px] text-ink-2 transition-colors hover:text-ink">
+            <Link to="/" className="flex min-h-11 items-center gap-1.5 text-[14px] leading-[24px] text-ink-2 transition-colors hover:text-ink">
               <ArrowLeft className="size-3.5" />
               回到主页介绍
             </Link>
+            <p className="meta-zh">演示版 · 页面数据均为示例</p>
           </motion.div>
         </div>
       </div>
