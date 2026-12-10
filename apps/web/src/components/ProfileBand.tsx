@@ -57,15 +57,19 @@ export function ProfileBand() {
   const counted = policyRecords(matchCurriculum(courses, curriculum), published, record?.enrollmentYear);
   const weighted = weightedScore(counted, policy).weighted;
   const gap = weighted === null ? null : target - weighted;
+  const targetText = target.toFixed(1);
+  const gapText = gap === null
+    ? `目标 ${targetText}`
+    : gap > 0
+      ? `目标 ${targetText} 差 ${gap.toFixed(1)}`
+      : gap < 0
+        ? `目标 ${targetText} 已超 ${Math.abs(gap).toFixed(1)}`
+        : `目标 ${targetText} 已达标`;
 
   const rows = [
     { label: '比赛', value: `${open} 场可报名`, color: 'var(--competition)' },
     { label: '课程', value: `${inProgress} 门在修`, color: 'var(--course)' },
-    {
-      label: '学业',
-      value: gap === null ? `目标 ${target}` : `目标 ${target} 差 ${Math.abs(gap).toFixed(1)}`,
-      color: 'var(--academic)',
-    },
+    { label: '学业', value: gapText, color: 'var(--academic)' },
   ];
 
   return (
@@ -76,7 +80,7 @@ export function ProfileBand() {
           <p className="max-w-[34em] text-[20px] leading-[28px] font-normal">
             {college} {profile.grade} {interests}
           </p>
-          <Link to="/app/account" className="meta-zh inline-block underline decoration-line-strong underline-offset-4 hover:text-ink">
+          <Link to="/app/account" className="meta-zh inline-flex min-h-6 items-center underline decoration-line-strong underline-offset-4 hover:text-ink">
             修改画像
           </Link>
         </div>

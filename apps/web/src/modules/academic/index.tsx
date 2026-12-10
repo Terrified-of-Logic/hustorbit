@@ -28,12 +28,13 @@ import type {
 import { currentTerm, useApp, useBingyan, useProfile, useSettings } from '@/app/store';
 import { EmptyState, Metric, PageHeader, ScoreRing, SectionCard, StateBanner } from '@/components/common';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { Slider } from '@/components/ui/slider';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { score, signed } from '@/lib/format';
+import { SemesterLedger } from './SemesterLedger';
+import { buildSemesterLedger, creditText, cumulativeCredits, type SemesterEntry } from './semester';
 
 /** 课程清单里四种状态的小字颜色：已修绿、挂科红、在修琥珀、未修灰。 */
 const STATE_TONE = {
@@ -82,49 +83,78 @@ interface AcademicModel {
   required: RequiredAverage;
   /** 课程 id → 预期分，没拖过的用保守估计 */
   expected: Record<string, number>;
+  /** 按 grades.term 聚合的学期账本，倒序 */
+  ledger: SemesterEntry[];
+  /** 已出分且及格的累计学分 */
+  earned: { credits: number; courses: number };
 }
 
-function SummaryMetrics({ model, target, onTarget }: { model: AcademicModel; target: number; onTarget: (value: number) => void }) {
-  const { weighted } = model;
+function OverviewCard({ model, target, onTarget }: { model: AcademicModel; target: number; onTarget: (value: number) => void }) {
+  const { weighted, earned } = model;
   const gap = weighted.weighted === null ? null : weighted.weighted - target;
   return (
-    <Card>
-      <CardContent className="grid gap-6 sm:grid-cols-3">
+    <SectionCard title="总览" accent="academic">
+      <div className="grid gap-6 sm:grid-cols-3">
         <Metric
-          label="当前加权"
+          label="已出分加权"
           value={score(weighted.weighted, 2)}
           hint={
             weighted.weighted === null
               ? '暂无已出分课程'
-              : `计入 ${weighted.countedCourses} 门 · ${weighted.countedCredits} 学分`
+              : `仅已出分 · ${weighted.countedCourses} 门 ${creditText(weighted.countedCredits)} 学分`
           }
         />
         <Metric
-          label="目标加权"
-          value={
-            <div className="flex items-center gap-3">
-              <span className="shrink-0">{target.toFixed(1)}</span>
-              <Slider
-                className="flex-1"
-                min={60}
-                max={100}
-                step={0.5}
-                value={[target]}
-                onValueChange={([value]) => onTarget(value)}
-                aria-label="目标加权"
-              />
-            </div>
-          }
-          hint="滑块用于本次推演，正式目标在账号页保存"
+          label="全部已修学分"
+          value={earned.courses === 0 ? '—' : creditText(earned.credits)}
+          hint={earned.courses === 0 ? '还没有已出分课程' : `全部已通过 ${earned.courses} 门`}
         />
         <Metric
-          label="与目标的差距"
+          label="目标差距"
           value={gap === null ? '—' : signed(gap)}
           tone={gap === null ? 'default' : gap >= 0 ? 'positive' : 'negative'}
-          hint={gap === null ? '有了已出分课程才能算' : gap > 0 ? '已超过目标' : gap === 0 ? '正好达标' : `还差 ${Math.abs(gap).toFixed(2)} 分`}
+          hint={
+            gap === null
+              ? '有了已出分课程才能算'
+              : gap > 0
+                ? '按已出分成绩，已超过目标'
+                : gap === 0
+                  ? '按已出分成绩，正好达标'
+                  : `按已出分成绩，还差 ${Math.abs(gap).toFixed(2)} 分`
+          }
         />
-      </CardContent>
-    </Card>
+      </div>
+      <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-4">
+        <span className="meta-zh shrink-0">目标加权</span>
+        <Slider
+          className="min-w-40 flex-1 sm:max-w-64"
+          min={60}
+          max={100}
+          step={0.5}
+          value={[target]}
+          onValueChange={([value]) => onTarget(value)}
+          aria-label="目标加权"
+        />
+        <span className="text-sm font-medium tabular">{target.toFixed(1)}</span>
+        <span className="meta-zh basis-full">只影响本次推演，正式目标在账号页修改</span>
+      </div>
+    </SectionCard>
+  );
+}
+
+function BonusCard() {
+  return (
+    <SectionCard title="保研加分" description="奖励分单独计算，不并入课程加权" accent="academic">
+      <EmptyState
+        title="还没接入学院加分细则"
+        description="有比赛经历后，这里会按已核实政策估算"
+        action={
+          <Button asChild size="sm" variant="outline">
+            <Link to="/app/account">补充竞赛经历</Link>
+          </Button>
+        }
+      />
+    </SectionCard>
   );
 }
 
@@ -146,7 +176,7 @@ function CurriculumCard({ model }: { model: AcademicModel }) {
       title="培养方案"
       description={`${curriculum.collegeName} · ${curriculum.major} · ${curriculum.version}`}
       accent="academic"
-      actions={curriculum.sourceUrl ? <a href={curriculum.sourceUrl} target="_blank" rel="noreferrer" className="text-sm underline">方案原文</a> : undefined}
+      actions={curriculum.sourceUrl ? <a href={curriculum.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-6 items-center text-sm underline">方案原文</a> : undefined}
     >
       <div className="space-y-5">
         <div className="flex items-center gap-4">
@@ -154,9 +184,9 @@ function CurriculumCard({ model }: { model: AcademicModel }) {
           <dl className="grid flex-1 grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
             {(
               [
-                ['应修', progress.required],
-                ['已修', progress.earned],
-                ['在修', progress.inProgress],
+                ['方案应修', progress.required],
+                ['方案内已修', progress.earned],
+                ['方案内在修', progress.inProgress],
                 ['还差', progress.remaining],
               ] as const
             ).map(([label, value]) => (
@@ -356,7 +386,7 @@ function WeightedAnalysisCard({ model }: { model: AcademicModel }) {
   return (
     <SectionCard
       title="加权分析"
-      description={policy.year ? `${policy.collegeName} ${policy.year} 届推免细则` : "通用估算"}
+      description={policy.year ? `${policy.collegeName} ${policy.year} 届推免细则` : '百分制学分加权'}
       accent="academic"
     >
       <div className="space-y-4">
@@ -364,7 +394,9 @@ function WeightedAnalysisCard({ model }: { model: AcademicModel }) {
           <div className="space-y-1">
             <div className="text-xs text-muted-foreground">公式</div>
             <p className="text-sm">{policy.weighted.description}</p>
-            <p className="text-xs text-muted-foreground">{policy.weighted.note}</p>
+            {policy.year
+              ? <p className="text-xs text-muted-foreground">{policy.weighted.note}</p>
+              : <p className="text-xs text-muted-foreground">学院推免细则未接入，暂按百分制学分加权估算</p>}
           </div>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
             <div>
@@ -375,14 +407,14 @@ function WeightedAnalysisCard({ model }: { model: AcademicModel }) {
               <dt className="text-xs text-muted-foreground">计入学分</dt>
               <dd className="text-sm font-medium tabular-nums">{weighted.countedCredits} 学分</dd>
             </div>
-            <div>
+            {policy.year ? <div>
               <dt className="text-xs text-muted-foreground">细则年份</dt>
-              <dd className="text-sm font-medium tabular-nums">{policy.year ? `${policy.year} 年` : '待核实'}</dd>
-            </div>
-            <div>
+              <dd className="text-sm font-medium tabular-nums">{policy.year} 年</dd>
+            </div> : null}
+            {policy.sourceUrl ? <div>
               <dt className="text-xs text-muted-foreground">来源</dt>
               <dd className="text-sm">
-                {policy.sourceUrl ? <a
+                <a
                   href={policy.sourceUrl}
                   target="_blank"
                   rel="noreferrer"
@@ -390,14 +422,14 @@ function WeightedAnalysisCard({ model }: { model: AcademicModel }) {
                 >
                   细则原文
                   <ExternalLink className="size-3" />
-                </a> : '暂无细则'}
+                </a>
               </dd>
-            </div>
+            </div> : null}
           </dl>
         </div>
-        <p className="text-xs text-muted-foreground">
-          仅统计已出分课程；在修 {adjustable.length} 门、{inProgressCredits} 学分出分后计入
-        </p>
+        {adjustable.length ? <p className="text-xs text-muted-foreground">
+          这 {adjustable.length} 门在修课（{inProgressCredits} 学分）出分后会计入
+        </p> : null}
       </div>
     </SectionCard>
   );
@@ -462,6 +494,8 @@ function AcademicContent({ profile }: { profile: Profile }) {
       projected: whatIf(counted, values, policy),
       required: requiredAverage(counted, target, policy),
       expected: values,
+      ledger: buildSemesterLedger(counted, policy),
+      earned: cumulativeCredits(courses),
     };
   }, [profile, record, courses, target, expected, curriculum, policy, published]);
 
@@ -490,7 +524,7 @@ function AcademicContent({ profile }: { profile: Profile }) {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="学业" description="按适用培养方案核对进度，记录成绩并推演加权" accent="academic" variant="bar" />
+      <PageHeader title="学业" description="按学期看成绩和加权，核对培养方案进度" accent="academic" variant="bar" />
 
       {status === 'expired' ? (
         <StateBanner
@@ -517,7 +551,11 @@ function AcademicContent({ profile }: { profile: Profile }) {
         />
       ) : null}
 
-      <SummaryMetrics model={model} target={target} onTarget={setTargetDraft} />
+      <OverviewCard model={model} target={target} onTarget={setTargetDraft} />
+
+      <SemesterLedger entries={model.ledger} />
+
+      <BonusCard />
 
       {catalog.items.length > 1 ? <SectionCard title="选择培养方案" description="按专业方向或班型确认适用版本">
         <select aria-label="选择培养方案" className="max-w-full rounded border bg-background p-2 text-sm"
@@ -547,7 +585,12 @@ function AcademicContent({ profile }: { profile: Profile }) {
       </div>
 
       {details.data?.extracurricular ? <SectionCard title="课外学分要求">
-        <p className="text-sm">必修 {details.data.extracurricular.requiredCredits} 学分 · 选修至少 {details.data.extracurricular.electiveMinCredits} 学分</p>
+        <p className="text-sm">
+          必修 {details.data.extracurricular.requiredCredits} 学分
+          {details.data.extracurricular.electiveMinCredits > 0
+            ? `，选修至少 ${details.data.extracurricular.electiveMinCredits} 学分`
+            : ''}
+        </p>
       </SectionCard> : null}
 
       {details.data && (details.data.electiveGroups?.length || details.data.substitutions?.length || details.data.additionalRequirements?.length) ?

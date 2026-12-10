@@ -1,5 +1,5 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
 import { AcademicCatalogProvider } from '@/app/academic-data';
 import { AppProvider, DataProvider, useApp } from '@/app/store';
 import { AppShell } from '@/components/AppShell';
@@ -13,6 +13,14 @@ import { AuthPage } from '@/pages/Auth';
 import { HomePage } from '@/pages/Home';
 import { LandingPage } from '@/pages/Landing';
 import { OnboardingPage } from '@/pages/Onboarding';
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [pathname]);
+  return null;
+}
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { account, sessionStatus, sessionError, restoreSession, logout } = useApp();
@@ -43,6 +51,7 @@ export default function App() {
       <AcademicCatalogProvider>
         <DataProvider>
           <BrowserRouter>
+            <ScrollToTop />
             <Routes>
               <Route path="/" element={<LandingPage />} />
               <Route path="/competitions" element={<main className="mx-auto max-w-6xl px-4 py-8"><CompetitionsPage /></main>} />

@@ -1,0 +1,55 @@
+import type { ReactNode } from 'react';
+import { cn } from 'cn';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+
+/** 课程 box 的两种语气：正常课程用课程橄榄；缺成绩待补录用黄色风险色。 */
+export type CourseCardTone = 'course' | 'missing';
+
+interface Props {
+  name: string;
+  /** 学分、类别、学期/成绩、所属模块，按顺序用 · 连接。 */
+  meta: string[];
+  badge?: ReactNode;
+  /** 附加一句提示，例如提分对总加权的影响。 */
+  hint?: string;
+  tone?: CourseCardTone;
+  children?: ReactNode;
+}
+
+/** 课程卡片：主视图的基本单位，不再按周一到周日铺格子。 */
+export function CourseCard({ name, meta, badge, hint, tone = 'course', children }: Props) {
+  return (
+    <Card
+      size="sm"
+      className={cn('gap-3', tone === 'missing' && 'bg-warning-soft/40')}
+      style={{ borderTop: `2px solid var(--${tone === 'missing' ? 'warning' : 'course'})` }}
+    >
+      <CardHeader className="gap-1">
+        <div className="flex items-start justify-between gap-3">
+          <CardTitle className="h3 min-w-0 break-words">{name}</CardTitle>
+          {badge ? <div className="shrink-0">{badge}</div> : null}
+        </div>
+        <p className="meta-zh">{meta.filter(Boolean).join(' · ')}</p>
+      </CardHeader>
+      {hint || children ? (
+        <CardContent className="space-y-2">
+          {hint ? <p className="meta-zh">{hint}</p> : null}
+          {children ? <div className="flex flex-wrap items-center gap-2">{children}</div> : null}
+        </CardContent>
+      ) : null}
+    </Card>
+  );
+}
+
+export function MissingGradeBadge() {
+  return (
+    <Badge variant="outline" className="border-warning text-warning-ink">
+      补录成绩
+    </Badge>
+  );
+}
+
+export function StatusBadge({ children }: { children: ReactNode }) {
+  return <Badge variant="outline">{children}</Badge>;
+}

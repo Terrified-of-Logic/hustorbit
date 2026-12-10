@@ -42,7 +42,7 @@ export function CourseEvaluation({ path }: { path: string }) {
   const { api, account } = useApp();
   const evaluation = useResource<Evaluation>(api, path, account?.id);
   if (evaluation.loading) return <p role="status">正在读取评价…</p>;
-  if (evaluation.error) return <p role="alert">{evaluation.error} <Button size="sm" onClick={evaluation.reload}>重试</Button></p>;
+  if (evaluation.error) return <p role="alert">评价暂时读不到，稍后再试 <Button size="sm" onClick={evaluation.reload}>重试</Button></p>;
   const result = evaluation.data;
   if (!result) return null;
   return <div className="space-y-2">
@@ -81,17 +81,18 @@ export function CourseResources({ id, name, mode, onClose, onCredits }: {
     actions={<Button variant="ghost" size="sm" onClick={onClose}>关闭</Button>}>
     {mode === 'evaluation' ? <CourseEvaluation path={`${path}/evaluation`} /> : null}
     {source.loading ? <p role="status">正在读取…</p> : null}
-    {source.error ? <p role="alert">{source.error} <Button size="sm" onClick={source.reload}>重试</Button></p> : null}
+    {source.error ? <p role="alert">{mode === 'materials' ? '资料暂时读不到，稍后再试' : '学分信息暂时读不到，稍后再试'} <Button size="sm" onClick={source.reload}>重试</Button></p> : null}
     {materials.data ? <div className="space-y-2 text-sm">
       {materials.data.items.length ? <ul className="space-y-2">{materials.data.items.map((item) => <li key={item.id}>
         <a href={item.url} target="_blank" rel="noreferrer" className="underline">{item.title}</a> {item.category}
-      </li>)}</ul> : <p>暂无匹配资料</p>}
+      </li>)}</ul> : <p>这门课还没有资料</p>}
       <div className="flex gap-2">
         <Button size="sm" variant="outline" disabled={page === 1} onClick={() => setPage(page - 1)}>上一页</Button>
         <Button size="sm" variant="outline" disabled={!materials.data.hasMore} onClick={() => setPage(page + 1)}>下一页</Button>
       </div>
     </div> : null}
     {mode === 'credits' ? <div className="space-y-2 text-sm">
+      {!credits.loading && credits.data && !credits.data.candidates.length ? <p className="meta-zh">没有候选，可手动填写学分</p> : null}
       {(credits.data?.candidates ?? []).map((item, index) => <p key={index}>
         {item.value} 学分 · {CREDIT_SOURCES[item.source] ?? item.source} · {item.basis} {item.ambiguity}
         <Button className="ml-2" size="sm" variant="outline" disabled={busy} onClick={() => void confirm(item.value, item.source)}>确认</Button>
@@ -114,7 +115,7 @@ export function CourseSearch() {
   const [selected, setSelected] = useState<CatalogCourse>();
   const result = useResource<{ items: CatalogCourse[]; has_more: boolean }>(api, search.keyword
     ? `/bingyan/courses/search?${new URLSearchParams({ keyword: search.keyword, page: String(search.page) })}` : null, account?.id);
-  return <SectionCard title="课程搜索" description="按课程名或教师查找爱选修评价">
+  return <SectionCard title="课程搜索" description="按课程名或教师查课程评价">
     <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); setSelected(undefined); setSearch({ keyword: query.trim(), page: 1 }); }}>
       <Input aria-label="课程或教师" maxLength={50} required value={query} onChange={(event) => setQuery(event.target.value)} />
       <Button size="sm">搜索课程</Button>
@@ -126,7 +127,7 @@ export function CourseSearch() {
         <li key={JSON.stringify([item.name, item.teacher])} className="flex items-center justify-between gap-2 py-2 text-sm">
           <span>{item.name} · {item.teacher} · {item.review_count} 条评价</span>
           <Button size="sm" variant="outline" onClick={() => setSelected(item)}>查看评价</Button>
-        </li>)}</ul> : <p className="text-sm">没有匹配课程</p>}
+        </li>)}</ul> : <p className="text-sm">没有匹配课程，换个课程名或教师试试</p>}
       <div className="flex gap-2">
         <Button size="sm" variant="outline" disabled={search.page === 1}
           onClick={() => { setSelected(undefined); setSearch({ ...search, page: search.page - 1 }); }}>上一页</Button>

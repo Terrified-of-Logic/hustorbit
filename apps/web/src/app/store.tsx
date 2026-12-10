@@ -236,8 +236,13 @@ export function useBingyan() {
       term: grade.term, semester: termSemester(grade.term, profileRecord?.enrollmentYear),
       status: 'completed', score: grade.score, retake: grade.retake, source: 'manual',
     }));
-    const synced = syncedCourses.filter((course) => !confirmed.some((grade) =>
-      grade.syncedId === course.syncedId && grade.term === course.term));
+    const sameCourse = (grade: CourseRecord, course: CourseRecord) =>
+      grade.term === course.term && (
+        (Boolean(grade.syncedId) && grade.syncedId === course.syncedId) ||
+        (Boolean(grade.code) && Boolean(course.code) && grade.code === course.code) ||
+        normalizeCourseName(grade.name) === normalizeCourseName(course.name)
+      );
+    const synced = syncedCourses.filter((course) => !confirmed.some((grade) => sameCourse(grade, course)));
     return [...synced, ...confirmed, ...localData.manualCourses].map((course) => ({
       ...course, difficulty: localData.difficulty[course.id] ?? course.difficulty,
     }));
@@ -250,6 +255,10 @@ export function useBingyan() {
     removeManualCourse: app.removeManualCourse, setDifficulty: app.setDifficulty,
     feed, grades, terms: app.terms, termId: app.termId, setTermId: app.setTermId,
   };
+}
+
+function normalizeCourseName(value: string) {
+  return value.normalize('NFKC').replace(/\s/g, '').toLowerCase();
 }
 
 function termSemester(term: string | undefined, enrollmentYear: number | undefined) {
