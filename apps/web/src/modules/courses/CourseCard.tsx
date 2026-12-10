@@ -22,7 +22,7 @@ export function CourseCard({ name, meta, badge, hint, tone = 'course', children 
   return (
     <Card
       size="sm"
-      className={cn('h-full gap-4 [--card-spacing:--spacing(6)]', hint && 'min-h-[200px]', tone === 'missing' && 'bg-warning-soft/40')}
+      className={cn('h-full gap-6 [--card-spacing:--spacing(6)] lg:[--card-spacing:--spacing(8)]', hint && 'min-h-[216px]', tone === 'missing' && 'bg-warning-soft/40')}
     >
       <CardHeader className="gap-2">
         <div className="flex items-start justify-between gap-3">
@@ -39,7 +39,7 @@ export function CourseCard({ name, meta, badge, hint, tone = 'course', children 
         <p className="meta-zh">{meta.filter(Boolean).join(' · ')}</p>
       </CardHeader>
       {hint || children ? (
-        <CardContent className="mt-auto space-y-3">
+        <CardContent className="mt-auto space-y-4">
           {hint ? <p className="meta-zh">{hint}</p> : null}
           {children ? <div className="flex flex-wrap items-center gap-2">{children}</div> : null}
         </CardContent>

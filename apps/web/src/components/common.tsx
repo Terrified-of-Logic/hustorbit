@@ -97,7 +97,7 @@ export function PageHeader({
   return (
     <div
       className={cn(
-        'flex flex-wrap items-end justify-between gap-4 pb-6',
+        'flex flex-wrap items-end justify-between gap-4 pb-8',
         accent && variant === 'line' ? 'border-b-2 border-solid' : 'border-b border-line-strong',
       )}
       style={accent && variant === 'line' ? { borderBottomColor: PAGE_ACCENT_VAR[accent] } : undefined}
@@ -145,8 +145,8 @@ export function SectionCard({
   contentClassName?: string;
 }) {
   return (
-    <Card className={className}>
-      <CardHeader className="gap-2">
+    <Card className={cn('[--card-spacing:--spacing(6)] lg:[--card-spacing:--spacing(8)]', className)}>
+      <CardHeader className="gap-3">
         <CardTitle className="h3 flex items-center gap-2">
           {accent ? <AccentGlyph accent={accent} /> : null}
           {title}
