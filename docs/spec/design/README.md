@@ -27,6 +27,9 @@
 | `orbit.md` | 星轨语法、组件接口、两个落位、动效与可访问性 |
 | `layout.md` | 页面宽度、栅格、间距、形状、表面、导航、断点 |
 | `motion.md` | 转场、入场、hover、reduced motion 的时长与用法 |
+| `components.md` | 工作区全部 UI 组件的清单、状态、尺寸、文案与组合规则 |
+| `color-ratio.md` | 工作区像素级色彩占比、按页面/组件预算与验收方法 |
+| `ia-disclosure.md` | L0–L3 信息架构、容器选择、展露/折叠与首屏预算 |
 | `audit-rules.md` | `design_audit` 的工作区包豪斯规则、参考站点与运行方式 |
 | `tokens.css` | 可直接替换的颜色与字体 token |
 | `assets/color-system.png` | 色卡，4500×3200 / 240 dpi |
