@@ -138,5 +138,9 @@ export function useBackendSession() {
     setSession((previous) => previous?.token === current ? { ...previous, me: { ...previous.me, personalization: enabled } } : previous);
   };
 
-  return { setPersonalization, updateBinding, revertPreference, session, startup, restore, authenticate, logout, api, saveProfile, confirmCandidate, setAIConsent, setExtractionConsent: (extractProfile: boolean) => setAIConsent({ extractProfile }), profileBusy };
+  const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
+    await api<void>('/auth/password', { method: 'PUT', body: { currentPassword, newPassword } });
+  }, [api]);
+
+  return { setPersonalization, changePassword, updateBinding, revertPreference, session, startup, restore, authenticate, logout, api, saveProfile, confirmCandidate, setAIConsent, setExtractionConsent: (extractProfile: boolean) => setAIConsent({ extractProfile }), profileBusy };
 }

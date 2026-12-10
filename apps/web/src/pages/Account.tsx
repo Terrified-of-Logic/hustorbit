@@ -23,7 +23,7 @@ const STATUS_TEXT = {
 } as const;
 
 export function AccountPage() {
-  const { account, logout, consent, setAIConsent, revertPreference, personalization, setPersonalization } = useApp();
+  const { account, logout, consent, setAIConsent, revertPreference, personalization, setPersonalization, changePassword } = useApp();
   const { record, busy, saveProfile } = useProfile();
   const { target } = useSettings();
   const { status, keyMasked, updatedAt, connect, disconnect, bindingPending } = useBingyan();
@@ -37,6 +37,10 @@ export function AccountPage() {
   const [profileError, setProfileError] = useState<string | null>(null);
   const [targetError, setTargetError] = useState<string | null>(null);
   const [key, setKey] = useState('');
+  const [password, setPassword] = useState({ current: '', next: '', confirm: '' });
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const [passwordMessage, setPasswordMessage] = useState('');
+  const [passwordError, setPasswordError] = useState('');
   const [revertField, setRevertField] = useState('interests');
   const [revertMessage, setRevertMessage] = useState('');
   const [consentError, setConsentError] = useState('');
@@ -60,7 +64,7 @@ export function AccountPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="账号" description="管理画像、冰岩连接和 AI 授权" />
+      <PageHeader title="账号" description="管理密码、画像、冰岩连接和 AI 授权" />
 
       <SectionCard title="账号信息" description="注册只要昵称和密码">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -80,6 +84,48 @@ export function AccountPage() {
             退出登录
           </Button>
         </div>
+      </SectionCard>
+
+      <SectionCard title="修改密码" description="需要先验证当前密码">
+        <form className="space-y-3" onSubmit={async (event) => {
+          event.preventDefault();
+          setPasswordError('');
+          setPasswordMessage('');
+          if (password.next.length < 6) { setPasswordError('新密码至少 6 个字符'); return; }
+          if (password.next !== password.confirm) { setPasswordError('两次输入的新密码不一致'); return; }
+          setPasswordBusy(true);
+          try {
+            await changePassword(password.current, password.next);
+            setPassword({ current: '', next: '', confirm: '' });
+            setPasswordMessage('密码已修改');
+          } catch (cause) {
+            setPasswordError(describeError(cause));
+          } finally {
+            setPasswordBusy(false);
+          }
+        }}>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Label className="flex flex-col items-start gap-1.5">当前密码
+              <Input type="password" autoComplete="current-password" maxLength={72} required value={password.current}
+                onChange={(event) => setPassword({ ...password, current: event.target.value })} />
+            </Label>
+            <Label className="flex flex-col items-start gap-1.5">新密码
+              <Input type="password" autoComplete="new-password" minLength={6} maxLength={72} required value={password.next}
+                onChange={(event) => setPassword({ ...password, next: event.target.value })} />
+            </Label>
+            <Label className="flex flex-col items-start gap-1.5">确认新密码
+              <Input type="password" autoComplete="new-password" minLength={6} maxLength={72} required value={password.confirm}
+                onChange={(event) => setPassword({ ...password, confirm: event.target.value })} />
+            </Label>
+          </div>
+          <div className="flex items-center gap-3">
+            <Button type="submit" size="sm" disabled={passwordBusy || !password.current || !password.next || !password.confirm}>
+              保存新密码
+            </Button>
+            {passwordMessage ? <p role="status" className="text-sm text-success-ink">{passwordMessage}</p> : null}
+          </div>
+          {passwordError ? <p role="alert" className="text-sm text-destructive">{passwordError}</p> : null}
+        </form>
       </SectionCard>
 
       <SectionCard

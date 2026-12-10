@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { COLLEGES, COLLEGE_NAMES, GRADES, INTERESTS } from '@hustorbit/data';
+import { COLLEGE_MAJORS, COLLEGE_NAMES, GRADES, INTERESTS } from '@hustorbit/data';
 import type { Grade } from '@hustorbit/rules';
 import type { ProfileInput, ProfileRecord } from '@/app/api';
 import { Button } from '@/components/ui/button';
@@ -39,7 +39,11 @@ export function profileDraft(record: ProfileRecord | null): ProfileDraft {
 
 export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChange: (next: ProfileDraft) => void }) {
   const id = useId();
-  const majors = COLLEGES.find(({ name }) => name === value.college)?.majors ?? [];
+  const majors = COLLEGE_MAJORS[value.college] ?? [];
+  const collegeOptions = value.college && !COLLEGE_NAMES.includes(value.college)
+    ? [value.college, ...COLLEGE_NAMES]
+    : COLLEGE_NAMES;
+  const majorOptions = value.major && !majors.includes(value.major) ? [value.major, ...majors] : majors;
   const interests = [...new Set([...INTERESTS, ...value.interests])];
 
   return (
@@ -47,17 +51,30 @@ export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChan
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor={`${id}-college`}>学院</Label>
-          <Input id={`${id}-college`} list={`${id}-colleges`} required value={value.college} onChange={(event) => onChange({ ...value, college: event.target.value })} />
-          <datalist id={`${id}-colleges`}>
-            {COLLEGE_NAMES.map((name) => <option key={name} value={name} />)}
-          </datalist>
+          <select
+            id={`${id}-college`}
+            required
+            value={value.college}
+            className="h-8 w-full rounded-lg border border-input bg-transparent px-3 text-base outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
+            onChange={(event) => onChange({ ...value, college: event.target.value, major: '' })}
+          >
+            <option value="">请选择学院</option>
+            {collegeOptions.map((name) => <option key={name} value={name}>{name}</option>)}
+          </select>
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={`${id}-major`}>专业</Label>
-          <Input id={`${id}-major`} list={`${id}-majors`} required value={value.major} onChange={(event) => onChange({ ...value, major: event.target.value })} />
-          <datalist id={`${id}-majors`}>
-            {majors.map((major) => <option key={major} value={major} />)}
-          </datalist>
+          <select
+            id={`${id}-major`}
+            required
+            disabled={!value.college}
+            value={value.major}
+            className="h-8 w-full rounded-lg border border-input bg-transparent px-3 text-base outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
+            onChange={(event) => onChange({ ...value, major: event.target.value })}
+          >
+            <option value="">{value.college ? '请选择专业' : '请先选择学院'}</option>
+            {majorOptions.map((major) => <option key={major} value={major}>{major}</option>)}
+          </select>
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={`${id}-enrollment`}>入学年份</Label>

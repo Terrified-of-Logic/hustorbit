@@ -158,6 +158,7 @@ function useAppValue() {
     consent: me?.consent ?? null,
     personalization: me?.personalization ?? false,
     setPersonalization: backend.setPersonalization,
+    changePassword: backend.changePassword,
     setExtractionConsent: backend.setExtractionConsent,
     setAIConsent: backend.setAIConsent,
     confirmCandidate: backend.confirmCandidate,

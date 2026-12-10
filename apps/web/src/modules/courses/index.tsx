@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { courseLeverage, reviewPriority } from '@hustorbit/rules';
+import { addDays, courseLeverage, diffDays, reviewPriority } from '@hustorbit/rules';
 import type { CourseCategory, CourseRecord, Difficulty } from '@hustorbit/rules';
 import { describeError } from '@/app/api';
-import { currentTerm, useBingyan, useProfile, useSettings } from '@/app/store';
+import { currentTerm, useBingyan, useData, useProfile, useSettings } from '@/app/store';
 import { matchCurriculum, policyRecords, useAcademicCatalog } from '@/app/academic-data';
 import { EmptyState, PageHeader, SectionCard, StateBanner } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
@@ -70,12 +70,20 @@ function weekOfTerm(term: { weeks: number; startDate?: string } | null | undefin
 
 function Timetable() {
   const { feed, terms, termId, setTermId } = useBingyan();
+  const { today } = useData();
   const term = feed.data?.term;
   const [selection, setSelection] = useState({ term: '', week: 1 });
   const week = term?.id === selection.term ? selection.week : weekOfTerm(term);
   const lessons = (feed.data?.schedule ?? []).flatMap((course) => (course.lessons ?? [])
     .filter((lesson) => lesson.weeks.includes(week)).map((lesson) => ({ course, lesson })))
     .sort((a, b) => a.lesson.weekday - b.lesson.weekday || a.lesson.startPeriod - b.lesson.startPeriod);
+  const examEntries = term?.current
+    ? (feed.data?.exams ?? []).flatMap((exam) => exam.lessons.flatMap((lesson) => lesson.weeks.map((examWeek) => {
+      const date = term.startDate ? addDays(term.startDate, (examWeek - 1) * 7 + lesson.weekday - 1) : '';
+      return { exam, lesson, date, days: date ? diffDays(date, today) : -1 };
+    }))).filter((item) => item.date && item.days >= 0)
+      .sort((left, right) => left.date.localeCompare(right.date))
+    : [];
   const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
   return <SectionCard title="同步课表" accent="course" actions={<Button size="sm" variant="outline" onClick={feed.reload}>刷新课表</Button>}>
     <div className="flex flex-wrap gap-3 text-sm">
@@ -92,6 +100,22 @@ function Timetable() {
     {feed.loading ? <p role="status" className="mt-2">正在同步课表…</p> : null}
     {feed.error || terms.error ? <p role="alert" className="mt-2">{feed.error ?? terms.error}</p> : null}
     {feed.data?.notice ? <p role="status" className="mt-2">{feed.data.notice.code === 'BINGYAN_RATE_LIMITED' ? '冰岩请求受限，当前显示缓存数据。' : '冰岩暂不可用，当前显示缓存数据。'}</p> : null}
+    {examEntries.length ? <div className="mt-3 border-t pt-3">
+      <h3 className="text-sm font-medium">本学期考试</h3>
+      <ul className="mt-2 divide-y">
+        {examEntries.map(({ exam, lesson, date, days }) => <li key={`${exam.id}-${date}-${lesson.startPeriod}`}
+          className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2 text-sm">
+          <span className="font-medium">{exam.name}</span>
+          <span className="text-xs text-muted-foreground">
+            {date.slice(5)} 第 {lesson.startPeriod}–{lesson.endPeriod} 节
+            {lesson.location && lesson.location !== '未公开考场' ? ` ${lesson.location}` : ' 考场待公布'}
+          </span>
+          <span className={days === 0 ? 'font-medium text-warning-ink' : 'tabular-nums text-ink-2'}>
+            {days === 0 ? '今天' : `剩 ${days} 天`}
+          </span>
+        </li>)}
+      </ul>
+    </div> : null}
     {feed.data && !term ? <p className="mt-2 text-sm">未同步当前学期。可切换学期，或在 Hustoday 同步后重试。</p> : null}
     {term ? <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
       {weekdays.map((day, index) => <div key={day} className="space-y-2 rounded border p-2 text-sm">

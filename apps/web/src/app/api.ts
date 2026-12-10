@@ -163,9 +163,10 @@ export interface CourseFeed {
   binding: Binding;
   stale: boolean;
   notice: { code: string; retryAfterSeconds?: number } | null;
-  term: { id: string; name: string; weeks: number; startDate?: string; endDate?: string } | null;
+  term: { id: string; name: string; weeks: number; startDate?: string; endDate?: string; current?: boolean } | null;
   schedule: SyncedCourse[];
   completed: SyncedCourse[];
+  exams?: { id: string; name: string; term: string; lessons: Lesson[] }[];
   events?: { name: string; date: string; period: number; content?: string }[];
 }
 
