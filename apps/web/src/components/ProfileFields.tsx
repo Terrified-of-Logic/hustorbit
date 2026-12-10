@@ -1,7 +1,8 @@
 import { useId } from 'react';
 import { COLLEGES, GRADES, INTERESTS } from '@hustorbit/data';
 import type { Grade } from '@hustorbit/rules';
-import type { ProfileInput, ProfileRecord } from '@/app/api';
+import { request, type ProfileInput, type ProfileRecord } from '@/app/api';
+import { useResource } from '@/app/resources';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -39,7 +40,9 @@ export function profileDraft(record: ProfileRecord | null): ProfileDraft {
 
 export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChange: (next: ProfileDraft) => void }) {
   const id = useId();
-  const majors = COLLEGES.find(({ name }) => name === value.college)?.majors ?? [];
+  const directory = useResource<{ name: string; majors: string[] }[]>(request, '/content/colleges');
+  const colleges = directory.data?.length ? directory.data : COLLEGES;
+  const majors = colleges.find(({ name }) => name === value.college)?.majors ?? [];
   const interests = [...new Set([...INTERESTS, ...value.interests])];
 
   return (
@@ -49,7 +52,7 @@ export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChan
           <Label htmlFor={`${id}-college`}>学院</Label>
           <Input id={`${id}-college`} list={`${id}-colleges`} required value={value.college} onChange={(event) => onChange({ ...value, college: event.target.value })} />
           <datalist id={`${id}-colleges`}>
-            {COLLEGES.map(({ id, name }) => <option key={id} value={name} />)}
+            {colleges.map(({ name }) => <option key={name} value={name} />)}
           </datalist>
         </div>
         <div className="space-y-1.5">

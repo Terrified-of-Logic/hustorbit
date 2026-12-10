@@ -4,14 +4,17 @@ import { AcademicCatalogProvider } from '@/app/academic-data';
 import { AppProvider, DataProvider, useApp } from '@/app/store';
 import { AppShell } from '@/components/AppShell';
 import { Button } from '@/components/ui/button';
+import { RecommendationPage } from '@/modules/academic/Recommendation';
 import { AcademicPage } from '@/modules/academic';
 import { CompetitionsPage, PlanPage } from '@/modules/competitions';
 import { CoursesPage } from '@/modules/courses';
 import { TeamsPage } from '@/modules/teams';
+import { AdminPage } from '@/pages/Admin';
 import { AccountPage } from '@/pages/Account';
 import { AuthPage } from '@/pages/Auth';
 import { HomePage } from '@/pages/Home';
 import { LandingPage } from '@/pages/Landing';
+import { NotificationsPage } from '@/pages/Notifications';
 import { OnboardingPage } from '@/pages/Onboarding';
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -68,8 +71,11 @@ export default function App() {
                 <Route path="competitions" element={<CompetitionsPage />} />
                 <Route path="plan" element={<PlanPage />} />
                 <Route path="courses" element={<CoursesPage />} />
+                <Route path="recommendation" element={<RecommendationPage />} />
                 <Route path="academic" element={<AcademicPage />} />
                 <Route path="teams" element={<TeamsPage />} />
+                <Route path="notifications" element={<NotificationsPage />} />
+                <Route path="admin" element={<AdminPage />} />
                 <Route path="account" element={<AccountPage />} />
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />

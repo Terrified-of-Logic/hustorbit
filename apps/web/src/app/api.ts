@@ -35,6 +35,7 @@ export interface AIConsent {
 
 export interface Me {
   account: Account;
+  roles: ('student' | 'operator' | 'admin')[];
   profile: ProfileRecord | null;
   consent: AIConsent;
   binding: Binding;
@@ -77,7 +78,7 @@ export class ApiError extends Error {
   }
 }
 
-type RequestOptions = { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; body?: unknown; signal?: AbortSignal };
+type RequestOptions = { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; signal?: AbortSignal };
 export type ApiRequest = <T>(path: string, options?: RequestOptions) => Promise<T>;
 
 export async function request<T>(path: string, { method = 'GET', body, signal }: RequestOptions = {}, token?: string): Promise<T> {
@@ -170,6 +171,9 @@ export interface CourseFeed {
 }
 
 export interface GradeRecord {
+  instructor?: string;
+  gradeLabel?: string;
+  gradedOn?: string;
   id: string;
   courseId?: string;
   courseCode?: string;
@@ -188,4 +192,26 @@ export interface ScenarioRecord {
   courseIds: string[];
   expected: Record<string, number>;
   stale: boolean;
+}
+
+export interface ManualCourse {
+  id: string;
+  name: string;
+  term: string;
+  credits: number;
+  category: import('@hustorbit/rules').CourseCategory;
+  courseCode: string;
+}
+
+export type NotificationKind = 'favorite_deadline_soon' | 'deadline_changed' | 'recognition_changed' | 'task_due';
+
+export interface StudentNotification {
+  id: string;
+  eventId: string;
+  eventType: NotificationKind;
+  targetId: string;
+  title: string;
+  dueDate: string | null;
+  createdAt: string;
+  read: boolean;
 }

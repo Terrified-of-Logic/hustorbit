@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
-import { COLLEGES, loadPolicy } from '@hustorbit/data';
+import { COLLEGES } from '@hustorbit/data';
 import { competitionStatus, weightedScore } from '@hustorbit/rules';
+import { matchCurriculum, policyRecords, useAcademicCatalog } from '@/app/academic-data';
 import { useBingyan, useData, useProfile, useSettings } from '@/app/store';
 
 const RINGS = [
@@ -38,7 +39,8 @@ function OrbitDiagram() {
 
 /** 工作区顶带：亮底、细线、一个中心三条环；星轨只在这里和截止星座出现。 */
 export function ProfileBand() {
-  const { profile } = useProfile();
+  const { profile, record } = useProfile();
+  const { policy, published, curriculum, assigned, modules, precision } = useAcademicCatalog();
   const { competitions, today } = useData();
   const { courses } = useBingyan();
   const { target } = useSettings();
@@ -51,7 +53,7 @@ export function ProfileBand() {
     return status === 'open' || status === 'closing';
   }).length;
   const inProgress = courses.filter((course) => course.status === 'in_progress').length;
-  const weighted = weightedScore(courses, loadPolicy(profile.college)).weighted;
+  const weighted = weightedScore(policyRecords(matchCurriculum(courses, curriculum, assigned, modules), published, record?.enrollmentYear), policy).weighted;
   const gap = weighted === null ? null : target - weighted;
 
   const rows = [
@@ -59,7 +61,7 @@ export function ProfileBand() {
     { label: '课程', value: `${inProgress} 门在修`, color: 'var(--course)' },
     {
       label: '学业',
-      value: gap === null ? `目标 ${target}` : `目标 ${target} · 差 ${Math.abs(gap).toFixed(1)}`,
+      value: gap === null ? `目标 ${target}` : `目标 ${target} · ${gap > 0 ? '差' : gap < 0 ? '超出' : '达标'}${gap ? ` ${Math.abs(gap).toFixed(precision)}` : ''}`,
       color: 'var(--academic)',
     },
   ];

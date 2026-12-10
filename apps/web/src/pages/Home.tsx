@@ -1,25 +1,33 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { diffDays, rankCompetitions } from '@hustorbit/rules';
-import { useApp, useBingyan, useData, usePlan, useProfile } from '@/app/store';
-import { GENERAL_POLICY, matchCurriculum, useAcademicCatalog } from '@/app/academic-data';
+import { describeError, type NotificationKind } from '@/app/api';
+import { useApp, useBingyan } from '@/app/store';
+import { useAcademicCatalog } from '@/app/academic-data';
 import { useResource } from '@/app/resources';
-import { PageHeader, SectionCard } from '@/components/common';
+import { PageHeader, SectionCard, StateBanner } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { dateTime } from '@/lib/format';
+import { notificationLabels, notificationLink } from './Notifications';
 
-interface HotPost { id: string; title: string; content: string; publisher: { nickname: string }; publish_time: string }
+type HotPost = { id: string; title: string; content: string; publisher: string; publishedAt: string };
+type HotSearchPost = { id: string; title: string; content: string; publisher: { nickname: string }; publish_time: string };
+interface HomeData {
+  personalized: boolean;
+  todos: { eventType: NotificationKind; eventId: string; targetId: string; version: string; title: string; dueDate: string | null }[];
+  cards: { id: string; type: 'competition' | 'material'; title: string; targetId: string; reason: string; dueDate?: string; url?: string }[];
+  hot: HotPost[];
+  progress?: { title: string; earned: number; inProgress: number; gap: number } | null;
+}
 
-function CampusHot() {
+function CampusHot({ posts }: { posts: HotPost[] }) {
   const { api, account } = useApp();
   const { status } = useBingyan();
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
-  const hot = useResource<{ items: HotPost[] }>(api, status === 'connected'
-    ? query ? `/bingyan/hot/search?${new URLSearchParams({ q: query, page_size: '5' })}`
-      : '/bingyan/hot/posts?page_size=5'
-    : null, account?.id);
+  const hot = useResource<{ items: HotSearchPost[] }>(api, status === 'connected' && query
+    ? `/bingyan/hot/search?${new URLSearchParams({ q: query, page_size: '5' })}` : null, account?.id);
+  const items = query ? (hot.data?.items ?? []).map((item) => ({ ...item, publisher: item.publisher.nickname, publishedAt: item.publish_time })) : posts;
   return <SectionCard title="校园热点">
     <details className="space-y-2">
       <summary className="cursor-pointer text-sm">查看热点</summary>
@@ -29,49 +37,65 @@ function CampusHot() {
           <Button size="sm">搜索热点</Button>
         </form>
         {hot.loading ? <p role="status">正在读取热点…</p> : null}
-        {hot.error ? <p role="alert">{hot.error}</p> : null}
-        <ul className="divide-y">{(hot.data?.items ?? []).map((item) => <li className="space-y-1 py-2 text-sm" key={item.id}>
+        {hot.error ? <p role="alert">{hot.error} <Button size="sm" onClick={hot.reload}>重试</Button></p> : null}
+        <ul className="divide-y">{items.map((item) => <li className="space-y-1 py-2 text-sm" key={item.id}>
           <strong>{item.title}</strong>
           <p>{item.content.length > 160 ? `${item.content.slice(0, 160)}…` : item.content}</p>
-          <p className="text-xs text-muted-foreground">{item.publisher.nickname} · {dateTime(item.publish_time)}</p>
+          <p className="text-xs text-muted-foreground">{item.publisher} · {dateTime(item.publishedAt)}</p>
         </li>)}</ul>
-        <p className="text-xs text-muted-foreground">{hot.data?.items.length === 0 ? '暂无匹配热点。' : ''}完整动态可在 Hustoday 查看。</p>
+        <p className="text-xs text-muted-foreground">{items.length === 0 && !hot.loading ? '暂无热点。' : ''}完整动态可在 Hustoday 查看。</p>
       </> : <Link className="text-sm underline" to="/app/courses">连接冰岩后查看</Link>}
     </details>
   </SectionCard>;
 }
 
 export function HomePage() {
-  const { personalization } = useApp();
-  const { profile } = useProfile();
-  const { today, competitions, loading, error } = useData();
-  const { items } = usePlan();
-  const { courses } = useBingyan();
+  const { api, account } = useApp();
+  const home = useResource<HomeData>(api, '/home', account?.id);
   const { curriculum, details } = useAcademicCatalog();
-  const open = competitions.filter((competition) => competition.status === 'open');
-  const upcoming = items.filter((competition) => competition.status === 'open' && competition.registrationEnd &&
-    diffDays(competition.registrationEnd, today) >= 0 && diffDays(competition.registrationEnd, today) <= 7);
-  const ranked = profile && personalization ? rankCompetitions(profile, open, GENERAL_POLICY, { today }) : [];
-  const cards = ranked.length && personalization
-    ? ranked.slice(0, 4).map((item) => ({ competition: item.competition, reason: item.whyYou[0] }))
-    : [...open].sort((left, right) => (left.registrationEnd || '9999').localeCompare(right.registrationEnd || '9999'))
-      .slice(0, 4).map((competition) => ({ competition, reason: '当前可报名' }));
-  const current = matchCurriculum(courses, curriculum).filter((course) => course.status === 'in_progress');
+  const { courses, status } = useBingyan();
+  const [error, setError] = useState('');
+  const [hiding, setHiding] = useState<string>();
+  const cards = home.data?.cards ?? [];
+  const current = courses.filter((course) => course.status === 'in_progress');
+
+  async function hide(id: string) {
+    setHiding(id);
+    setError('');
+    try { await api(`/recommendations/${encodeURIComponent(id)}/hide`, { method: 'POST' }); home.reload(); }
+    catch (cause) { setError(describeError(cause)); }
+    finally { setHiding(undefined); }
+  }
+
   return <div className="space-y-6">
-    <PageHeader title="首页" description="查看报名提醒、课程和学业进度" accent="brand" variant="bar" />
-    <SectionCard title="临期收藏" actions={<Button asChild variant="outline" size="sm"><Link to="/app/plan">备战计划</Link></Button>}>
-      {upcoming.length ? <ul className="space-y-2 text-sm">{upcoming.map((item) => (
-        <li key={item.id}>{item.name} · {item.registrationEnd} 截止</li>
-      ))}</ul> : <p className="text-sm text-muted-foreground">近 7 天暂无收藏赛事截止</p>}
+    <PageHeader title="首页" description="查看待办、课程和学业进度" accent="brand" variant="bar"
+      actions={<Button asChild size="sm" variant="outline"><Link to="/app/notifications">查看通知</Link></Button>} />
+    {home.loading ? <p role="status" className="text-sm">正在读取首页…</p> : null}
+    {home.error ? <StateBanner kind="error" title="首页读取失败" description={home.error}
+      action={<Button size="sm" onClick={home.reload}>重试</Button>} /> : null}
+    <SectionCard title="待办与变更" actions={<Button asChild variant="outline" size="sm"><Link to="/app/plan">查看备战计划</Link></Button>}>
+      {home.data?.todos.length === 0 ? <p className="text-sm text-muted-foreground">暂无临期任务或变更。</p> : null}
+      <ul className="divide-y">{(home.data?.todos ?? []).map((item) => <li className="py-2 text-sm" key={`${item.eventType}:${item.eventId}:${item.version}`}>
+        <Link className="font-medium underline" to={notificationLink(item.eventType, item.targetId)}>{item.title}</Link>
+        <p className="text-xs text-muted-foreground">{notificationLabels[item.eventType]} {item.dueDate ?? ''}</p>
+      </li>)}</ul>
     </SectionCard>
-    <SectionCard title={personalization ? '推荐比赛' : '可报名比赛'} actions={<Button asChild variant="outline" size="sm"><Link to="/app/competitions">查看比赛</Link></Button>}>
-      {loading ? <p role="status">正在读取比赛…</p> : error ? <p role="alert">{error}</p> : cards.length ? <ul className="divide-y">
-        {cards.map(({ competition, reason }) => <li key={competition.id} className="py-2 text-sm">
-          <Link className="font-medium underline-offset-2 hover:underline" to={`/app/competitions?q=${encodeURIComponent(competition.name)}`}>{competition.name}</Link>
-          <p className="text-muted-foreground">{reason}{competition.registrationEnd ? ` · ${competition.registrationEnd} 截止` : ''}</p>
-        </li>)}
-      </ul> : <p className="text-sm">当前暂无可报名比赛</p>}
-    </SectionCard>
+    {(['competition', 'material'] as const).map((type) => <SectionCard key={type}
+      title={type === 'competition' ? (home.data?.personalized ? '推荐比赛' : '可报名比赛') : '本学期资料'}
+      actions={<Button asChild size="sm" variant="outline"><Link to={type === 'competition' ? '/app/competitions' : '/app/courses'}>{type === 'competition' ? '查看比赛' : '查看课程'}</Link></Button>}>
+      {home.data && !cards.some((card) => card.type === type) ? <p className="text-sm text-muted-foreground">
+        {type === 'competition' ? '当前暂无可报名比赛。' : status === 'connected' ? '暂无匹配的在修课程资料。' : '连接冰岩后查看本学期推荐资料。'}
+      </p> : null}
+      <ul className="divide-y">{cards.filter((card) => card.type === type).map((card) => <li key={card.id} className="flex items-start justify-between gap-2 py-2 text-sm">
+        <div className="min-w-0">
+          {card.url ? <a className="font-medium underline" href={card.url} target="_blank" rel="noreferrer">{card.title}</a> :
+            <Link className="font-medium underline" to={`/app/competitions?detail=${encodeURIComponent(card.targetId)}`}>{card.title}</Link>}
+          <p className="text-muted-foreground">{card.reason}{card.dueDate ? ` · ${card.dueDate} 截止` : ''}</p>
+        </div>
+        <Button size="sm" variant="ghost" disabled={Boolean(hiding)} aria-label={`隐藏推荐 ${card.title}`} onClick={() => void hide(card.id)}>隐藏</Button>
+      </li>)}</ul>
+    </SectionCard>)}
+    {error ? <p role="alert" className="text-sm">{error}</p> : null}
     <div className="grid gap-4 sm:grid-cols-2">
       <SectionCard title="本学期课程">
         <p className="mb-2 text-sm">{current.length ? `${current.length} 门在修课` : '暂无在修课程'}</p>
@@ -79,9 +103,12 @@ export function HomePage() {
       </SectionCard>
       <SectionCard title="学业进度">
         <p className="mb-2 text-sm">{details.data ? `${curriculum.major} · ${curriculum.version}` : '核对适用培养方案和加权口径'}</p>
+        {home.data?.progress ? <p className="mb-2 text-sm">
+          已修 {home.data.progress.earned} 学分 · 距课内门槛 {home.data.progress.gap} 学分
+        </p> : null}
         <Link className="text-sm underline" to="/app/academic">查看学业</Link>
       </SectionCard>
     </div>
-    <CampusHot />
+    <CampusHot posts={home.data?.hot ?? []} />
   </div>;
 }

@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { motion, LayoutGroup, useReducedMotion } from 'framer-motion';
 import { cn } from 'cn';
-import { LogOut, MessageSquare, User } from 'lucide-react';
+import { Bell, LogOut, MessageSquare, User } from 'lucide-react';
 import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { CandidatesProvider } from '@/app/ai-candidates';
 import { useApp, useProfile } from '@/app/store';
@@ -29,7 +29,7 @@ const NAV = [
 ];
 
 function TopNav({ onChat }: { onChat: () => void }) {
-  const { account, logout } = useApp();
+  const { account, logout, roles } = useApp();
   const reduce = useReducedMotion();
   const navigate = useNavigate();
   return (
@@ -62,9 +62,10 @@ function TopNav({ onChat }: { onChat: () => void }) {
           <Button variant="ghost" size="icon" className="xl:hidden" aria-label="打开对话" onClick={onChat}>
             <MessageSquare />
           </Button>
+          <Button asChild variant="ghost" size="icon" aria-label="通知"><NavLink to="/app/notifications"><Bell /></NavLink></Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm">
+              <Button variant="ghost" size="sm" aria-label="账号菜单">
                 <User className="size-3.5" />
                 <span className="hidden sm:inline">{account?.nickname}</span>
               </Button>
@@ -72,7 +73,9 @@ function TopNav({ onChat }: { onChat: () => void }) {
             <DropdownMenuContent align="end" className="w-44">
               <DropdownMenuLabel>{account?.nickname}</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => navigate('/app/account')}>账号设置</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => navigate('/app/account')}>个人设置</DropdownMenuItem>
+              {roles.includes('operator') || roles.includes('admin') ?
+                <DropdownMenuItem onSelect={() => navigate('/app/admin')}>运营后台</DropdownMenuItem> : null}
               <DropdownMenuItem
                 onSelect={() => {
                   logout();
@@ -117,11 +120,20 @@ function MobileNav() {
 }
 
 export function AppShell() {
-  const { account } = useApp();
+  const { account, chatRevision } = useApp();
   const { profile } = useProfile();
   const location = useLocation();
   const reduce = useReducedMotion();
   const [chatOpen, setChatOpen] = useState(false);
+  const desktopChat = useRef<HTMLElement>(null);
+
+  function openChat() {
+    if (desktopChat.current?.getClientRects().length) {
+      desktopChat.current.querySelector('textarea')?.focus();
+    } else {
+      setChatOpen(true);
+    }
+  }
 
   if (!account) return <Navigate to="/auth" replace />;
   if (!profile) return <Navigate to="/onboarding" replace />;
@@ -129,8 +141,8 @@ export function AppShell() {
   return (
     <CandidatesProvider key={account.id}>
       <div className="min-h-screen bg-paper">
-        <TopNav onChat={() => setChatOpen(true)} />
-        <ProfileBand />
+        <TopNav onChat={openChat} />
+        {location.pathname !== '/app/account' ? <ProfileBand /> : null}
         <div className="mx-auto flex w-full max-w-[1480px] items-start gap-6 px-4 py-8 pb-24 lg:px-6 lg:pb-8">
           <main className="min-w-0 flex-1 space-y-8">
             <motion.div
@@ -139,18 +151,18 @@ export function AppShell() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             >
-              <Outlet />
+              <Outlet context={{ openChat }} />
             </motion.div>
           </main>
-          <aside className="sticky top-20 hidden w-[360px] shrink-0 xl:block">
-            <ChatPanel />
+          <aside ref={desktopChat} className="sticky top-20 hidden w-[360px] shrink-0 xl:block">
+            <ChatPanel key={chatRevision} />
           </aside>
         </div>
         <Sheet open={chatOpen} onOpenChange={setChatOpen}>
           <SheetContent side="right" className="w-full gap-0 p-0 sm:max-w-[380px]">
             <SheetTitle className="sr-only">对话</SheetTitle>
             <SheetDescription className="sr-only">向 Hustorbit 助手提问</SheetDescription>
-            <ChatPanel onOpenSettings={() => setChatOpen(false)} />
+            <ChatPanel key={chatRevision} onOpenSettings={() => setChatOpen(false)} />
           </SheetContent>
         </Sheet>
         <MobileNav />

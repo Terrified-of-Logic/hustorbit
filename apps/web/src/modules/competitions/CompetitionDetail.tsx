@@ -2,7 +2,7 @@ import { ExternalLink } from 'lucide-react';
 import type { RankedCompetition } from '@hustorbit/rules';
 import { Link } from 'react-router';
 import { request } from '@/app/api';
-import type { CompetitionDetails } from '@/app/competition-data';
+import type { CompetitionDetails, Recognition } from '@/app/competition-data';
 import { useResource } from '@/app/resources';
 import { useApp, useProfile } from '@/app/store';
 import { ReasonList } from '@/components/common';
@@ -11,15 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { countdown } from './labels';
 
-interface Recognition {
-  id: string;
-  status: 'listed' | 'applicable' | 'excluded' | 'unverified';
-  awardLevel?: string;
-  historical: boolean;
-  clause?: { sourceUrl?: string; section?: string };
-}
-
-const STATUS = { listed: '规则列明', applicable: '满足条件可申请', excluded: '规则明确排除', unverified: '待核实' };
+import { RecognitionRules } from './RecognitionRules';
 
 interface Props {
   item: RankedCompetition | null;
@@ -34,8 +26,8 @@ export function CompetitionDetail({ item, open, inPlan, onClose, onToggle }: Pro
   const { record } = useProfile();
   const competition = item?.competition;
   const id = open && competition ? encodeURIComponent(competition.id) : null;
-  const detail = useResource<CompetitionDetails>(request, id ? `/content/competitions/${id}` : null);
-  const query = record && new URLSearchParams({ college: record.college, cohort: String(record.targetCohort) });
+  const detail = useResource<CompetitionDetails>(account ? api : request, id ? `${account ? '' : '/content'}/competitions/${id}` : null, account?.id);
+  const query = record && new URLSearchParams({ college: record.college, major: record.major, cohort: String(record.targetCohort) });
   const recognitions = useResource<{ items: Recognition[] }>(api,
     id && query && account ? `/competitions/${id}/recognitions?${query}` : null, account?.id);
 
@@ -82,10 +74,7 @@ export function CompetitionDetail({ item, open, inPlan, onClose, onToggle }: Pro
             {record ? <section className="space-y-2 text-sm">
               <h3 className="font-medium">学院认定 · {record.targetCohort} 届</h3>
               {recognitions.loading ? <p role="status">正在查询…</p> : recognitions.error ? <p role="alert">{recognitions.error}</p> :
-                recognitions.data?.items.length ? <ul>{recognitions.data.items.map((rule) => <li key={rule.id}>
-                  {STATUS[rule.status]} {rule.awardLevel} {rule.historical ? '（历史参考）' : ''}
-                  {rule.clause?.sourceUrl ? <a className="ml-2 underline" href={rule.clause.sourceUrl} target="_blank" rel="noreferrer">规则原文</a> : null}
-                </li>)}</ul> : <p>当前学院与届别的赛事认定待核实</p>}
+                recognitions.data?.items.length ? <RecognitionRules items={recognitions.data.items} /> : <p>当前学院与届别的赛事认定待核实</p>}
             </section> : null}
           </div>
           <SheetFooter className="shrink-0 border-t sm:flex-row sm:justify-end">

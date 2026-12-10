@@ -12,7 +12,7 @@ interface CandidatesValue {
 const CandidatesContext = createContext<CandidatesValue | null>(null);
 
 export function CandidatesProvider({ children }: { children: ReactNode }) {
-  const { api, consent } = useApp();
+  const { api, consent, workspaceRevision } = useApp();
   const enabled = consent?.extractProfile === true;
   const [items, setItems] = useState<Candidate[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -61,7 +61,7 @@ export function CandidatesProvider({ children }: { children: ReactNode }) {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', load);
     };
-  }, [api, enabled, refreshCount]);
+  }, [api, enabled, refreshCount, workspaceRevision]);
 
   return (
     <CandidatesContext.Provider value={{ items: enabled ? items : null, error: enabled ? error : null, refresh, remove }}>

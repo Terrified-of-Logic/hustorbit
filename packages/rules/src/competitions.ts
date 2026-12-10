@@ -49,7 +49,7 @@ export interface PrepNode {
   note: string;
 }
 
-const LEVEL_WEIGHT = { 国家级: 1, 省级: 0.6, 校级: 0.3 } as const;
+const LEVEL_WEIGHT = { 国际级: 1, 国家级: 1, 省级: 0.6, 校级: 0.3 } as const;
 const TIER_WEIGHT = { A: 1, B: 0.7, C: 0.4 } as const;
 
 function clamp01(value: number): number {
@@ -99,7 +99,7 @@ export function rankCompetitions(
 
     const overlap = competition.tags.filter((tag) => profile?.interests.includes(tag));
     const interest = overlap.length === 0 ? 0 : Math.min(1, 0.6 + 0.2 * (overlap.length - 1));
-    const recognitionScore = recognition ? TIER_WEIGHT[recognition.tier] : 0;
+    const recognitionScore = profile ? (recognition ? TIER_WEIGHT[recognition.tier] : competition.recognized ? 1 : 0) : 0;
     const time = status === 'closed' || !competition.registrationEnd || !competition.prepWeeks ? 0 : clamp01(daysToDeadline / (competition.prepWeeks * 7));
     const level = LEVEL_WEIGHT[competition.level];
     const score = Math.round(
@@ -117,6 +117,7 @@ export function rankCompetitions(
         `${policy.collegeName}推免细则将其列为 ${recognition.tier} 类，加 ${recognition.score} 分（竞赛加分上限 ${recognition.cap} 分）`,
       );
     }
+    if (profile && competition.recognized && !recognition) whyYou.push('本届学院推免规则列明该赛事，请核对适用条件');
     if (overlap.length > 0) {
       whyYou.push(`兴趣中的「${overlap.join('、')}」属于${competition.category}赛事`);
     }

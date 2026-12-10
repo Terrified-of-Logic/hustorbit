@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { cn } from 'cn';
 import { ExternalLink } from 'lucide-react';
 import { Link } from 'react-router';
-import { curriculumRecords, matchCurriculum, policyRecords, useAcademicCatalog } from '@/app/academic-data';
+import { curriculumRecords, matchCurriculum, policyRecords, scenarioCourseID, useAcademicCatalog } from '@/app/academic-data';
 import { describeError, type ScenarioRecord } from '@/app/api';
 import { useResource } from '@/app/resources';
 import {
@@ -33,6 +33,7 @@ import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { Slider } from '@/components/ui/slider';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { CurriculumMemberships, ExtracurricularCredits } from './CurriculumChecks';
 import { score, signed } from '@/lib/format';
 
 /** 课程清单里四种状态的小字颜色：已修绿、挂科红、在修琥珀、未修灰。 */
@@ -67,6 +68,7 @@ function requiredText(required: RequiredAverage, target: number): string {
 
 interface AcademicModel {
   policy: AdmissionPolicy;
+  precision: number;
   curriculum: Curriculum;
   weighted: WeightedResult;
   progress: CurriculumProgress;
@@ -92,7 +94,7 @@ function SummaryMetrics({ model, target, onTarget }: { model: AcademicModel; tar
       <CardContent className="grid gap-6 sm:grid-cols-3">
         <Metric
           label="当前加权"
-          value={score(weighted.weighted, 2)}
+          value={score(weighted.weighted, model.precision)}
           hint={
             weighted.weighted === null
               ? '暂无已出分课程'
@@ -299,7 +301,7 @@ function WhatIfCard({
         <div className="grid gap-4 sm:grid-cols-2">
           <Metric
             label="推演后加权"
-            value={score(projected.weighted, 2)}
+            value={score(projected.weighted, model.precision)}
             hint={weighted.weighted === null ? '还没有已出分的课程，结果只含本学期预期' : '已出分课程加本学期预期'}
           />
           <Metric
@@ -341,7 +343,7 @@ function WhatIfCard({
         ) : null}
 
         <p className="border-t pt-3 text-sm">{requiredText(required, target)}</p>
-        <p className="text-sm">在修课程均为满分时的上限 {score(whatIf(model.counted, Object.fromEntries(adjustable.map((course) => [course.id, 100])), policy).weighted, 2)}</p>
+        <p className="text-sm">在修课程均为满分时的上限 {score(whatIf(model.counted, Object.fromEntries(adjustable.map((course) => [course.id, 100])), policy).weighted, model.precision)}</p>
       </div>
     </SectionCard>
   );
@@ -423,7 +425,7 @@ function AcademicContent({ profile }: { profile: Profile }) {
   const { record } = useProfile();
   const { target: profileTarget } = useSettings();
   const catalog = useAcademicCatalog();
-  const { policy, curriculum, published, details } = catalog;
+  const { policy, curriculum, published, precision, details, assigned, modules } = catalog;
   const scenarios = useResource<{ items: ScenarioRecord[] }>(api, '/scenarios', account?.id);
   const [targetDraft, setTargetDraft] = useState<number | null>(null);
   const target = targetDraft ?? profileTarget;
@@ -435,20 +437,20 @@ function AcademicContent({ profile }: { profile: Profile }) {
   const [choiceError, setChoiceError] = useState('');
   const [choosing, setChoosing] = useState(false);
 
+  const matched = useMemo(() => matchCurriculum(courses, curriculum, assigned, modules), [courses, curriculum, assigned, modules]);
   const model = useMemo<AcademicModel>(() => {
-    const matched = matchCurriculum(courses, curriculum);
     const matchedForProgress = curriculumRecords(matched, curriculum);
     const counted = policyRecords(matched, published, record?.enrollmentYear);
     const adjustable = countedCourses(counted, policy).filter((course) => course.status === 'in_progress');
     const adjustableIds = new Set(adjustable.map((course) => course.id));
     const values = Object.fromEntries(
-      adjustable.map((course) => [course.id, expected[course.id] ?? estimateScore(course)] as const),
+      adjustable.map((course) => [course.id, expected[scenarioCourseID(course)] ?? expected[course.id] ?? estimateScore(course)] as const),
     );
     const term = currentTerm();
     const semester = record ? Math.max(1, 2 * (Number(term.slice(0, 4)) - record.enrollmentYear) + Number(term[4])) : currentSemester(profile.grade);
     const byCode = new Map(matchedForProgress.map((course) => [course.code, course]));
     return {
-      policy, curriculum, counted, semester, byCode,
+      policy, precision, curriculum, counted, semester, byCode,
       weighted: weightedScore(counted, policy),
       progress: curriculumProgress(curriculum, matchedForProgress),
       suggested: curriculum.courses.filter((course) => !byCode.has(course.code) && (course.semesterList?.length
@@ -460,16 +462,17 @@ function AcademicContent({ profile }: { profile: Profile }) {
       required: requiredAverage(counted, target, policy),
       expected: values,
     };
-  }, [profile, record, courses, target, expected, curriculum, policy, published]);
+  }, [profile, record, matched, target, expected, curriculum, policy, published, precision]);
 
   async function saveScenario() {
     setSaving(true);
     setScenarioMessage('');
     try {
+      const scenariosExpected = Object.fromEntries(model.adjustable.map((course) => [scenarioCourseID(course), model.expected[course.id]]));
       const item = await api<ScenarioRecord>(scenarioId ? `/scenarios/${encodeURIComponent(scenarioId)}` : '/scenarios', {
         method: scenarioId ? 'PUT' : 'POST',
         body: { name: scenarioName, policyId: published?.id ?? 'general',
-          courseIds: Object.keys(model.expected), expected: model.expected },
+          courseIds: Object.keys(scenariosExpected), expected: scenariosExpected },
       });
       setScenarioId(item.id);
       setScenarioMessage('已保存场景');
@@ -487,7 +490,8 @@ function AcademicContent({ profile }: { profile: Profile }) {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="学业" description="按适用培养方案核对进度，记录成绩并推演加权" accent="academic" variant="bar" />
+      <PageHeader title="学业" description="按适用培养方案核对进度，记录成绩并推演加权" accent="academic" variant="bar"
+        actions={<Button asChild variant="outline" size="sm"><Link to="/app/recommendation">查看推免认定</Link></Button>} />
 
       {status === 'expired' ? (
         <StateBanner
@@ -514,6 +518,7 @@ function AcademicContent({ profile }: { profile: Profile }) {
         />
       ) : null}
 
+      {catalog.policies.data && !published ? <StateBanner kind="warning" title="学院口径待核实" description="当前按通用百分制口径估算。可到推免认定页核对届别和来源。" /> : null}
       <SummaryMetrics model={model} target={target} onTarget={setTargetDraft} />
 
       {catalog.items.length > 1 ? <SectionCard title="选择培养方案" description="按专业方向或班型确认适用版本">
@@ -540,12 +545,23 @@ function AcademicContent({ profile }: { profile: Profile }) {
               <p className="text-sm">{catalog.choices.error ?? details.error ??
                 (catalog.items.length > 1 ? '选择适用版本后查看进度' : '暂无匹配学院、专业和入学年份的已发布方案')}</p>}
           </SectionCard>}
-        <WhatIfCard model={model} target={target} onExpected={(id, value) => setExpected((current) => ({ ...current, [id]: value }))} />
+        <WhatIfCard model={model} target={target} onExpected={(id, value) => {
+          const course = model.adjustable.find((item) => item.id === id);
+          if (course) setExpected((current) => ({ ...current, [scenarioCourseID(course)]: value }));
+        }} />
       </div>
 
-      {details.data?.extracurricular ? <SectionCard title="课外学分要求">
-        <p className="text-sm">必修 {details.data.extracurricular.requiredCredits} 学分 · 选修至少 {details.data.extracurricular.electiveMinCredits} 学分</p>
-      </SectionCard> : null}
+      {details.data ? <>
+        <SectionCard title="学分门槛与实践">
+          <p className="text-sm">课内已修 {model.progress.earned} / {details.data.creditRequirements?.totalMinCredits ?? details.data.creditRequirements?.inClassMinCredits ?? model.progress.required} 学分</p>
+          {details.data.modules.filter((module) => module.id.includes('practice') || module.name.includes('实践')).map((module) => {
+            const records = curriculumRecords(matched, curriculum).filter((course) => course.moduleId === module.id);
+            return <p key={module.id} className="mt-1 text-sm">{module.name} · 已修 {records.filter((course) => (course.score ?? 0) >= 60).reduce((sum, course) => sum + course.credits, 0)} / {module.requiredCredits} 学分</p>;
+          })}
+        </SectionCard>
+        <CurriculumMemberships courses={matched} />
+        <ExtracurricularCredits />
+      </> : null}
 
       {details.data && (details.data.electiveGroups?.length || details.data.substitutions?.length || details.data.additionalRequirements?.length) ?
         <SectionCard title="选修与替代要求">
@@ -570,7 +586,7 @@ function AcademicContent({ profile }: { profile: Profile }) {
           {item.stale ? <span className="text-warning-ink">成绩已变动，请核对后重新保存</span> : null}
           <Button size="sm" variant="outline" disabled={saving} onClick={() => {
             setScenarioId(item.id); setScenarioName(item.name); setExpected(item.expected);
-            const changed = item.courseIds.some((id) => !model.adjustable.some((course) => course.id === id));
+            const changed = item.courseIds.some((id) => !model.adjustable.some((course) => course.id === id || scenarioCourseID(course) === id));
             setScenarioMessage(changed || item.policyId !== (published?.id ?? 'general') ? '课程或口径已变动，请核对当前推演' : '');
           }}>载入</Button>
           <Button size="sm" variant="ghost" disabled={saving} aria-label={`删除场景 ${item.name}`} onClick={async () => {
@@ -586,6 +602,10 @@ function AcademicContent({ profile }: { profile: Profile }) {
       </SectionCard>
 
       <WeightedAnalysisCard model={model} />
+      {published?.termCutoff || published?.gradeScale ? <SectionCard title="口径细节">
+        {published.gradeScale ? <p className="text-sm">{published.gradeScale}</p> : null}
+        {published.termCutoff ? <p className="text-sm">出分截止 {published.termCutoff}。跨越截止日的学期请补录出分日期。</p> : null}
+      </SectionCard> : null}
       {published?.clauses.length ? <SectionCard title="适用条款">
         <ul className="space-y-2 text-sm">{published.clauses.map((clause, index) => <li key={index}>
           {clause.sourceUrl ? <a className="underline" href={clause.sourceUrl} target="_blank" rel="noreferrer">{clause.section ?? '细则原文'}</a> : clause.section}

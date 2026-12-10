@@ -7,13 +7,13 @@ import { useApp, useBingyan, useData } from './store';
 /** 对话区用的结论摘要：画像、课程、加权、推荐列表。 */
 export function useChatContext(): ChatContext | null {
   const { profile, target, profileRecord, personalization } = useApp();
-  const { policy, curriculum, published } = useAcademicCatalog();
+  const { policy, curriculum, published, assigned, modules } = useAcademicCatalog();
   const { courses } = useBingyan();
   const { competitions, today } = useData();
 
   return useMemo(() => {
     if (!profile) return null;
-    const counted = policyRecords(matchCurriculum(courses, curriculum), published, profileRecord?.enrollmentYear);
+    const counted = policyRecords(matchCurriculum(courses, curriculum, assigned, modules), published, profileRecord?.enrollmentYear);
     return {
       profile,
       policy,
@@ -23,5 +23,5 @@ export function useChatContext(): ChatContext | null {
       weighted: weightedScore(counted, policy),
       target,
     };
-  }, [profile, target, courses, competitions, today, curriculum, policy, published, profileRecord?.enrollmentYear, personalization]);
+  }, [profile, target, courses, competitions, today, curriculum, policy, published, assigned, modules, profileRecord?.enrollmentYear, personalization]);
 }

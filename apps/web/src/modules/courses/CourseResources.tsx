@@ -100,6 +100,14 @@ export function CourseResources({ id, name, mode, onClose, onCredits }: {
         <Input aria-label="手动确认学分" type="number" min={0.5} max={10} step="any" required value={value} onChange={(event) => setValue(event.target.value)} />
         <Button size="sm" disabled={busy}>确认自填学分</Button>
       </form>
+      <Button size="sm" variant="ghost" disabled={busy} onClick={async () => {
+        setBusy(true); setMessage('');
+        try {
+          await api(`${path}/credits/confirm`, { method: 'DELETE' });
+          credits.reload(); onCredits(); setMessage('已恢复自动学分');
+        } catch (error) { setMessage(describeError(error)); }
+        finally { setBusy(false); }
+      }}>恢复自动学分</Button>
       {message ? <p role="status">{message}</p> : null}
     </div> : null}
   </SectionCard>;
