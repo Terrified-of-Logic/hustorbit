@@ -176,7 +176,7 @@ function CurriculumCard({ model }: { model: AcademicModel }) {
       title="培养方案"
       description={`${curriculum.collegeName} · ${curriculum.major} · ${curriculum.version}`}
       accent="academic"
-      actions={curriculum.sourceUrl ? <a href={curriculum.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-6 items-center text-sm underline">方案原文</a> : undefined}
+      actions={curriculum.sourceUrl ? <a href={curriculum.sourceUrl} target="_blank" rel="noreferrer" style={{ minHeight: 24, paddingBlock: 3 }} className="inline-flex items-center text-sm underline">方案原文</a> : undefined}
     >
       <div className="space-y-5">
         <div className="flex items-center gap-4">
@@ -634,7 +634,7 @@ function AcademicContent({ profile }: { profile: Profile }) {
       <WeightedAnalysisCard model={model} />
       {published?.clauses.length ? <SectionCard title="适用条款">
         <ul className="space-y-2 text-sm">{published.clauses.map((clause, index) => <li key={index}>
-          {clause.sourceUrl ? <a className="underline" href={clause.sourceUrl} target="_blank" rel="noreferrer">{clause.section ?? '细则原文'}</a> : clause.section}
+          {clause.sourceUrl ? <a style={{ minHeight: 24, paddingBlock: 3 }} className="inline-flex items-center underline" href={clause.sourceUrl} target="_blank" rel="noreferrer">{clause.section ?? '细则原文'}</a> : clause.section}
           {clause.summary ? <p>{clause.summary}</p> : null}
         </li>)}</ul>
       </SectionCard> : null}

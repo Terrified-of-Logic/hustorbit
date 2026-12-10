@@ -24,7 +24,7 @@ function OrbitDiagram() {
       ))}
       <circle cx="66" cy="66" r="19" fill="var(--paper-2)" stroke="var(--line-strong)" strokeWidth="1" />
       <circle cx="66" cy="66" r="5" fill="var(--ink)" />
-      <text x="66" y="88" textAnchor="middle" className="fill-ink-2" style={{ fontFamily: 'var(--font-mono)', fontSize: 9, letterSpacing: '0.08em' }}>
+      <text x="66" y="88" textAnchor="middle" className="fill-ink-2" style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '0.08em' }}>
         YOU
       </text>
       {RINGS.map((ring) => {

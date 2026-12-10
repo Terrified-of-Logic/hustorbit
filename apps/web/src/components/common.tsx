@@ -226,7 +226,7 @@ export function ScoreRing({
         textAnchor="middle"
         dominantBaseline="central"
         className="fill-foreground font-normal tabular"
-        fontSize={Math.round(size * 0.3)}
+        fontSize={Math.round(size * 0.28)}
       >
         {Math.round(clamped)}
       </text>

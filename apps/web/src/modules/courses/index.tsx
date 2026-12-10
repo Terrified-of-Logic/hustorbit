@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
 import { addDays, courseLeverage, currentSemester, diffDays, reviewPriority } from '@hustorbit/rules';
 import type { CourseCategory, CourseRecord, CurriculumCourse, Difficulty } from '@hustorbit/rules';
 import { describeError } from '@/app/api';
@@ -399,6 +400,8 @@ export function CoursesPage() {
         {details.error && !details.data ? <StateBanner kind="error" title="培养方案读取失败" description={details.error}
           action={<Button size="sm" onClick={details.reload}>重试</Button>} /> : null}
         {!details.loading && !details.error && !details.data ? <EmptyState title="还没有培养方案" description="在学业页确认适用培养方案后查看未来课程" /> : null}
+        {!details.loading && !details.data ? <EmptyState title="还没有适用培养方案" description="去学业页选择方案后，这里会列出待修课程"
+          action={<Button asChild size="sm" variant="outline"><Link to="/app/academic">去学业页</Link></Button>} /> : null}
         {details.data && futureGroups.length === 0 ? <EmptyState title="没有待修课程" description="培养方案里的课程都已匹配到成绩或在修" /> : null}
         {details.data && futureCount ? <p className="meta-zh">还有 {futureCount} 门待修，共 {Number(futureCredits.toFixed(1))} 学分</p> : null}
         {futureGroups.map((group) => <section key={group.key} className="space-y-3" aria-label={group.semester ? `建议第 ${group.semester} 学期的未来课程` : '未排学期的未来课程'}>
