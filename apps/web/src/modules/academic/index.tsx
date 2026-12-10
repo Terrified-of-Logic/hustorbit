@@ -524,7 +524,29 @@ function AcademicContent({ profile }: { profile: Profile }) {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="学业" description="按学期看成绩和加权，核对培养方案进度" accent="academic" variant="bar" />
+      <PageHeader
+        title="学业"
+        description="按学期看成绩和加权，核对培养方案进度"
+        accent="academic"
+        variant="bar"
+        actions={catalog.items.length > 1 ? (
+          <select aria-label="选择培养方案" className="max-w-[320px] rounded-none border bg-background p-2 text-sm"
+            disabled={choosing} value={catalog.selected?.id ?? ''} onChange={async (event) => {
+              const id = event.target.value;
+              if (!id) return;
+              setChoosing(true);
+              setChoiceError('');
+              try { await catalog.select(id); feed.reload(); }
+              catch (cause) { setChoiceError(describeError(cause)); }
+              finally { setChoosing(false); }
+            }}>
+            <option value="">请选择</option>
+            {catalog.items.map((item) => <option key={item.id} value={item.id}>{item.direction || item.major} · {item.version}{item.durationYears ? ` · ${item.durationYears} 年制` : ''}</option>)}
+          </select>
+        ) : undefined}
+      />
+
+      {choiceError ? <p role="alert" className="text-sm text-destructive-ink">{choiceError}</p> : null}
 
       {status === 'expired' ? (
         <StateBanner
@@ -551,38 +573,23 @@ function AcademicContent({ profile }: { profile: Profile }) {
         />
       ) : null}
 
-      <OverviewCard model={model} target={target} onTarget={setTargetDraft} />
-
-      <SemesterLedger entries={model.ledger} />
-
-      <BonusCard />
-
-      {catalog.items.length > 1 ? <SectionCard title="选择培养方案" description="按专业方向或班型确认适用版本">
-        <select aria-label="选择培养方案" className="max-w-full rounded-none border bg-background p-2 text-sm"
-          disabled={choosing} value={catalog.selected?.id ?? ''} onChange={async (event) => {
-            const id = event.target.value;
-            if (!id) return;
-            setChoosing(true);
-            setChoiceError('');
-            try { await catalog.select(id); feed.reload(); }
-            catch (cause) { setChoiceError(describeError(cause)); }
-            finally { setChoosing(false); }
-          }}>
-          <option value="">请选择</option>
-          {catalog.items.map((item) => <option key={item.id} value={item.id}>{item.direction || item.major} · {item.version}{item.durationYears ? ` · ${item.durationYears} 年制` : ''}</option>)}
-        </select>
-        {choiceError ? <p role="alert">{choiceError}</p> : null}
-      </SectionCard> : null}
-
-      <div className="grid items-start gap-6 xl:grid-cols-2">
-        {details.data ? <CurriculumCard model={model} /> :
-          <SectionCard title="培养方案">
-            {catalog.choices.loading || details.loading ? <p role="status">正在读取培养方案…</p> :
-              <p className="text-sm">{catalog.choices.error ?? details.error ??
-                (catalog.items.length > 1 ? '选择适用版本后查看进度' : '暂无匹配学院、专业和入学年份的已发布方案')}</p>}
-          </SectionCard>}
-        <WhatIfCard model={model} target={target} onExpected={(id, value) => setExpected((current) => ({ ...current, [id]: value }))} />
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div className="space-y-6">
+          <OverviewCard model={model} target={target} onTarget={setTargetDraft} />
+          <SemesterLedger entries={model.ledger} />
+        </div>
+        <div className="space-y-6">
+          <WhatIfCard model={model} target={target} onExpected={(id, value) => setExpected((current) => ({ ...current, [id]: value }))} />
+          <BonusCard />
+        </div>
       </div>
+
+      {details.data ? <CurriculumCard model={model} /> :
+        <SectionCard title="培养方案">
+          {catalog.choices.loading || details.loading ? <p role="status">正在读取培养方案…</p> :
+            <p className="text-sm">{catalog.choices.error ?? details.error ??
+              (catalog.items.length > 1 ? '选择适用版本后查看进度' : '暂无匹配学院、专业和入学年份的已发布方案')}</p>}
+        </SectionCard>}
 
       {details.data?.extracurricular ? <SectionCard title="课外学分要求">
         <p className="text-sm">

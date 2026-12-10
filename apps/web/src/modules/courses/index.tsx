@@ -123,6 +123,7 @@ export function CoursesPage() {
   const [editor, setEditor] = useState<CourseRecord>();
   const [resource, setResource] = useState<{ id: string; name: string; mode: ResourceMode }>();
   const [showUnscheduled, setShowUnscheduled] = useState(true);
+  const [toolsOpen, setToolsOpen] = useState(false);
 
   const displayCourses = matchCurriculum(courses, curriculum);
   const eligibleCourses = policyRecords(displayCourses, published, record?.enrollmentYear);
@@ -233,9 +234,15 @@ export function CoursesPage() {
     } catch (cause) { setError(describeError(cause)); }
   }
 
+  function openTools(target = 'course-tools') {
+    setToolsOpen(true);
+    requestAnimationFrame(() => document.getElementById(target)?.scrollIntoView({ block: 'start' }));
+  }
+
   function openEditor(course: CourseRecord) {
     setEditor(course);
-    document.getElementById('course-editor')?.scrollIntoView({ block: 'start' });
+    setToolsOpen(true);
+    requestAnimationFrame(() => document.getElementById('course-editor')?.scrollIntoView({ block: 'start' }));
   }
 
   function removeCourse(course: CourseRecord) {
@@ -244,12 +251,17 @@ export function CoursesPage() {
     void removeManualCourse(course.id).catch((cause) => setGradeError(describeError(cause)));
   }
 
+  function openResource(course: CourseRecord, mode: ResourceMode) {
+    setToolsOpen(true);
+    setResource({ id: course.syncedId!, name: course.name, mode });
+  }
+
   function courseActions(course: CourseRecord) {
     const missing = course.status === 'completed' && course.score === null;
     const canResource = Boolean(course.syncedId) && status === 'connected';
     return <>
       {canResource ? <Button size="sm" variant="outline"
-        onClick={() => setResource({ id: course.syncedId!, name: course.name, mode: 'evaluation' })}>
+        onClick={() => openResource(course, 'evaluation')}>
         查看评价
       </Button> : null}
       <Button size="sm" variant={missing ? 'default' : 'outline'} onClick={() => openEditor(course)}>
@@ -263,10 +275,10 @@ export function CoursesPage() {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           {canResource ? <>
-            <DropdownMenuItem onSelect={() => setResource({ id: course.syncedId!, name: course.name, mode: 'materials' })}>
+            <DropdownMenuItem onSelect={() => openResource(course, 'materials')}>
               1037wiki 资料
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setResource({ id: course.syncedId!, name: course.name, mode: 'credits' })}>
+            <DropdownMenuItem onSelect={() => openResource(course, 'credits')}>
               核对学分
             </DropdownMenuItem>
           </> : null}
@@ -351,10 +363,12 @@ export function CoursesPage() {
 
   return <div className="space-y-6">
     <PageHeader title="课程" description="看本学期课、考试和待修课程" accent="course" variant="bar"
-      actions={status === 'connected'
-        ? <Button size="sm" variant="outline" disabled={feed.loading} onClick={feed.reload}>{feed.loading ? '刷新中…' : '刷新课表'}</Button>
-        : <Button size="sm" variant="outline"
-          onClick={() => document.getElementById('bingyan-connection')?.scrollIntoView({ block: 'start' })}>连接冰岩</Button>} />
+      actions={<div className="flex flex-wrap gap-2">
+        {status === 'connected'
+          ? <Button size="sm" variant="outline" disabled={feed.loading} onClick={feed.reload}>{feed.loading ? '刷新中…' : '刷新课表'}</Button>
+          : <Button size="sm" variant="outline" onClick={() => openTools('bingyan-connection')}>连接冰岩</Button>}
+        <Button size="sm" variant="outline" onClick={() => openTools()}>课程工具</Button>
+      </div>} />
 
     <Tabs defaultValue="current" className="gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -378,7 +392,7 @@ export function CoursesPage() {
       {feed.data?.notice ? <StateBanner kind="info" title="课表同步受限"
         description={`${feed.data.notice.code === 'BINGYAN_RATE_LIMITED' ? '请求过于频繁' : '冰岩暂时连不上'}，当前显示上次同步的结果`} /> : null}
 
-      <TabsContent value="current" className="space-y-6">
+      <TabsContent value="current">
         {weekLessons.length || weekEvents.length ? <div className="border-y border-line py-2">
           <details className="group">
             <summary className="flex cursor-pointer flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -398,48 +412,54 @@ export function CoursesPage() {
           </details>
         </div> : null}
 
-        {examEntries.length ? <SectionCard title="本学期考试" description="时间按课表推算，考场以教务处通知为准" accent="course" className="bg-warning-soft/45">
-          <ul className="divide-y">
-            {examEntries.map((entry) => <li key={entry.key} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2 text-sm">
-              <span className="font-medium">{entry.name}</span>
-              <span className="text-xs text-muted-foreground tabular">
-                {shortDate(entry.date)} 周{WEEKDAYS[entry.lesson.weekday - 1]} 第 {entry.lesson.startPeriod}–{entry.lesson.endPeriod} 节
-                {entry.lesson.location && entry.lesson.location !== '未公开考场' ? ` ${entry.lesson.location}` : ''}
-              </span>
-              <span className={entry.days === 0 ? 'font-medium text-warning-ink tabular' : 'text-ink-2 tabular'}>
-                {entry.days === 0 ? '今天' : `剩 ${entry.days} 天`}
-              </span>
-            </li>)}
-          </ul>
-        </SectionCard> : null}
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <div className="order-2 space-y-6 xl:order-1">
+            <section className="space-y-3" aria-label="本学期在修课程">
+              <GroupTitle title="在修课程" count={`${inProgress.length} 门`} />
+              {inProgress.length ? <div className="grid gap-4 md:grid-cols-2">{inProgress.map(renderCourse)}</div>
+                : syncing ? <p role="status" className="text-sm">正在同步课表…</p>
+                  : <EmptyState title="本学期还没有在修课程" description="同步冰岩课表或手动添加课程后显示"
+                    action={<Button size="sm" variant="outline" onClick={() => openTools('course-editor')}>手动添加课程</Button>} />}
+              {currentCompleted.length ? <div className="space-y-3 pt-2">
+                <GroupTitle title="本学期已出分" count={`${currentCompleted.length} 门`} />
+                <div className="grid gap-4 md:grid-cols-2">{currentCompleted.map(renderCourse)}</div>
+              </div> : null}
+            </section>
+          </div>
 
-        <section className="space-y-3" aria-label="本学期在修课程">
-          <GroupTitle title="在修课程" count={`${inProgress.length} 门`} />
-          {inProgress.length ? <div className="grid gap-4 md:grid-cols-2">{inProgress.map(renderCourse)}</div>
-            : syncing ? <p role="status" className="text-sm">正在同步课表…</p>
-              : <EmptyState title="本学期还没有在修课程" description="同步冰岩课表或手动添加课程后显示"
-                action={<Button size="sm" variant="outline" onClick={() => document.getElementById('course-editor')?.scrollIntoView({ block: 'start' })}>手动添加课程</Button>} />}
-          {currentCompleted.length ? <div className="space-y-3 pt-2">
-            <GroupTitle title="本学期已出分" count={`${currentCompleted.length} 门`} />
-            <div className="grid gap-4 md:grid-cols-2">{currentCompleted.map(renderCourse)}</div>
-          </div> : null}
-        </section>
+          <aside className="order-1 space-y-6 xl:order-2">
+            {examEntries.length ? <SectionCard title="本学期考试" description="时间按课表推算，考场以教务处通知为准" accent="course" className="bg-warning-soft/45">
+              <ul className="divide-y">
+                {examEntries.map((entry) => <li key={entry.key} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2 text-sm">
+                  <span className="font-medium">{entry.name}</span>
+                  <span className="text-xs text-muted-foreground tabular">
+                    {shortDate(entry.date)} 周{WEEKDAYS[entry.lesson.weekday - 1]} 第 {entry.lesson.startPeriod}–{entry.lesson.endPeriod} 节
+                    {entry.lesson.location && entry.lesson.location !== '未公开考场' ? ` ${entry.lesson.location}` : ''}
+                  </span>
+                  <span className={entry.days === 0 ? 'font-medium text-warning-ink tabular' : 'text-ink-2 tabular'}>
+                    {entry.days === 0 ? '今天' : `剩 ${entry.days} 天`}
+                  </span>
+                </li>)}
+              </ul>
+            </SectionCard> : null}
 
-        <SectionCard title="复习规划" accent="course" description="优先复习这几门">
-          {review.length ? <ul className="divide-y">{review.map((item) => <li key={item.course.id} className="py-2 text-sm">
-            <span className="font-medium">{item.course.name}</span> 建议投入 {item.suggestedDays} 天 占本学期 {Math.round(item.weight * 100)}% 估计 {Math.round(item.estimate)} 分 {item.risk}风险
-          </li>)}</ul> : <p className="text-sm text-muted-foreground">先核对在修课程的学分</p>}
-        </SectionCard>
+            <SectionCard title="复习规划" accent="course" description="优先复习这几门">
+              {review.length ? <ul className="divide-y">{review.map((item) => <li key={item.course.id} className="py-2 text-sm">
+                <span className="font-medium">{item.course.name}</span> 建议投入 {item.suggestedDays} 天 占本学期 {Math.round(item.weight * 100)}% 估计 {Math.round(item.estimate)} 分 {item.risk}风险
+              </li>)}</ul> : <p className="text-sm text-muted-foreground">先核对在修课程的学分</p>}
+            </SectionCard>
+          </aside>
+        </div>
       </TabsContent>
 
       <TabsContent value="ended" className="space-y-6">
         {endedGroups.length ? endedGroups.map((group) => <section key={group.key} className="space-y-3" aria-label={group.unscheduled ? '未排学期的已修课程' : `${termLabel(group.term)}已结束课程`}>
           <GroupTitle title={group.unscheduled ? '未排学期' : termLabel(group.term)} count={`${group.courses.length} 门`}
             hint={endedHint(group.courses)} />
-          <div className="grid gap-4 md:grid-cols-2">{group.courses.map(renderCourse)}</div>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{group.courses.map(renderCourse)}</div>
         </section>) : grades.loading ? <p role="status" className="text-sm">正在读取成绩…</p>
           : <EmptyState title="还没有已结束的课程" description="录入或导入成绩后按学期归到这里"
-            action={<Button size="sm" variant="outline" onClick={() => document.getElementById('course-editor')?.scrollIntoView({ block: 'start' })}>录入成绩</Button>} />}
+            action={<Button size="sm" variant="outline" onClick={() => openTools('course-editor')}>录入成绩</Button>} />}
       </TabsContent>
 
       <TabsContent value="future" className="space-y-6">
@@ -454,11 +474,17 @@ export function CoursesPage() {
         {futureGroups.map((group) => <section key={group.key} className="space-y-3" aria-label={group.semester ? `建议第 ${group.semester} 学期的未来课程` : '未排学期的未来课程'}>
           <GroupTitle title={group.semester ? `第 ${group.semester} 学期` : '未排学期'} count={`${group.courses.length} 门`}
             hint={group.semester ? futureHint(group.courses) : '培养方案未给建议学期'} />
-          <div className="grid gap-4 md:grid-cols-2">{group.courses.map(renderFutureCourse)}</div>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{group.courses.map(renderFutureCourse)}</div>
         </section>)}
       </TabsContent>
     </Tabs>
 
+    <details id="course-tools" open={toolsOpen} onToggle={(event) => setToolsOpen(event.currentTarget.open)} className="group border-y border-line py-3">
+      <summary className="flex cursor-pointer list-none items-baseline justify-between gap-3 [&::-webkit-details-marker]:hidden">
+        <span className="text-sm font-medium">课程工具</span>
+        <span className="meta-zh">连接、搜索、录入与导入</span>
+      </summary>
+      <div className="space-y-6 pt-4">
     <div id="bingyan-connection"><SectionCard title="冰岩连接" accent="course">
       {status === 'connected' ? <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -499,5 +525,7 @@ export function CoursesPage() {
         <GradeImport />
       </div>
     </div>
+      </div>
+    </details>
   </div>;
 }
