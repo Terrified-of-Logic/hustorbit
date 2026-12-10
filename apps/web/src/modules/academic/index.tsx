@@ -265,13 +265,16 @@ function WhatIfCard({
   const { policy, weighted, adjustable, uncounted, projected, required, expected } = model;
   const gap = projected.weighted === null ? null : projected.weighted - target;
   const inProgressCount = adjustable.length + uncounted.length;
+  const completedCount = weighted.countedCourses;
 
   if (inProgressCount === 0) {
     return (
       <SectionCard title="加权推演" description="拖动预期分数，看总加权怎么变" accent="academic">
         <EmptyState
-          title="本学期没有在修课程"
-          description="连接冰岩或手动添加在修课程后，可在此推演"
+          title="没有可推演的在修课程"
+          description={completedCount > 0
+            ? `当前 ${completedCount} 门已出分课程已经计入加权；要推演，先在课程页添加未出分的在修课程`
+            : '连接冰岩或手动添加在修课程后，可在此推演'}
           action={
             <Button asChild size="sm">
               <Link to="/app/courses">去课程页</Link>
