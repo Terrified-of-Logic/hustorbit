@@ -5,15 +5,16 @@ import { Bot, Send, Square, Trash2 } from 'lucide-react';
 import { Link } from 'react-router';
 import { PRESET_QUESTIONS, answerPreset } from '@hustorbit/rules';
 import { useCandidates } from '@/app/ai-candidates';
-import { describeError, type ChatAnswer, type ChatSource, type ChatTurn } from '@/app/api';
-import { useChatContext } from '@/app/chat-context';
+import { describeError, type AgentHistoryTurn, type ChatAnswer, type ChatSource, type ChatTurn } from '@/app/api';
+import { useAgentContext } from '@/app/chat-context';
 import { useApp } from '@/app/store';
+import { PlanDraftCard, ScenarioDraftCard } from './AgentDrafts';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { uid } from '@/lib/format';
 
-interface Message {
+interface Message extends Pick<ChatAnswer, 'scenarioDraft' | 'planDraft'> {
   id: string;
   role: 'user' | 'assistant';
   content: string;
@@ -27,8 +28,9 @@ function isWebLink(value: string) {
 export function ChatPanel({ onOpenSettings }: { onOpenSettings?: () => void }) {
   const { api } = useApp();
   const { items, refresh } = useCandidates();
-  const context = useChatContext();
+  const { preset: presetContext, academic } = useAgentContext();
   const [messages, setMessages] = useState<Message[]>([]);
+  const [history, setHistory] = useState<AgentHistoryTurn[]>([]);
   const [input, setInput] = useState('');
   const [sessionId, setSessionId] = useState(uid);
   const [pending, setPending] = useState(false);
@@ -52,9 +54,14 @@ export function ChatPanel({ onOpenSettings }: { onOpenSettings?: () => void }) {
     setError(null);
     setRetry(null);
     try {
-      const result = await api<ChatAnswer>('/ai/chat', { method: 'POST', body: turn, signal: controller.signal });
+      const result = await api<ChatAnswer>('/ai/chat', { method: 'POST', body: { ...turn, academic, history }, signal: controller.signal });
       if (controller.signal.aborted) return;
-      setMessages((current) => [...current, { id: uid(), role: 'assistant', content: result.answer, sources: result.sources }]);
+      const proof = result.historyProof;
+      if (proof) {
+        const reply = Array.from(result.answer).slice(0, 1000).join('');
+        setHistory((current) => [...current.slice(-1), { message: turn.message, reply, proof }]);
+      }
+      setMessages((current) => [...current, { id: uid(), role: 'assistant', content: result.answer, sources: result.sources, scenarioDraft: result.scenarioDraft, planDraft: result.planDraft }]);
     } catch (cause) {
       setError(controller.signal.aborted ? '已停止等待回答' : describeError(cause));
       setRetry(turn);
@@ -82,6 +89,7 @@ export function ChatPanel({ onOpenSettings }: { onOpenSettings?: () => void }) {
     try {
       await api(`/ai/chat/${encodeURIComponent(sessionId)}`, { method: 'DELETE' });
       setMessages([]);
+      setHistory([]);
       setRetry(null);
       setSessionId(uid());
       refresh();
@@ -110,7 +118,7 @@ export function ChatPanel({ onOpenSettings }: { onOpenSettings?: () => void }) {
       <CardContent className="flex min-h-0 flex-1 flex-col gap-3">
         <div ref={transcript} aria-live="polite" className="flex-1 space-y-3 overflow-y-auto pr-1">
           {messages.length === 0 ? <p className="text-sm text-muted-foreground">可以问竞赛、课程或推免规则。</p> : null}
-          {messages.map(({ id, role, content, sources }) => (
+          {messages.map(({ id, role, content, sources, scenarioDraft, planDraft }) => (
             <motion.div
               key={id}
               initial={reduce ? false : { opacity: 0, y: 6 }}
@@ -126,6 +134,8 @@ export function ChatPanel({ onOpenSettings }: { onOpenSettings?: () => void }) {
                   <li key={url}><a href={url} target="_blank" rel="noreferrer" className="underline underline-offset-4">{title || '查看来源'}</a></li>
                 ))}
               </ul> : null}
+              {scenarioDraft ? <ScenarioDraftCard draft={scenarioDraft} academic={academic} onNavigate={onOpenSettings} /> : null}
+              {planDraft ? <PlanDraftCard draft={planDraft} onNavigate={onOpenSettings} /> : null}
             </motion.div>
           ))}
           {pending ? <p role="status" className="text-sm text-muted-foreground">正在等候回答…</p> : null}
@@ -133,11 +143,11 @@ export function ChatPanel({ onOpenSettings }: { onOpenSettings?: () => void }) {
           {retry ? <Button size="sm" variant="outline" onClick={() => void send(retry)} disabled={clearing}>重试上一条</Button> : null}
         </div>
 
-        {context && messages.length === 0 ? (
+        {presetContext && messages.length === 0 ? (
           <div className="grid gap-1.5">
             {PRESET_QUESTIONS.map((preset) => (
               <Button key={preset.id} variant="outline" size="sm" className="h-auto justify-start py-1.5 text-left whitespace-normal"
-                onClick={() => setMessages([{ id: uid(), role: 'user', content: preset.question }, { id: uid(), role: 'assistant', content: answerPreset(preset.id, context) }])}>
+                onClick={() => setMessages([{ id: uid(), role: 'user', content: preset.question }, { id: uid(), role: 'assistant', content: answerPreset(preset.id, presetContext) }])}>
                 {preset.question}
               </Button>
             ))}

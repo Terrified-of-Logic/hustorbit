@@ -1,4 +1,4 @@
-import type { Grade } from '@hustorbit/rules';
+import type { CategoryProgress, Grade } from '@hustorbit/rules';
 
 export interface Account {
   id: string;
@@ -71,10 +71,62 @@ export interface Clarification {
   sourceMessageId: string;
 }
 
+export interface AgentCourse {
+  id: string;
+  name: string;
+  term?: string;
+  credits: number;
+}
+
+export interface AgentAcademicContext {
+  weighted?: { score: number | null; credits: number; courses: number };
+  target?: number;
+  policyId: string;
+  policyLabel?: string;
+  precision: number;
+  progress?: {
+    curriculumId: string;
+    version: string;
+    required: number;
+    earned: number;
+    inProgress: number;
+    remaining: number;
+    categories: Omit<CategoryProgress, 'percent'>[];
+  };
+  requiredAverage?: number;
+  inProgress?: AgentCourse[];
+}
+
+export interface AgentScenarioDraft {
+  id: string;
+  name: string;
+  policyId: string;
+  precision: number;
+  weighted: number;
+  credits: number;
+  courses: (AgentCourse & { expected: number })[];
+}
+
+export interface AgentPlanDraft {
+  competitionId: string;
+  name: string;
+  version: number;
+  weeklyHours?: number;
+  tasks: PlanTask[];
+}
+
+export interface AgentHistoryTurn {
+  message: string;
+  reply: string;
+  proof: string;
+}
+
 export interface ChatTurn {
   message: string;
   sessionId: string;
   messageId: string;
+  academic?: AgentAcademicContext;
+  history?: AgentHistoryTurn[];
 }
 
 export interface ChatSource {
@@ -84,7 +136,10 @@ export interface ChatSource {
 
 export interface ChatAnswer {
   answer: string;
+  historyProof?: string;
   sources: ChatSource[];
+  scenarioDraft?: AgentScenarioDraft;
+  planDraft?: AgentPlanDraft;
 }
 
 export class ApiError extends Error {
@@ -149,6 +204,7 @@ export interface PlanTask {
 }
 
 export interface PlanRecord {
+  updatedAt: string;
   officialNodes: OfficialNode[];
   tasks: PlanTask[];
   assumptions: { weeklyHours?: number; unannouncedNodes: string[] };

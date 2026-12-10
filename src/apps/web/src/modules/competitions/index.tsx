@@ -266,23 +266,29 @@ export function PlanPage() {
 }
 
 function PlanItem({ competition, onRemove }: { competition: Competition; onRemove: () => void }) {
-  const { api, account } = useApp();
+  const { api, account, planningRevision } = useApp();
   const path = `/plans/${encodeURIComponent(competition.id)}`;
-  const plan = useResource<PlanRecord>(api, path, account?.id);
-  const [saved, setSaved] = useState<PlanRecord>();
-  const [draft, setDraft] = useState<PlanTask[] | null>(null);
+  const plan = useResource<PlanRecord>(api, path, account ? `${account.id}:${planningRevision}` : null);
+  const [saved, setSaved] = useState<{ record: PlanRecord; revision: number }>();
+  const [draft, setDraft] = useState<{ tasks: PlanTask[]; updatedAt: string } | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const record = saved ?? plan.data;
-  const tasks = draft ?? record?.tasks ?? [];
+  const record = saved?.revision === planningRevision ? saved.record : plan.data;
+  const tasks = draft?.tasks ?? record?.tasks ?? [];
+
+  function writeDraft(next: PlanTask[]) {
+    if (record) setDraft({ tasks: next, updatedAt: draft?.updatedAt ?? record.updatedAt });
+  }
   const done = tasks.filter((task) => task.done).length;
   const percent = tasks.length ? Math.round(100 * done / tasks.length) : 0;
 
   async function save() {
+    if (!draft) return;
     setBusy(true);
     setError('');
     try {
-      setSaved(await api<PlanRecord>(`${path}/tasks`, { method: 'PUT', body: { tasks } }));
+      const next = await api<PlanRecord>(`${path}/tasks`, { method: 'PUT', body: draft });
+      setSaved({ record: next, revision: planningRevision });
       setDraft(null);
     } catch (cause) { setError(describeError(cause)); }
     finally { setBusy(false); }
@@ -300,13 +306,13 @@ function PlanItem({ competition, onRemove }: { competition: Competition; onRemov
   }
 
   function edit(id: string, patch: Partial<PlanTask>) {
-    setDraft(tasks.map((task) => task.id === id ? { ...task, ...patch } : task));
+    writeDraft(tasks.map((task) => task.id === id ? { ...task, ...patch } : task));
   }
 
   function suggest() {
     const anchor = record?.officialNodes.find((node) => node.date === competition.registrationEnd && node.date);
     const targets = [{ title: '核对报名资格与材料', offset: -7 }, { title: '完成报名', offset: 0 }];
-    setDraft(targets.map(({ title, offset }) => ({
+    writeDraft(targets.map(({ title, offset }) => ({
       id: uid(), title, done: false, affectedBy: anchor?.id ?? null,
       dueDate: anchor?.date ? addDays(anchor.date, offset) : null,
     })));
@@ -348,17 +354,17 @@ function PlanItem({ competition, onRemove }: { competition: Competition; onRemov
             {task.affectedBy && record.officialNodes.some((node) => node.id === task.affectedBy && node.changed)
               ? <Badge variant="outline">核对关联节点</Badge> : null}
             <Button variant="ghost" size="icon-sm" aria-label={`删除任务 ${task.title || index + 1}`} disabled={busy}
-              onClick={() => setDraft(tasks.filter((item) => item.id !== task.id))}><X /></Button>
+              onClick={() => writeDraft(tasks.filter((item) => item.id !== task.id))}><X /></Button>
           </div>)}
           {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => setDraft([...tasks, {
+          <Button size="sm" variant="outline" disabled={busy} onClick={() => writeDraft([...tasks, {
             id: uid(), title: '', dueDate: null, done: false, affectedBy: null,
           }])}>新增任务</Button>
           {tasks.length === 0 ? <Button size="sm" variant="outline" disabled={busy} onClick={suggest}>生成建议任务</Button> : null}
           {draft ? <><Button size="sm" disabled={busy || tasks.some((task) => !task.title.trim())} onClick={() => void save()}>保存任务</Button>
-            <Button size="sm" variant="ghost" disabled={busy} onClick={() => setDraft(null)}>取消</Button></> : null}
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => { setDraft(null); setSaved(undefined); setError(''); plan.reload(); }}>取消</Button></> : null}
         </div>
       </div> : null}
     </SectionCard></div>

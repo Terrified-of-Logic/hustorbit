@@ -133,7 +133,7 @@ function useAcademicCatalogValue() {
     await api(`/curricula/${encodeURIComponent(selected.id)}/memberships`, { method: 'POST', body: { courseId, moduleId } });
     memberships.reload();
   }
-  return { choices, items, selected, details, curriculum, policies, published, policy, precision, select, memberships, assigned, modules, assign };
+  return { choices, items, selected, details, curriculum, policies, general, published, policy, precision, select, memberships, assigned, modules, assign };
 }
 
 const AcademicContext = createContext<ReturnType<typeof useAcademicCatalogValue> | null>(null);

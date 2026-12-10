@@ -62,6 +62,7 @@ function useAppValue() {
   const draftCourses = useResource<{ items: ManualCourse[] }>(api, accountId ? '/courses/manual' : null, accountId);
   const preferences = useResource<{ difficulty: Record<string, Difficulty> }>(api, accountId ? '/course-preferences' : null, accountId);
   const [workspaceRevision, setWorkspaceRevision] = useState(0);
+  const [planningRevision, setPlanningRevision] = useState(0);
   const [chatRevision, setChatRevision] = useState(0);
   const favorites = useResource<{ items: PublishedCompetition[] }>(api, accountId ? '/favorites' : null, accountId);
   const favoriteItems = useMemo(() => (favorites.data?.items ?? []).map(competitionFromAPI), [favorites.data]);
@@ -192,6 +193,8 @@ function useAppValue() {
     if (scope === 'profile-fields' || scope === 'conversations') {
       setWorkspaceRevision((value) => value + 1);
     }
+    if (scope === 'plans') favorites.reload();
+    if (scope === 'plans' || scope === 'scenarios') setPlanningRevision((value) => value + 1);
     if (scope === 'conversations') setChatRevision((value) => value + 1);
   }
 
@@ -214,7 +217,7 @@ function useAppValue() {
 
   return {
     account, profileRecord, profile, target, api, localData, grades, feed, termId, terms,
-    roles: me?.roles ?? [], draftCourses, preferences, refreshWorkspace, workspaceRevision, chatRevision,
+    roles: me?.roles ?? [], draftCourses, preferences, refreshWorkspace, workspaceRevision, chatRevision, planningRevision,
     binding: feed.data?.binding ?? binding,
     bindingPending, connectBingyan: setBinding,
     setTermId: (id: string) => setTerm({ accountId: accountId ?? '', id }),

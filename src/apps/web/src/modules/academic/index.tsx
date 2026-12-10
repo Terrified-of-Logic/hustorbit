@@ -260,10 +260,12 @@ function WhatIfCard({
   model,
   target,
   onExpected,
+  onInclude,
 }: {
   model: AcademicModel;
   target: number;
   onExpected: (id: string, value: number) => void;
+  onInclude: (id: string, included: boolean) => void;
 }) {
   const { policy, weighted, adjustable, uncounted, projected, required, expected } = model;
   const gap = projected.weighted === null ? null : projected.weighted - target;
@@ -315,20 +317,30 @@ function WhatIfCard({
 
         <div className="space-y-3">
           {adjustable.map((course) => {
+            const included = Object.hasOwn(expected, course.id);
             const value = expected[course.id] ?? estimateScore(course);
             return (
               <div key={course.id} className="space-y-1.5">
                 <div className="flex items-baseline justify-between gap-3">
-                  <span className="min-w-0 text-sm">
-                    {course.name}
-                    <span className="ml-2 text-xs text-muted-foreground tabular-nums">{course.credits} 学分</span>
-                  </span>
-                  <span className="shrink-0 text-sm font-semibold tabular-nums">{value}</span>
+                  <label className="flex min-w-0 items-baseline gap-2 text-sm">
+                    <input type="checkbox" className="size-4 shrink-0" checked={included}
+                      aria-label={`纳入推演：${course.name}`} onChange={(event) => onInclude(course.id, event.target.checked)} />
+                    <span>{course.name} <span className="text-xs text-muted-foreground">{course.credits} 学分</span></span>
+                  </label>
+                  <Input key={value} className="w-24" type="number" min={0} max={100} step="any" disabled={!included}
+                    aria-label={`${course.name} 预期分数值`} defaultValue={value}
+                    onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }}
+                    onBlur={(event) => {
+                      const input = event.currentTarget;
+                      if (input.value && input.validity.valid) onExpected(course.id, input.valueAsNumber);
+                      else input.value = String(value);
+                    }} />
                 </div>
                 <Slider
                   min={0}
                   max={100}
                   step={1}
+                  disabled={!included}
                   value={[value]}
                   onValueChange={([next]) => onExpected(course.id, next)}
                   aria-label={`${course.name} 预期分`}
@@ -344,7 +356,7 @@ function WhatIfCard({
         ) : null}
 
         <p className="border-t pt-3 text-sm">{requiredText(required, target)}</p>
-        <p className="text-sm">在修课程均为满分时的上限 {score(whatIf(model.counted, Object.fromEntries(adjustable.map((course) => [course.id, 100])), policy).weighted, model.precision)}</p>
+        <p className="text-sm">纳入推演的课程均为满分时的上限 {score(whatIf(model.counted, Object.fromEntries(Object.keys(expected).map((id) => [id, 100])), policy).weighted, model.precision)}</p>
       </div>
     </SectionCard>
   );
@@ -422,15 +434,16 @@ function ElectiveRequirement({ group, byCode }: { group: ElectiveGroup; byCode: 
 
 function AcademicContent({ profile }: { profile: Profile }) {
   const { courses, status, feed, grades } = useBingyan();
-  const { account, api } = useApp();
+  const { account, api, planningRevision } = useApp();
   const { record } = useProfile();
   const { target: profileTarget } = useSettings();
   const catalog = useAcademicCatalog();
   const { policy, curriculum, published, precision, details, assigned, modules } = catalog;
-  const scenarios = useResource<{ items: ScenarioRecord[] }>(api, '/scenarios', account?.id);
+  const scenarios = useResource<{ items: ScenarioRecord[] }>(api, '/scenarios', account ? `${account.id}:${planningRevision}` : null);
   const [targetDraft, setTargetDraft] = useState<number | null>(null);
   const target = targetDraft ?? profileTarget;
   const [expected, setExpected] = useState<Record<string, number>>({});
+  const [selectedCourses, setSelectedCourses] = useState<string[] | null>(null);
   const [scenarioName, setScenarioName] = useState('');
   const [scenarioId, setScenarioId] = useState('');
   const [scenarioMessage, setScenarioMessage] = useState('');
@@ -444,8 +457,11 @@ function AcademicContent({ profile }: { profile: Profile }) {
     const counted = policyRecords(matched, published, record?.enrollmentYear);
     const adjustable = countedCourses(counted, policy).filter((course) => course.status === 'in_progress');
     const adjustableIds = new Set(adjustable.map((course) => course.id));
+    const included = selectedCourses === null ? adjustable : adjustable.filter((course) =>
+      selectedCourses.includes(scenarioCourseID(course)) || selectedCourses.includes(course.id));
+    const includedIds = new Set(included.map((course) => course.id));
     const values = Object.fromEntries(
-      adjustable.map((course) => [course.id, expected[scenarioCourseID(course)] ?? expected[course.id] ?? estimateScore(course)] as const),
+      included.map((course) => [course.id, expected[scenarioCourseID(course)] ?? expected[course.id] ?? estimateScore(course)] as const),
     );
     const term = currentTerm();
     const semester = record ? Math.max(1, 2 * (Number(term.slice(0, 4)) - record.enrollmentYear) + Number(term[4])) : currentSemester(profile.grade);
@@ -460,16 +476,18 @@ function AcademicContent({ profile }: { profile: Profile }) {
       adjustable,
       uncounted: matched.filter((course) => course.status === 'in_progress' && !adjustableIds.has(course.id)),
       projected: whatIf(counted, values, policy),
-      required: requiredAverage(counted, target, policy),
+      required: requiredAverage(counted.filter((course) => course.status === 'completed' || includedIds.has(course.id)), target, policy),
       expected: values,
     };
-  }, [profile, record, matched, target, expected, curriculum, policy, published, precision]);
+  }, [profile, record, matched, target, expected, selectedCourses, curriculum, policy, published, precision]);
 
   async function saveScenario() {
     setSaving(true);
     setScenarioMessage('');
     try {
-      const scenariosExpected = Object.fromEntries(model.adjustable.map((course) => [scenarioCourseID(course), model.expected[course.id]]));
+      const scenariosExpected = Object.fromEntries(model.adjustable
+        .filter((course) => Object.hasOwn(model.expected, course.id))
+        .map((course) => [scenarioCourseID(course), model.expected[course.id]]));
       const item = await api<ScenarioRecord>(scenarioId ? `/scenarios/${encodeURIComponent(scenarioId)}` : '/scenarios', {
         method: scenarioId ? 'PUT' : 'POST',
         body: { name: scenarioName, policyId: published?.id ?? 'general',
@@ -487,6 +505,7 @@ function AcademicContent({ profile }: { profile: Profile }) {
     setScenarioName('');
     setScenarioMessage('');
     setExpected({});
+    setSelectedCourses(null);
   }
 
   return (
@@ -547,6 +566,11 @@ function AcademicContent({ profile }: { profile: Profile }) {
         <WhatIfCard model={model} target={target} onExpected={(id, value) => {
           const course = model.adjustable.find((item) => item.id === id);
           if (course) setExpected((current) => ({ ...current, [scenarioCourseID(course)]: value }));
+        }} onInclude={(id, included) => {
+          const course = model.adjustable.find((item) => item.id === id);
+          if (!course) return;
+          const selected = model.adjustable.filter((item) => item.id !== id && Object.hasOwn(model.expected, item.id));
+          setSelectedCourses((included ? [...selected, course] : selected).map(scenarioCourseID));
         }} />
       </div>
 
@@ -571,11 +595,11 @@ function AcademicContent({ profile }: { profile: Profile }) {
           </ul>
         </SectionCard> : null}
 
-      <SectionCard title="推演场景" description="保存当前预期分数，成绩更新后可重新核对">
+      <div id="scenarios" className="scroll-mt-18"><SectionCard title="推演场景" description="保存当前预期分数，成绩更新后可重新核对">
         <form className="flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); void saveScenario(); }}>
           <Input aria-label="场景名称" className="min-w-32 flex-1" maxLength={50} required value={scenarioName}
             onChange={(event) => setScenarioName(event.target.value)} />
-          <Button size="sm" disabled={saving || model.adjustable.length === 0}>{scenarioId ? '更新场景' : '保存场景'}</Button>
+          <Button size="sm" disabled={saving || Object.keys(model.expected).length === 0}>{scenarioId ? '更新场景' : '保存场景'}</Button>
           <Button type="button" variant="outline" size="sm" disabled={saving} onClick={resetScenario}>重置推演</Button>
         </form>
         {scenarioMessage ? <p role="status" className="mt-2 text-sm">{scenarioMessage}</p> : null}
@@ -584,9 +608,9 @@ function AcademicContent({ profile }: { profile: Profile }) {
           <strong>{item.name}</strong>
           {item.stale ? <span className="text-warning-ink">成绩已变动，请核对后重新保存</span> : null}
           <Button size="sm" variant="outline" disabled={saving} onClick={() => {
-            setScenarioId(item.id); setScenarioName(item.name); setExpected(item.expected);
+            setScenarioId(item.id); setScenarioName(item.name); setExpected(item.expected); setSelectedCourses(item.courseIds);
             const changed = item.courseIds.some((id) => !model.adjustable.some((course) => course.id === id || scenarioCourseID(course) === id));
-            setScenarioMessage(changed || item.policyId !== (published?.id ?? 'general') ? '课程或口径已变动，请核对当前推演' : '');
+            setScenarioMessage(changed || (item.policyId || 'general') !== (published?.id ?? 'general') ? '课程或口径已变动，请核对当前推演' : '');
           }}>载入</Button>
           <Button size="sm" variant="ghost" disabled={saving} aria-label={`删除场景 ${item.name}`} onClick={async () => {
             setSaving(true);
@@ -598,7 +622,7 @@ function AcademicContent({ profile }: { profile: Profile }) {
             finally { setSaving(false); }
           }}>删除</Button>
         </li>)}</ul>
-      </SectionCard>
+      </SectionCard></div>
 
       <WeightedAnalysisCard model={model} />
       {published?.termCutoff || published?.gradeScale ? <SectionCard title="口径细节">
