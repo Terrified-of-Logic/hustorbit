@@ -523,7 +523,7 @@ function AcademicContent({ profile }: { profile: Profile }) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader
         title="学业"
         description="按学期看成绩和加权，核对培养方案进度"
@@ -573,12 +573,12 @@ function AcademicContent({ profile }: { profile: Profile }) {
         />
       ) : null}
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <div className="space-y-6">
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div className="space-y-8">
           <OverviewCard model={model} target={target} onTarget={setTargetDraft} />
           <SemesterLedger entries={model.ledger} />
         </div>
-        <div className="space-y-6">
+        <div className="space-y-8">
           <WhatIfCard model={model} target={target} onExpected={(id, value) => setExpected((current) => ({ ...current, [id]: value }))} />
           <BonusCard />
         </div>
