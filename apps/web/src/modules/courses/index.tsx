@@ -146,16 +146,11 @@ export function CoursesPage() {
     if (resource) document.getElementById('course-resources')?.scrollIntoView({ block: 'start' });
   }, [resource]);
   const week = weekOfTerm(term, today);
-  const weekLessons = (feed.data?.schedule ?? []).flatMap((course) => (course.lessons ?? [])
-    .filter((lesson) => lesson.weeks.includes(week))
-    .map((lesson) => ({ course, lesson })))
-    .sort((left, right) => left.lesson.weekday - right.lesson.weekday || left.lesson.startPeriod - right.lesson.startPeriod);
-  const weekPeriods = weekLessons.reduce((sum, item) => sum + item.lesson.endPeriod - item.lesson.startPeriod + 1, 0);
-  const weekCourses = new Set(weekLessons.map((item) => item.course.id)).size;
   const weekStart = term?.startDate ? addDays(term.startDate, (week - 1) * 7) : undefined;
   const weekEnd = weekStart ? addDays(weekStart, 6) : undefined;
-  const weekEvents = (feed.data?.events ?? []).filter((item) =>
-    weekStart && weekEnd ? item.date >= weekStart && item.date <= weekEnd : false);
+  const weekRange = weekStart && weekEnd
+    ? `${weekStart.replaceAll('-', '')} - ${weekEnd.replaceAll('-', '')} 第${week}周`
+    : `第${week}周`;
   const syncing = status === 'connected' && feed.loading;
 
   const termCode = currentTerm();
@@ -377,11 +372,14 @@ export function CoursesPage() {
           <TabsTrigger value="ended" className="data-[state=active]:bg-card data-[state=active]:text-ink data-[state=active]:after:absolute data-[state=active]:after:inset-x-2 data-[state=active]:after:bottom-0 data-[state=active]:after:h-0.5 data-[state=active]:after:bg-ink">已结束<span className="text-xs tabular text-current opacity-70">{endedCount}</span></TabsTrigger>
           <TabsTrigger value="future" className="data-[state=active]:bg-card data-[state=active]:text-ink data-[state=active]:after:absolute data-[state=active]:after:inset-x-2 data-[state=active]:after:bottom-0 data-[state=active]:after:h-0.5 data-[state=active]:after:bg-ink">未来课程<span className="text-xs tabular text-current opacity-70">{futureCount}</span></TabsTrigger>
         </TabsList>
-        {hasUnscheduled ? <Label className="flex min-h-11 items-center gap-2 font-normal">
-          <input type="checkbox" className="size-6 accent-course" checked={showUnscheduled}
-            onChange={(event) => setShowUnscheduled(event.target.checked)} />
-          显示未排学期的课程
-        </Label> : null}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <span className="meta-zh tabular">{weekRange}</span>
+          {hasUnscheduled ? <Label className="flex min-h-11 items-center gap-2 font-normal">
+            <input type="checkbox" className="size-6 accent-course" checked={showUnscheduled}
+              onChange={(event) => setShowUnscheduled(event.target.checked)} />
+            显示未排学期的课程
+          </Label> : null}
+        </div>
       </div>
 
       {gradeError ? <StateBanner kind="error" title="操作失败" description={gradeError} /> : null}
@@ -393,25 +391,6 @@ export function CoursesPage() {
         description={`${feed.data.notice.code === 'BINGYAN_RATE_LIMITED' ? '请求过于频繁' : '冰岩暂时连不上'}，当前显示上次同步的结果`} /> : null}
 
       <TabsContent value="current">
-        {weekLessons.length || weekEvents.length ? <div className="border-y border-line py-2">
-          <details className="group">
-            <summary className="flex cursor-pointer flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="text-sm font-medium tabular">第 {week} 周</span>
-              <span className="meta-zh">本周 {weekCourses} 门课 {weekPeriods} 节</span>
-              <span className="meta-zh underline underline-offset-2 group-open:hidden">展开课表</span>
-              <span className="meta-zh hidden underline underline-offset-2 group-open:inline">收起课表</span>
-            </summary>
-            <ul className="mt-2 grid gap-1 sm:grid-cols-2">
-              {weekLessons.map(({ course, lesson }) => <li key={`${course.id}-${lesson.weekday}-${lesson.startPeriod}`} className="text-xs text-ink-2">
-                周{WEEKDAYS[lesson.weekday - 1]} · {course.name} 第 {lesson.startPeriod}–{lesson.endPeriod} 节{lesson.location ? ` · ${lesson.location}` : ''}
-              </li>)}
-              {weekEvents.map((event, index) => <li key={`event-${index}`} className="text-xs text-ink-2">
-                {shortDate(event.date)} · 第 {event.period} 节 · {event.name}{event.content ? ` · ${event.content}` : ''}
-              </li>)}
-            </ul>
-          </details>
-        </div> : null}
-
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <div className="order-2 space-y-8 lg:order-1">
             <section className="space-y-3" aria-label="本学期在修课程">
