@@ -74,7 +74,7 @@ export function ProfileBand() {
 
   return (
     <section className="border-y border-line bg-card">
-      <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-x-10 gap-y-5 px-4 py-6 lg:px-6">
+      <div className="mx-auto flex w-full max-w-[1360px] flex-wrap items-center justify-between gap-x-10 gap-y-5 px-4 py-6 lg:px-6">
         <div className="min-w-0 space-y-2">
           <div className="meta-zh">{account?.nickname ?? '—'}</div>
           <p className="max-w-[34em] text-[20px] leading-[28px] font-normal">

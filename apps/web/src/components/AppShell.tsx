@@ -32,7 +32,7 @@ function TopNav() {
   const navigate = useNavigate();
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-paper">
-      <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center gap-6 px-4 lg:px-6">
+      <div className="mx-auto flex h-14 w-full max-w-[1360px] items-center gap-6 px-4 lg:px-6">
         <NavLink to="/">
           <Logo />
         </NavLink>
@@ -125,7 +125,7 @@ export function AppShell() {
       <div className="app-canvas min-h-screen">
         <TopNav />
         <ProfileBand />
-        <div className="mx-auto flex w-full max-w-[1440px] items-start gap-6 px-4 py-8 pb-24 lg:px-6 lg:pb-8">
+        <div className="mx-auto flex w-full max-w-[1360px] items-start gap-6 px-4 py-8 pb-24 lg:px-6 lg:pb-8">
           <main className="min-w-0 flex-1 space-y-8">
             <motion.div
               key={location.pathname}
