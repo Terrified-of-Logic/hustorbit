@@ -109,22 +109,25 @@
   --motion-enter: 360ms;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* 纸面：主纸是暖奶油，次级纸用《Composition VIII》的灰绿白做冷暖对照 */
-  --paper: #f4ecde;
-  --paper-2: #dcddc8;
-  --card: #fbf8f0;
-  --ink: #2a201c;
-  --ink-2: #6a5d51;
-  --ink-3: #65594d;
-  --line: #d9ccba;
-  --line-strong: #bfae95;
+  /* 纸面：取自 Kandinsky《Yellow-Red-Blue》，用中性暖纸 + 灰绿第二纸面 */
+  --paper: #f2efe6;
+  --paper-2: #dcddd4;
+  --card: #faf9f3;
+  --ink: #24242b;
+  --ink-2: #5f5b5c;
+  --ink-3: #6d6866;
+  --line: #d1ccc3;
+  --line-strong: #b8b3aa;
+  /* 环境光：只给抬起的表面，低透明、冷墨色，不做黑灰重阴影 */
+  --shadow-ambient: 0 1px 2px rgba(36, 36, 43, 0.04), 0 10px 28px rgba(36, 36, 43, 0.035);
+  --shadow-overlay: 0 2px 6px rgba(36, 36, 43, 0.05), 0 18px 44px rgba(36, 36, 43, 0.08);
 
-  /* 品牌 */
-  --brand: #2b4c8c;
-  --brand-deep: #1f3a6e;
-  --brand-bright: #5b7bd5;
-  --brand-soft: #dce6f2;
-  --brand-pastel: #a9bedc;
+  /* 品牌：画中钴蓝 */
+  --brand: #2b438c;
+  --brand-deep: #1f2f63;
+  --brand-bright: #5b6fa8;
+  --brand-soft: #d9ddeb;
+  --brand-pastel: #a9b7d9;
 
   /* shadcn */
   --background: var(--paper);
@@ -140,33 +143,33 @@
   --muted-foreground: var(--ink-2);
   --accent: var(--brand-soft);
   --accent-foreground: var(--brand-deep);
-  --destructive: #a52d16;
-  --destructive-ink: #7d1f0e;
-  --destructive-soft: #f2d9d2;
+  --destructive: #9b2932;
+  --destructive-ink: #7a1e27;
+  --destructive-soft: #f0d6d7;
   --border: var(--line);
   --input: var(--line-strong);
   --ring: var(--brand);
 
-  /* 语义 */
-  --competition: #2b5fa8;
-  --competition-ink: #1f3a6e;
-  --competition-soft: #dce6f2;
-  --course: #6f7d4a;
-  --course-ink: #4f552c;
-  --course-soft: #e4e3c9;
-  --academic: #5b3a63;
-  --academic-ink: #4b2f52;
-  --academic-soft: #e6d9e8;
-  --team: #b83b2b;
-  --team-ink: #8e2a1e;
-  --team-soft: #f2d9d2;
+  /* 语义：取自画中的钴蓝、灰绿、梅紫、朱红、金黄 */
+  --competition: #2b438c;
+  --competition-ink: #1f2f63;
+  --competition-soft: #d9ddeb;
+  --course: #4f6b5a;
+  --course-ink: #3b5145;
+  --course-soft: #dde6de;
+  --academic: #6c4a79;
+  --academic-ink: #54345f;
+  --academic-soft: #e6dcea;
+  --team: #a83039;
+  --team-ink: #7e2028;
+  --team-soft: #f0d8d8;
 
-  --success: #4f7a3a;
-  --success-ink: #3f5f2e;
-  --success-soft: #dde6c9;
-  --warning: #cd9a19;
-  --warning-ink: #7a4e12;
-  --warning-soft: #f3e5c2;
+  --success: #3f7a64;
+  --success-ink: #2f5d4c;
+  --success-soft: #d9e8e0;
+  --warning: #c9a227;
+  --warning-ink: #6f5210;
+  --warning-soft: #f1e5bf;
 
   /* 夜空：三色底，从《Several Circles》的背景采样（排除圆和月亮） */
   --night: #191e28;
@@ -223,17 +226,16 @@
   border-radius: 0;
 }
 
-/* 无阴影。 */
-[data-slot='card'],
+/* 环境光：只给抬起的表面，低对比、冷墨色。 */
+[data-slot='card'] {
+  box-shadow: var(--shadow-ambient);
+}
+
 [data-slot='dialog-content'],
 [data-slot='sheet-content'],
 [data-slot='select-content'],
 [data-slot='dropdown-menu-content'] {
-  box-shadow: none;
-}
-
-[data-slot='card'] {
-  --tw-ring-shadow: 0 0 #0000;
+  box-shadow: var(--shadow-overlay);
 }
 
 /* ---------- 字阶：8 档 ---------- */

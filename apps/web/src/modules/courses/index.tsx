@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Check, MoreHorizontal } from 'lucide-react';
 import { Link } from 'react-router';
 import { addDays, courseLeverage, currentSemester, diffDays, reviewPriority } from '@hustorbit/rules';
 import type { CourseCategory, CourseRecord, CurriculumCourse, Difficulty } from '@hustorbit/rules';
@@ -8,6 +9,14 @@ import { matchCurriculum, policyRecords, useAcademicCatalog } from '@/app/academ
 import { EmptyState, PageHeader, SectionCard, StateBanner } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -237,21 +246,48 @@ export function CoursesPage() {
 
   function courseActions(course: CourseRecord) {
     const missing = course.status === 'completed' && course.score === null;
+    const canResource = Boolean(course.syncedId) && status === 'connected';
     return <>
-      {course.syncedId && status === 'connected' ? (['evaluation', 'materials', 'credits'] as const).map((mode) =>
-        <Button key={mode} size="sm" variant="outline"
-          onClick={() => setResource({ id: course.syncedId!, name: course.name, mode })}>
-          {{ evaluation: '查看评价', materials: '1037wiki 资料', credits: '核对学分' }[mode]}
-        </Button>) : null}
+      {canResource ? <Button size="sm" variant="outline"
+        onClick={() => setResource({ id: course.syncedId!, name: course.name, mode: 'evaluation' })}>
+        查看评价
+      </Button> : null}
       <Button size="sm" variant={missing ? 'default' : 'outline'} onClick={() => openEditor(course)}>
         {missing ? '补录成绩' : course.score === null ? '录入成绩' : '编辑成绩'}
       </Button>
-      {course.source === 'manual' ? <Button size="sm" variant="ghost" aria-label={`删除 ${course.name}`}
-        onClick={() => removeCourse(course)}>删除</Button> : null}
-      {course.status === 'in_progress' && course.credits > 0 ? <div className="flex items-center gap-1" role="group" aria-label={`${course.name}的吃力程度`}>
-        {DIFFICULTIES.map((item) => <Button size="sm" variant={(course.difficulty ?? '正常') === item ? 'secondary' : 'ghost'}
-          key={item} onClick={() => setDifficulty(course.id, item)}>{item}</Button>)}
-      </div> : null}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button size="icon-sm" variant="ghost" aria-label={`${course.name} 更多操作`}>
+            <MoreHorizontal />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {canResource ? <>
+            <DropdownMenuItem onSelect={() => setResource({ id: course.syncedId!, name: course.name, mode: 'materials' })}>
+              1037wiki 资料
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setResource({ id: course.syncedId!, name: course.name, mode: 'credits' })}>
+              核对学分
+            </DropdownMenuItem>
+          </> : null}
+          {course.status === 'in_progress' && course.credits > 0 ? <>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>吃力程度</DropdownMenuLabel>
+            {DIFFICULTIES.map((item) => (
+              <DropdownMenuItem key={item} onSelect={() => setDifficulty(course.id, item)}>
+                <Check className={course.difficulty === item || (!course.difficulty && item === '正常') ? 'size-3.5' : 'size-3.5 opacity-0'} />
+                {item}
+              </DropdownMenuItem>
+            ))}
+          </> : null}
+          {course.source === 'manual' ? <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="text-destructive-ink" onSelect={() => removeCourse(course)}>
+              删除课程
+            </DropdownMenuItem>
+          </> : null}
+        </DropdownMenuContent>
+      </DropdownMenu>
     </>;
   }
 
@@ -266,8 +302,19 @@ export function CoursesPage() {
       course.score !== null ? `${course.score} 分` : '',
       moduleName ? `模块：${moduleName}` : '',
     ].filter(Boolean);
-    const hint = course.status === 'in_progress' && leverage[course.id] > 0
-      ? `每提高 1 分，总加权 ${signed(leverage[course.id] / 10)}`
+    const sessions = course.status === 'in_progress'
+      ? (feed.data?.schedule ?? [])
+        .filter((item) => normalizedCourseName(item.name) === normalizedCourseName(course.name))
+        .flatMap((item) => item.lessons ?? [])
+      : [];
+    const firstSession = sessions[0];
+    const sessionHint = firstSession
+      ? `本周 ${sessions.length} 次课 · 周${WEEKDAYS[firstSession.weekday - 1]} 第 ${firstSession.startPeriod}–${firstSession.endPeriod} 节`
+      : '本周暂无课';
+    const hint = course.status === 'in_progress'
+      ? (leverage[course.id] > 0
+        ? `每提高 1 分，总加权 ${signed(leverage[course.id] / 10)} · ${sessionHint}`
+        : sessionHint)
       : undefined;
     return <CourseCard key={course.id} name={course.name} meta={meta}
       badge={missing ? <MissingGradeBadge /> : undefined}
@@ -312,9 +359,9 @@ export function CoursesPage() {
     <Tabs defaultValue="current" className="gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <TabsList className="w-full sm:w-fit">
-          <TabsTrigger value="current">本学期<span className="text-xs tabular text-muted-foreground">{currentCount}</span></TabsTrigger>
-          <TabsTrigger value="ended">已结束<span className="text-xs tabular text-muted-foreground">{endedCount}</span></TabsTrigger>
-          <TabsTrigger value="future">未来课程<span className="text-xs tabular text-muted-foreground">{futureCount}</span></TabsTrigger>
+          <TabsTrigger value="current" className="data-[state=active]:bg-card data-[state=active]:text-ink data-[state=active]:after:absolute data-[state=active]:after:inset-x-2 data-[state=active]:after:bottom-0 data-[state=active]:after:h-0.5 data-[state=active]:after:bg-ink">本学期<span className="text-xs tabular text-current opacity-70">{currentCount}</span></TabsTrigger>
+          <TabsTrigger value="ended" className="data-[state=active]:bg-card data-[state=active]:text-ink data-[state=active]:after:absolute data-[state=active]:after:inset-x-2 data-[state=active]:after:bottom-0 data-[state=active]:after:h-0.5 data-[state=active]:after:bg-ink">已结束<span className="text-xs tabular text-current opacity-70">{endedCount}</span></TabsTrigger>
+          <TabsTrigger value="future" className="data-[state=active]:bg-card data-[state=active]:text-ink data-[state=active]:after:absolute data-[state=active]:after:inset-x-2 data-[state=active]:after:bottom-0 data-[state=active]:after:h-0.5 data-[state=active]:after:bg-ink">未来课程<span className="text-xs tabular text-current opacity-70">{futureCount}</span></TabsTrigger>
         </TabsList>
         {hasUnscheduled ? <Label className="flex min-h-11 items-center gap-2 font-normal">
           <input type="checkbox" className="size-6 accent-course" checked={showUnscheduled}

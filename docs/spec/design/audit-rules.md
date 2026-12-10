@@ -14,7 +14,7 @@
 | 规则 | 查什么 | 工作区口径 |
 |---|---|---|
 | `rounded-corners` | 圆角大于 1px | 卡片、按钮、输入框为 0；真正的圆形（头像、状态点）豁免 |
-| `box-shadow` | 任意 box-shadow | 不用阴影，用线、底色和留白分层 |
+| `shadow-budget` | 超出预算的 box-shadow | 允许 `--shadow-ambient` / `--shadow-overlay`；blur ≤ 32px、alpha ≤ 0.12、offset ≤ 16px、最多 2 层；禁止黑灰重阴影/彩色阴影 |
 | `decorative-gradient` | 背景渐变 | 工作区只用平涂色；首屏 Three.js 美术例外 |
 | `mono-han` | 中文文本使用 monospace | mono 只给拉丁字母、日期、分数、周次 |
 | `han-tracking` | 中文负字距 | 中文标题和正文 tracking 为 0 |
@@ -34,6 +34,10 @@ config:
   maxTypeSizes: 8
   minFontSizePx: 11
   maxFontWeight: 600
+  maxShadowBlurPx: 32
+  maxShadowAlpha: 0.12
+  maxShadowOffsetPx: 16
+  maxShadowLayers: 2
 ```
 
 配置变更会让插件重新加载；重新加载期间 `design_audit` 可能短暂不可用。
@@ -49,6 +53,6 @@ design_audit target="http://127.0.0.1:5174/.tmp-login.html?to=/app/academic" vie
 
 ## 当前基线
 
-- 课程页 390：仅剩既有间距 6 / 10px 和计算宽度 105.6 的提示；圆角、阴影、中文 mono、负字距、字重均已通过。
-- 学业页 390：仅剩同一条间距提示；字号、色板、圆角、阴影、中文 mono、负字距、字重均已通过。
+- 课程页 390：仅剩既有间距 6 / 10px 和计算宽度 105.6 的提示；圆角、阴影预算、中文 mono、负字距、字重均已通过。
+- 学业页 390：仅剩同一条间距提示；字号、色板、圆角、阴影预算、中文 mono、负字距、字重均已通过。
 - 落地首屏和登录页不使用 `bauhaus` 配置审计，避免把已定稿的美术例外当成违规。
