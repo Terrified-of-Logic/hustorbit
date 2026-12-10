@@ -151,6 +151,7 @@ export function CoursesPage() {
   const weekRange = weekStart && weekEnd
     ? `${weekStart.replaceAll('-', '')} - ${weekEnd.replaceAll('-', '')} 第${week}周`
     : `第${week}周`;
+  const trainingCount = (feed.data?.schedule ?? []).filter((item) => /^\[工训\]/.test(item.name)).length;
   const syncing = status === 'connected' && feed.loading;
 
   const termCode = currentTerm();
@@ -319,9 +320,11 @@ export function CoursesPage() {
       ? `本周 ${sessions.length} 次课 · 周${WEEKDAYS[firstSession.weekday - 1]} 第 ${firstSession.startPeriod}–${firstSession.endPeriod} 节`
       : '本周暂无课';
     const hint = course.status === 'in_progress'
-      ? (leverage[course.id] > 0
-        ? `每提高 1 分，总加权 ${signed(leverage[course.id] / 10)} · ${sessionHint}`
-        : sessionHint)
+      ? course.name === '工训'
+        ? `工训模块 ${trainingCount} 个 · 工创中心`
+        : (leverage[course.id] > 0
+          ? `每提高 1 分，总加权 ${signed(leverage[course.id] / 10)} · ${sessionHint}`
+          : sessionHint)
       : undefined;
     return <CourseCard key={course.id} name={course.name} meta={meta}
       badge={missing ? <MissingGradeBadge /> : undefined}

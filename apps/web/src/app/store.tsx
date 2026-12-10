@@ -224,8 +224,26 @@ export function useBingyan() {
         status, score: null, instructor: item.teacher, source: 'bingyan',
       };
     };
+    const scheduled = data.schedule.filter((course) => !course.custom).map((course) => toCourse(course, 'in_progress'));
+    const training = scheduled.filter((course) => /^\[工训\]/.test(course.name));
+    const mergedTraining: CourseRecord[] = training.length ? [{
+      ...training[0],
+      id: `training:${training[0].term ?? ''}`,
+      syncedId: undefined,
+      name: '工训',
+      code: '',
+      credits: 0,
+      creditStatus: 'missing',
+      category: '实践',
+      categoryKnown: true,
+      instructor: '工创中心',
+      score: null,
+      status: 'in_progress',
+      source: 'bingyan',
+    }] : [];
     return [
-      ...data.schedule.filter((course) => !course.custom).map((course) => toCourse(course, 'in_progress')),
+      ...scheduled.filter((course) => !/^\[工训\]/.test(course.name)),
+      ...mergedTraining,
       ...data.completed.map((course) => toCourse(course, 'completed')),
     ];
   }, [feed.data, profileRecord?.enrollmentYear]);
