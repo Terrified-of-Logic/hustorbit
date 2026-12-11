@@ -41,7 +41,6 @@ export function CompetitionsPage() {
   const currentYear = academicYear(catalog.today);
   const [year, setYear] = useState(currentYear);
   const selectedYear = year || currentYear;
-  const [page, setPage] = useState<{ criteria: string; cursor: string }>({ criteria: '', cursor: '' });
   const yearOptions = (() => {
     const start = Number(currentYear.split('-')[0]);
     if (!Number.isFinite(start)) return [] as { value: string; label: string }[];
@@ -58,10 +57,32 @@ export function CompetitionsPage() {
   if (record) {
     criteria.set('college', record.college); criteria.set('major', record.major); criteria.set('cohort', String(record.targetCohort));
   }
-  const criteriaKey = JSON.stringify([criteria.toString(), recommendationScope]);
-  const cursor = page.criteria === criteriaKey ? page.cursor : '';
-  if (cursor) criteria.set('cursor', cursor);
-  const list = useResource<CompetitionList>(api, account ? `/competitions?${criteria}` : null, recommendationScope);
+  const criteriaKey = criteria.toString();
+  const list = useResource<CompetitionList>(api, account ? `/competitions?${criteriaKey}` : null, recommendationScope);
+  // 一次加载所有分页，页面不做翻页
+  const [extraGroups, setExtraGroups] = useState<CompetitionList['groups']>([]);
+  useEffect(() => {
+    const first = list.data;
+    if (!account || !first?.nextCursor) { setExtraGroups([]); return; }
+    let cancelled = false;
+    (async () => {
+      const groups: CompetitionList['groups'] = [];
+      let cursor = first.nextCursor;
+      try {
+        while (cursor && !cancelled) {
+          const params = new URLSearchParams(criteriaKey);
+          params.set('cursor', cursor);
+          const page = await api<CompetitionList>(`/competitions?${params.toString()}`);
+          groups.push(...page.groups);
+          cursor = page.nextCursor;
+        }
+        if (!cancelled) setExtraGroups(groups);
+      } catch {
+        /* 拉取失败时保留第一页 */
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [api, account, criteriaKey, list.data]);
   const today = list.data?.asOf ?? catalog.today;
   const loading = account ? list.loading : catalog.loading;
   const error = account ? list.error : catalog.error;
@@ -69,9 +90,9 @@ export function CompetitionsPage() {
   // 排序、资格和理由都由服务端给出；公开浏览时只有目录字段。
   const ranked = useMemo<RankedCompetition[]>(() => {
     if (!account) return catalog.competitions.map((competition) => presentCompetition(competition, today));
-    return (list.data?.groups ?? []).flatMap(({ items }) =>
+    return [...(list.data?.groups ?? []), ...extraGroups].flatMap(({ items }) =>
       items.map((item) => presentCompetition(competitionFromAPI(item), today, rankingFromAPI(item))));
-  }, [account, list.data, catalog.competitions, today]);
+  }, [account, list.data, extraGroups, catalog.competitions, today]);
   const crawledAt = ranked.reduce((date, item) => item.competition.crawledAt > date ? item.competition.crawledAt : date, '');
   const openTotal = ranked.filter(isOpen).length;
   const keyword = query.trim().toLowerCase();
@@ -184,7 +205,7 @@ export function CompetitionsPage() {
         <EmptyState
           title="没有符合条件的比赛"
           action={
-            <Button size="sm" variant="outline" onClick={() => { setLevel(''); setQuery(''); setTeam(''); setRecognition(''); setYear(currentYear); setSort('default'); setPage({ criteria: '', cursor: '' }); }}>
+            <Button size="sm" variant="outline" onClick={() => { setLevel(''); setQuery(''); setTeam(''); setRecognition(''); setYear(currentYear); setSort('default'); }}>
               显示全部
             </Button>
           }
@@ -228,10 +249,6 @@ export function CompetitionsPage() {
 
       {requestedDetail && !detail ? (detailResource.loading ? <p role="status">正在读取比赛…</p> : detailResource.error ?
         <p role="alert">{detailResource.error} <Button size="sm" onClick={detailResource.reload}>重试</Button></p> : null) : null}
-      {account && (cursor || list.data?.nextCursor) ? <div className="flex gap-2">
-        {cursor ? <Button variant="outline" onClick={() => setPage({ criteria: criteriaKey, cursor: '' })}>返回第一页</Button> : null}
-        {list.data?.nextCursor ? <Button variant="outline" onClick={() => setPage({ criteria: criteriaKey, cursor: list.data?.nextCursor ?? '' })}>下一页</Button> : null}
-      </div> : null}
       {account ? <CompetitionLeads /> : null}
       <CompetitionDetail
         item={detail}
