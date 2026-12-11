@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
 import type { PolicyClause, PolicyRecord } from '@/app/academic-data';
 import type { Recognition } from '@/app/competition-data';
 import { useResource } from '@/app/resources';
 import { useApp, useProfile } from '@/app/store';
-import { DisclosureSummary, PageHeader, SectionCard } from '@/components/common';
+import { DisclosureSummary, SectionCard } from '@/components/common';
 import { SubNav } from '@/components/SubNav';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -67,9 +66,12 @@ export function RecommendationPage() {
   const reference = published?.cohort && published.cohort < Number(cohort);
   const hasRewards = published && (published.rewardSource || published.rewardNotes?.length || published.rewardRules?.length);
   return <div className="space-y-6">
-    <PageHeader title="推免认定" accent="academic" description={record ? `${record.college} · ${record.major}` : undefined}
-      actions={<Button asChild size="sm" variant="outline"><Link to="/app/academic">返回学业</Link></Button>} />
-    <SubNav group="academic" />
+    <header className="academic-header">
+      <h1 className="h2 flex items-center gap-3">
+        <span aria-hidden className="h-6 w-1.5" style={{ backgroundColor: 'var(--academic)' }} />学业
+      </h1>
+      <SubNav group="academic" />
+    </header>
     <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); setSelected(year || cohort); }}>
       <Label className="flex flex-col items-start">查询届别<Input type="number" min={1900} max={9999} required value={year || cohort} onChange={(event) => setYear(event.target.value)} /></Label>
       <Button>查询规则</Button>
