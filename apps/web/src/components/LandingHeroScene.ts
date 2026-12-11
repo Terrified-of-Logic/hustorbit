@@ -439,6 +439,13 @@ export function mountTrailScene(host: HTMLDivElement): () => void {
   const moonWorld = new THREE.Vector3();
   let hovering = false;
 
+  // 首屏滚出视口或标签页不可见时停止渲染，避免整页滚动时和页面抢帧
+  let inView = true;
+  const observer = typeof IntersectionObserver !== 'undefined'
+    ? new IntersectionObserver((entries) => { inView = entries[0]?.isIntersecting ?? true; }, { rootMargin: '160px' })
+    : null;
+  observer?.observe(canvas);
+
   const onPointerMove = (event: PointerEvent) => {
     const rect = canvas.getBoundingClientRect();
     pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
@@ -467,6 +474,10 @@ export function mountTrailScene(host: HTMLDivElement): () => void {
     if (disposed) return;
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
+    if (!inView || document.hidden) {
+      raf = requestAnimationFrame(frame);
+      return;
+    }
     if (!reduce) t += dt;
 
     elapsed += dt;
@@ -505,6 +516,7 @@ export function mountTrailScene(host: HTMLDivElement): () => void {
   return () => {
     disposed = true;
     cancelAnimationFrame(raf);
+    observer?.disconnect();
     window.removeEventListener('resize', resize);
     window.removeEventListener('pointermove', onPointerMove);
     document.removeEventListener('pointerleave', onPointerLeave);
