@@ -69,7 +69,6 @@ export function JoinedCompetitionsPage() {
       </header>
 
       <section className="space-y-3">
-        <h2 className="h3">我参加的比赛</h2>
         <PlanSection />
       </section>
 
