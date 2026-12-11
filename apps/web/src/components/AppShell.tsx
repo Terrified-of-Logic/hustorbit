@@ -42,9 +42,9 @@ function TopNav({ openChat }: WorkspaceOutlet) {
         ))}
       </nav>
       <div className="ml-auto flex items-center gap-2">
-        <Button type="button" variant="ghost" size="icon" aria-label="打开星伴" className="text-[color:var(--warning)]"
+        <Button type="button" variant="ghost" size="icon" aria-label="打开星伴"
           onClick={() => openChat()}><MessageSquare /></Button>
-        <Button asChild variant="ghost" size="icon" aria-label="通知" className="text-[color:var(--notice)]">
+        <Button asChild variant="ghost" size="icon" aria-label="通知">
           <NavLink to="/app/notifications"><Bell /></NavLink></Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

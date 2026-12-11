@@ -16,11 +16,13 @@ const ACCENT_VAR: Record<Accent, string> = {
 };
 
 /** 页面级色边：组队并入比赛后沿用比赛色，通知才用朱红。 */
-type PageAccent = Accent | 'team';
+type PageAccent = Accent | 'team' | 'star' | 'notice';
 
 const PAGE_ACCENT_VAR: Record<PageAccent, string> = {
   ...ACCENT_VAR,
   team: 'var(--competition)',
+  star: 'var(--warning)',
+  notice: 'var(--notice)',
 };
 
 /** 形状跟着语义走：比赛三角、课程方、学业圆。 */

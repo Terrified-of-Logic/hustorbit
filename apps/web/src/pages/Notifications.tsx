@@ -72,7 +72,7 @@ export function NotificationsPage() {
   }
 
   return <div className="space-y-6">
-    <PageHeader title="通知" actions={<Button size="sm" variant="outline" disabled={busy || unread === 0} onClick={() => void read()}>全部已读</Button>} />
+    <PageHeader title="通知" accent="notice" actions={<Button size="sm" variant="outline" disabled={busy || unread === 0} onClick={() => void read()}>全部已读</Button>} />
     <div className="workspace-split">
       <SectionCard title="通知列表">
         {list.loading && !list.data ? <p role="status" className="text-sm">正在读取通知…</p> : null}

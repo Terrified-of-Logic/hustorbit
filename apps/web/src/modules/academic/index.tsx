@@ -490,7 +490,7 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
     <div className="space-y-6">
       <header className="titled-subnav-header">
         <h1 className="h2 flex items-center gap-3">
-          <span aria-hidden className="h-6 w-1.5" style={{ backgroundColor: 'var(--academic)' }} />学业
+          <span aria-hidden className="w-1.5 self-stretch min-h-10" style={{ backgroundColor: 'var(--academic)' }} />学业
         </h1>
         <SubNav group="academic" />
       </header>
