@@ -172,6 +172,8 @@
   --academic: #5b3a63;
   --academic-ink: #4b2f52;
   --academic-soft: #e6d9e8;
+  /* 只给顶栏选中的「首页」用，不在页面其他地方出现 */
+  --home: #2f6f63;
   --notice: #b83b2b;
   --notice-ink: #8e2a1e;
   --notice-soft: #f2d9d2;
@@ -320,10 +322,14 @@
   }
 
   .site-nav-link:hover { background-color: var(--paper); color: var(--ink); }
+  .site-nav-link {
+    --nav-accent: var(--brand);
+  }
+
   .site-nav-link[aria-current='page'] {
-    background-color: var(--brand-soft);
-    color: var(--brand-deep);
-    box-shadow: inset 0 -2px var(--brand);
+    background-color: color-mix(in srgb, var(--nav-accent) 14%, transparent);
+    color: var(--nav-accent);
+    box-shadow: inset 0 -2px var(--nav-accent);
   }
 
   .site-nav-link:focus-visible,
@@ -447,7 +453,7 @@ input[type='checkbox']:focus-visible {
 @media (width < 64rem) {
   .site-mobile-nav { padding-bottom: var(--mobile-nav-inset); }
   .workspace-main { padding-bottom: calc(80px + var(--mobile-nav-inset)); }
-  .site-mobile-nav .site-nav-link[aria-current='page'] { box-shadow: inset 0 2px var(--brand); }
+  .site-mobile-nav .site-nav-link[aria-current='page'] { box-shadow: inset 0 2px var(--nav-accent); }
 }
 
 .site-canvas {

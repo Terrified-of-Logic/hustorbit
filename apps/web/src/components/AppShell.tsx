@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type CSSProperties } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Bell, BookOpen, GraduationCap, House, LogOut, MessageSquare, Trophy, User } from 'lucide-react';
 import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
@@ -18,10 +18,10 @@ import {
 } from '@/components/ui/dropdown-menu';
 
 const NAV = [
-  { to: '/app/home', label: '首页', icon: House },
-  { to: '/app/courses', label: '课程', icon: BookOpen },
-  { to: '/app/academic', label: '学业', icon: GraduationCap },
-  { to: '/app/competitions', label: '比赛', icon: Trophy },
+  { to: '/app/home', label: '首页', icon: House, color: 'var(--home)' },
+  { to: '/app/courses', label: '课程', icon: BookOpen, color: 'var(--course)' },
+  { to: '/app/academic', label: '学业', icon: GraduationCap, color: 'var(--academic)' },
+  { to: '/app/competitions', label: '比赛', icon: Trophy, color: 'var(--competition)' },
 ];
 
 export interface WorkspaceOutlet {
@@ -35,8 +35,8 @@ function TopNav({ openChat }: WorkspaceOutlet) {
   return (
     <SiteHeader>
       <nav aria-label="工作区" className="hidden min-w-0 items-center gap-1 lg:flex">
-        {NAV.map(({ to, label }) => (
-          <NavLink key={to} to={to} className="site-nav-link px-3 xl:px-4">
+        {NAV.map(({ to, label, color }) => (
+          <NavLink key={to} to={to} className="site-nav-link px-3 xl:px-4" style={{ '--nav-accent': color } as CSSProperties}>
             {label}
           </NavLink>
         ))}
