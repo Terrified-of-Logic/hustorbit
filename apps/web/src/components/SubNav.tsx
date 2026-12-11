@@ -6,7 +6,6 @@ type Item = { to: string; label: string; end?: boolean };
 const GROUPS: Record<'competitions' | 'academic', Item[]> = {
   competitions: [
     { to: '/app/competitions', label: '赛事', end: true },
-    { to: '/app/plan', label: '备战计划' },
     { to: '/app/competitions/joined', label: '我参加的比赛' },
   ],
   academic: [

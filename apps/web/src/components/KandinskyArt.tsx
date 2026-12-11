@@ -21,13 +21,13 @@ function lerp(from: number, to: number, t: number) {
 
 const DOTS: { x: number; y: number; r: number; color: string; opacity?: number }[] = [
   { x: 356, y: 246, r: 52, color: 'var(--warning)' },
-  { x: 500, y: 232, r: 18, color: 'var(--team)' },
-  { x: 560, y: 314, r: 44, color: 'var(--team)' },
+  { x: 500, y: 232, r: 18, color: 'var(--notice)' },
+  { x: 560, y: 314, r: 44, color: 'var(--notice)' },
   { x: 452, y: 390, r: 22, color: 'var(--brand)' },
   { x: 348, y: 424, r: 40, color: 'var(--course)' },
   { x: 522, y: 430, r: 30, color: 'var(--academic)' },
   { x: 466, y: 470, r: 12, color: ART_ROSE },
-  { x: 392, y: 342, r: 8, color: 'var(--team)' },
+  { x: 392, y: 342, r: 8, color: 'var(--notice)' },
   { x: 622, y: 464, r: 14, color: 'var(--warning)' },
   { x: 276, y: 318, r: 10, color: 'var(--academic)' },
 ];

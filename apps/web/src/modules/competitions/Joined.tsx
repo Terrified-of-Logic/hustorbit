@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { EmptyState, SectionCard } from '@/components/common';
 import { SubNav } from '@/components/SubNav';
 import { useData, usePlan } from '@/app/store';
+import { PlanSection } from './index';
 
 /** 比赛 → 我参加的比赛：列出已加入备战计划的赛事。 */
 export function JoinedCompetitionsPage() {
@@ -17,6 +18,11 @@ export function JoinedCompetitionsPage() {
         </h1>
         <SubNav group="competitions" />
       </header>
+
+      <section className="space-y-3">
+        <h2 className="h3">备战计划</h2>
+        <PlanSection />
+      </section>
 
       <SectionCard title={`我参加的比赛 · ${joined.length} 场`}>
         {catalog.loading ? <p role="status" className="text-sm text-ink-2">正在读取赛事…</p> : null}

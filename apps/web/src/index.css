@@ -47,9 +47,9 @@
   --color-academic: var(--academic);
   --color-academic-ink: var(--academic-ink);
   --color-academic-soft: var(--academic-soft);
-  --color-team: var(--team);
-  --color-team-ink: var(--team-ink);
-  --color-team-soft: var(--team-soft);
+  --color-notice: var(--notice);
+  --color-notice-ink: var(--notice-ink);
+  --color-notice-soft: var(--notice-soft);
 
   --color-success: var(--success);
   --color-success-ink: var(--success-ink);
@@ -172,9 +172,9 @@
   --academic: #5b3a63;
   --academic-ink: #4b2f52;
   --academic-soft: #e6d9e8;
-  --team: #b83b2b;
-  --team-ink: #8e2a1e;
-  --team-soft: #f2d9d2;
+  --notice: #b83b2b;
+  --notice-ink: #8e2a1e;
+  --notice-soft: #f2d9d2;
 
   --success: #4f7a3a;
   --success-ink: #3f5f2e;

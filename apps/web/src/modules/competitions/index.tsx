@@ -227,7 +227,7 @@ export function CompetitionsPage() {
   );
 }
 
-export function PlanPage() {
+export function PlanSection() {
   const { items, loading, error, reload, toggle } = usePlan();
   const { today } = useData();
   const { hash } = useLocation();
@@ -239,14 +239,7 @@ export function PlanPage() {
     closed: competition.status === 'closed' || competition.registrationEnd < today,
   }));
   return (
-    <div className="space-y-6">
-      <header className="titled-subnav-header">
-        <h1 className="h2 flex items-center gap-3">
-          <span aria-hidden className="h-6 w-1.5" style={{ backgroundColor: 'var(--competition)' }} />比赛
-        </h1>
-        <SubNav group="competitions" />
-      </header>
-
+    <div className="space-y-4">
       {loading ? <ListSkeleton /> : null}
 
       {error ? (
@@ -415,6 +408,20 @@ function ListSkeleton() {
       {[0, 1, 2, 3].map((index) => (
         <Skeleton key={index} className="h-52 w-full rounded-xl" />
       ))}
+    </div>
+  );
+}
+
+export function PlanPage() {
+  return (
+    <div className="workspace-page">
+      <header className="titled-subnav-header">
+        <h1 className="h2 flex items-center gap-3">
+          <span aria-hidden className="h-6 w-1.5" style={{ backgroundColor: 'var(--competition)' }} />比赛
+        </h1>
+        <SubNav group="competitions" />
+      </header>
+      <PlanSection />
     </div>
   );
 }

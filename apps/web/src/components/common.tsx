@@ -15,12 +15,12 @@ const ACCENT_VAR: Record<Accent, string> = {
   academic: 'var(--academic)',
 };
 
-/** 页面级色边比功能块少一个约束：组队没有形状，只用朱红。 */
+/** 页面级色边：组队并入比赛后沿用比赛色，通知才用朱红。 */
 type PageAccent = Accent | 'team';
 
 const PAGE_ACCENT_VAR: Record<PageAccent, string> = {
   ...ACCENT_VAR,
-  team: 'var(--team)',
+  team: 'var(--competition)',
 };
 
 /** 形状跟着语义走：比赛三角、课程方、学业圆。 */
