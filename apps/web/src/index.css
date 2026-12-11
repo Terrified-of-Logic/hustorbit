@@ -612,7 +612,7 @@ input[type='checkbox']:focus-visible {
 .dashboard-hero-art {
   position: absolute;
   top: 50%;
-  right: 5%;
+  right: calc(5% + 40px);
   height: 142%;
   aspect-ratio: 900 / 1052;
   transform: translate(-30px, calc(-50% + 15px));
