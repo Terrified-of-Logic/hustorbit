@@ -7,13 +7,13 @@ const ART = {
   pinkRed: '#C96A52',
   red: '#E8503F',
   amber: '#EBB43F',
-  blue: '#1E4A63',
+  blue: '#0C1E28',
   brown: '#8A6238',
   ochre: '#E9A928',
   ghost: '#A8A94A',
   plumRed: '#8A4A3C',
   green: '#2C8A6A',
-  orange: '#B98250',
+  orange: '#875C35',
   tealLight: '#4E9AA4',
 };
 
@@ -31,7 +31,7 @@ const DISCS: Disc[] = [
   { x: 208, y: 252, r: 48, fill: ART.pinkRed, opacity: 0.8 },
   { x: 666, y: 104, r: 38, fill: ART.red, opacity: 0.95 },
   { x: 754, y: 251, r: 46, fill: ART.amber, opacity: 0.9 },
-  { x: 754, y: 371, r: 60, fill: ART.blue, opacity: 0.85 },
+  { x: 754, y: 371, r: 60, fill: ART.blue, opacity: 0.7 },
   { x: 535, y: 625, r: 66, fill: ART.brown, opacity: 0.5 },
   { x: 296, y: 790, r: 92, fill: ART.ochre, opacity: 0.85 },
   { x: 708, y: 740, r: 54, fill: ART.ghost, opacity: 0.45 },
@@ -49,10 +49,12 @@ export function DarkCirclesArt({ className }: { className?: string }) {
     <svg viewBox="0 0 900 1052" aria-hidden="true" className={className} preserveAspectRatio="xMidYMid meet">
       <defs>
         <filter id="disc-glow" x="-150%" y="-150%" width="400%" height="400%">
-          <feGaussianBlur stdDeviation="16" result="blur" />
+          <feGaussianBlur stdDeviation="9" result="blur" />
+          <feComponentTransfer in="blur" result="halo">
+            <feFuncA type="linear" slope="0.55" />
+          </feComponentTransfer>
           <feMerge>
-            <feMergeNode in="blur" />
-            <feMergeNode in="blur" />
+            <feMergeNode in="halo" />
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
