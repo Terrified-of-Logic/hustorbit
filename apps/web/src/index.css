@@ -260,7 +260,7 @@
   .card-grid,
   .competition-grid {
     display: grid;
-    gap: 20px;
+    gap: 24px;
   }
 
   .workspace-split { align-items: start; }
