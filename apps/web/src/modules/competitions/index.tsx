@@ -34,16 +34,26 @@ export function CompetitionsPage() {
   const query = params.get('q') ?? '';
   const requestedDetail = params.get('detail');
   const setQuery = (value: string) => setParams(value ? { q: value } : {}, { replace: true });
-  const [grade, setGrade] = useState('');
   const [team, setTeam] = useState('');
   const [recognition, setRecognition] = useState('');
   const [level, setLevel] = useState<LevelFilter>('全部');
+  const [sort, setSort] = useState<'default' | 'time'>('default');
+  const currentYear = academicYear(catalog.today);
+  const [year, setYear] = useState(currentYear);
+  const selectedYear = year || currentYear;
   const [page, setPage] = useState<{ criteria: string; cursor: string }>({ criteria: '', cursor: '' });
+  const yearOptions = (() => {
+    const start = Number(currentYear.split('-')[0]);
+    if (!Number.isFinite(start)) return [] as { value: string; label: string }[];
+    return Array.from({ length: 4 }, (_, index) => {
+      const from = start - index;
+      return { value: `${from}-${from + 1}`, label: `${from}-${from + 1} 学年` };
+    });
+  })();
   const criteria = new URLSearchParams();
   if (query.trim()) criteria.set('q', query.trim());
-  if (grade) criteria.set('grade', grade);
   if (team) criteria.set('teamMode', team);
-  if (level !== '全部') criteria.set('level', level);
+  if (level !== '全部' && level !== '未识别') criteria.set('level', level);
   if (recognition) criteria.set('recognition', recognition);
   if (record) {
     criteria.set('college', record.college); criteria.set('major', record.major); criteria.set('cohort', String(record.targetCohort));
@@ -65,14 +75,22 @@ export function CompetitionsPage() {
   const crawledAt = ranked.reduce((date, item) => item.competition.crawledAt > date ? item.competition.crawledAt : date, '');
   const openTotal = ranked.filter(isOpen).length;
   const keyword = query.trim().toLowerCase();
-  const visible = account ? ranked : ranked.filter(({ competition }) =>
-    (level === '全部' || competition.level === level) &&
-    (!grade || competition.eligibleGrades.some((value) => value === grade)) &&
-    (!team || (competition.teamModeKnown && competition.teamMode === team)) &&
-    (!keyword || [competition.name, competition.organizer, competition.category, ...competition.tags]
-      .some((value) => value.toLowerCase().includes(keyword))));
-  const groups = { open: visible.filter(isOpen), upcoming: visible.filter((item) => item.status === 'upcoming'),
-    unannounced: visible.filter((item) => item.status === 'unannounced'), closed: visible.filter((item) => item.status === 'closed') };
+  const knownLevels = new Set(['国际级', '国家级', '省级', '校级']);
+  const visible = ranked.filter(({ competition }) => {
+    const levelOk = level === '全部'
+      || (level === '未识别' ? !knownLevels.has(competition.level) : competition.level === level);
+    const teamOk = !team || (competition.teamModeKnown && competition.teamMode === team);
+    const keywordOk = !keyword || [competition.name, competition.organizer, competition.category, ...competition.tags]
+      .some((value) => value.toLowerCase().includes(keyword));
+    const yearOf = academicYear(competition.registrationEnd || competition.registrationStart);
+    const yearOk = yearOf ? yearOf === selectedYear : year === currentYear;
+    return levelOk && teamOk && keywordOk && yearOk;
+  });
+  const ordered = sort === 'time'
+    ? [...visible].sort((a, b) => (a.competition.registrationEnd || '9999').localeCompare(b.competition.registrationEnd || '9999'))
+    : visible;
+  const groups = { open: ordered.filter(isOpen), upcoming: ordered.filter((item) => item.status === 'upcoming'),
+    unannounced: ordered.filter((item) => item.status === 'unannounced'), closed: ordered.filter((item) => item.status === 'closed') };
   useEffect(() => {
     if (!loading && ['#open', '#upcoming', '#unannounced'].includes(hash)) document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [hash, loading]);
@@ -126,15 +144,19 @@ export function CompetitionsPage() {
               <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-2" />
               <Input aria-label="搜索比赛" placeholder="搜索比赛、主办方或方向" className="pl-9" value={query} onChange={(event) => setQuery(event.target.value)} />
             </div>
-            <FieldSelect className="xl:w-auto xl:min-w-28" label="按年级筛选" value={grade} onChange={setGrade}
-              options={[{ value: '', label: '全部年级' }, ...['大一', '大二', '大三', '大四'].map((value) => ({ value, label: value }))]} />
+            <FieldSelect className="xl:w-auto xl:min-w-36" label="按学年筛选" value={selectedYear} onChange={setYear}
+              options={yearOptions} />
             <FieldSelect className="xl:w-auto xl:min-w-28" label="按组队方式筛选" value={team} onChange={setTeam}
-              options={[{ value: '', label: '全部组队方式' }, { value: 'solo', label: '个人' }, { value: 'team', label: '组队' }, { value: 'both', label: '个人或组队' }]} />
+              options={[{ value: '', label: '全部' }, { value: 'solo', label: '个人' }, { value: 'team', label: '组队' }]} />
             {account ? <FieldSelect className="xl:w-auto xl:min-w-32" label="按学院认定筛选" value={recognition} onChange={setRecognition}
               options={[{ value: '', label: '全部认定状态' }, { value: 'listed', label: '规则列明' }, { value: 'applicable', label: '满足条件可申请' },
                 { value: 'excluded', label: '规则明确排除' }, { value: 'unverified', label: '待核实' }]} /> : null}
           </div>
           <LevelFilterBar value={level} onChange={setLevel} />
+          <div role="group" aria-label="排序方式" className="flex shrink-0 items-center gap-1">
+            <Button variant="choice" aria-pressed={sort === 'default'} onClick={() => setSort('default')}>默认排序</Button>
+            <Button variant="choice" aria-pressed={sort === 'time'} onClick={() => setSort('time')}>时间排序</Button>
+          </div>
         </div>
         {loading || error || !crawledAt ? null : <DataFreshness crawledAt={crawledAt} total={ranked.length} open={openTotal} />}
       </div>
@@ -160,7 +182,7 @@ export function CompetitionsPage() {
         <EmptyState
           title="没有符合条件的比赛"
           action={
-            <Button size="sm" variant="outline" onClick={() => { setLevel('全部'); setQuery(''); setGrade(''); setTeam(''); setRecognition(''); setPage({ criteria: '', cursor: '' }); }}>
+            <Button size="sm" variant="outline" onClick={() => { setLevel('全部'); setQuery(''); setTeam(''); setRecognition(''); setYear(currentYear); setSort('default'); setPage({ criteria: '', cursor: '' }); }}>
               显示全部
             </Button>
           }
@@ -424,4 +446,12 @@ export function PlanPage() {
       <PlanSection />
     </div>
   );
+}
+
+/** 按 9 月学年边界计算所属学年。 */
+function academicYear(value: string): string {
+  const date = new Date(value);
+  if (!value || Number.isNaN(date.getTime())) return '';
+  const year = date.getFullYear();
+  return date.getMonth() + 1 >= 9 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
 }

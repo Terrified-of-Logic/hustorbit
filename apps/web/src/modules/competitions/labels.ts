@@ -1,6 +1,6 @@
 import type { CompetitionLevel, CompetitionStatus, RankedCompetition } from '@hustorbit/rules';
 
-export const LEVELS = ['全部', '国际级', '国家级', '省级', '校级'] as const;
+export const LEVELS = ['全部', '国际级', '国家级', '省级', '校级', '未识别'] as const;
 
 export type LevelFilter = (typeof LEVELS)[number];
 
