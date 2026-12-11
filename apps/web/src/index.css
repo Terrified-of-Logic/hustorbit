@@ -618,6 +618,7 @@ input[type='checkbox']:focus-visible {
   transform: translate(-30px, calc(-50% + 15px));
   opacity: 0.95;
   pointer-events: none;
+  overflow: visible;
 }
 
 .dashboard-shortcut {
