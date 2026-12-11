@@ -74,7 +74,7 @@ function buildOrbits(seed: string): Orbit[] {
   return [...WASHES, ...DISCS].map((disc) => ({
     radius: Math.hypot(disc.x - CENTER.x, disc.y - CENTER.y),
     jitter: 0,
-    speed: 360 / (140 + rng() * 140),
+    speed: 360 / (34 + rng() * 30),
     direction: rng() > 0.5 ? 1 : -1,
   }));
 }
