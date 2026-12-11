@@ -465,8 +465,18 @@ input[type='checkbox']:focus-visible {
   pointer-events: none;
   background:
     radial-gradient(ellipse at 100% 65%, var(--canvas-warm), transparent 43%),
-    radial-gradient(ellipse at 0 95%, var(--canvas-rose), transparent 37%),
-    repeating-radial-gradient(ellipse at 76% 72%, transparent 0 69px, var(--canvas-line) 70px, transparent 71px 91px);
+    radial-gradient(ellipse at 0 95%, var(--canvas-rose), transparent 37%);
+}
+
+/* 轨道椭圆单独一层：挖掉最里面 6 圈，剩下的保留 */
+.site-art::after {
+  position: absolute;
+  inset: 0;
+  background: repeating-radial-gradient(ellipse at 76% 72%, transparent 0 69px, var(--canvas-line) 70px, transparent 71px 91px);
+  -webkit-mask-image: radial-gradient(ellipse farthest-corner at 76% 72%, transparent 0 36.5%, #000 38%);
+  mask-image: radial-gradient(ellipse farthest-corner at 76% 72%, transparent 0 36.5%, #000 38%);
+  pointer-events: none;
+  content: '';
 }
 
 .site-art::before {
@@ -483,7 +493,7 @@ input[type='checkbox']:focus-visible {
   bottom: 6vh;
   width: min(78vh, 720px);
   color: var(--ink);
-  opacity: 0.05;
+  opacity: 0.07;
   transform-origin: top left;
   transform: rotate(10deg) scale(1.3);
 }
