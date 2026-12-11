@@ -13,7 +13,7 @@ const ART = {
   ghost: '#A8A94A',
   plumRed: '#8A4A3C',
   green: '#2C8A6A',
-  orange: '#75502E',
+  orange: '#3E2A18',
   tealLight: '#4E9AA4',
 };
 
@@ -38,7 +38,7 @@ const DISCS: Disc[] = [
   { x: 724, y: 833, r: 60, fill: ART.plumRed, opacity: 0.55 },
   { x: 808, y: 820, r: 39, fill: ART.amber, opacity: 0.9 },
   { x: 92, y: 890, r: 33, fill: ART.green, opacity: 0.9 },
-  { x: 122, y: 712, r: 16, fill: ART.red, opacity: 0.9 },
+  { x: 115, y: 712, r: 16, fill: '#AC2415', opacity: 0.9 },
   { x: 180, y: 706, r: 17, fill: ART.tealLight, opacity: 0.9 },
   { x: 168, y: 790, r: 16, fill: ART.orange, opacity: 0.9 },
 ];
