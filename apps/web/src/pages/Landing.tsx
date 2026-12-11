@@ -72,7 +72,7 @@ const BLOCKS = [
     color: 'var(--competition)',
     ink: 'var(--competition-ink)',
     art: MiniTimeline,
-    points: ['按适合程度排序，每条说明为什么是你、为什么是现在', '报名起止、要求、级别、往届本校最好成绩', '生成备战时间线，勾选进度存下来'],
+    points: ['按适合程度排序，每条说明为什么是你、为什么是现在', '报名起止、要求、级别', '生成备战时间线，一步步勾选进度'],
   },
   {
     title: '课程',
@@ -80,7 +80,7 @@ const BLOCKS = [
     color: 'var(--course)',
     ink: 'var(--course-ink)',
     art: MiniBars,
-    points: ['连接冰岩后列出本学期课表和已修课程', '每门课直达 1037wiki 对应页面', '按学分权重、提分空间、挂科风险排复习优先级'],
+    points: ['连接冰岩后列出全部课程', '每门课直达 1037wiki 对应页面', '按学分权重、提分空间、挂科风险排复习优先级'],
   },
   {
     title: '学业',
@@ -88,7 +88,7 @@ const BLOCKS = [
     color: 'var(--academic)',
     ink: 'var(--academic-ink)',
     art: MiniGauge,
-    points: ['培养方案学分构成和完成进度', '加权与目标的差距，公式按学院推免细则', '拖动预期分数，实时看总加权怎么变'],
+    points: ['培养方案学分构成和完成进度', '测算加权与目标的差距、分析学院推免细则', '拖动预期分数，实时看总加权怎么变'],
   },
 ];
 
@@ -165,10 +165,9 @@ export function LandingPage() {
         <section id="blocks" className="mx-auto w-full max-w-[1200px] px-6 py-20 lg:px-10 lg:py-28">
           <div className="flex flex-wrap items-end justify-between gap-6 border-b border-line pb-6">
             <div>
-              <div className="meta-zh">三个问题</div>
-              <h2 className="h2 mt-2">先回答三个具体问题</h2>
+              <div className="meta-zh">产品特色</div>
+              <h2 className="h2 mt-2">回答三个具体问题</h2>
             </div>
-            <p className="body-text max-w-[30em] text-ink-2">每个模块只回答一个问题，结论下面给来源，不堆仪表盘。</p>
           </div>
 
           <div className="mt-10 grid gap-x-8 gap-y-12 md:grid-cols-3">
