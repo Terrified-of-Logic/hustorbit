@@ -93,12 +93,9 @@ export function SeveralCirclesArt({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 664 682" aria-hidden="true" className={className}>
       {/* 蓝绿斜带（左上到右下）和土黄斜带（右上到左下） */}
-      <g transform="rotate(50.7 176 12)">
-        <rect x="-380" y="-35" width="1440" height="70" fill={ART.teal} opacity="0.9" />
-      </g>
-      <g transform="rotate(127.3 592 0)">
-        <rect x="-460" y="-54" width="1520" height="108" fill={ART.tan} opacity="0.95" />
-      </g>
+      {/* 土黄是上窄下宽的楔形，蓝绿是缓慢变宽的斜带：按原画四条边线直接给多边形 */}
+      <polygon points="613,0 663,0 49,682 -226,682" fill={ART.tan} opacity="0.92" />
+      <polygon points="125,0 220,0 929,682 636,682" fill={ART.teal} opacity="0.88" />
 
       {WASHES.map((dot) => (
         <circle key={`w-${dot.x}-${dot.y}`} cx={dot.x} cy={dot.y} r={dot.r} fill={dot.fill} opacity={dot.opacity} />
