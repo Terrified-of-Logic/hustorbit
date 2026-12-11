@@ -235,7 +235,7 @@ export function LandingPage() {
               <h3 className="text-[16px] leading-[24px] font-medium">给谁用</h3>
               <p className="body-text mt-2 text-ink-2">想把竞赛和学业路径想清楚的本科生</p>
               <ul className="mt-4 border-t border-line">
-                {['大一：不知道有哪些比赛，也不知道从哪查。', '大二：报了比赛，事后才知道学院不认。', '大三：算完加权，才发现差的那几分早就补不上。'].map((line) => (
+                {['大一：不知道有哪些比赛，也不知道从哪查。', '大二：多个比赛同时出现，在课业与比赛中反复纠结权衡。', '大三：希望能快速寻找最优方案修完剩余学分。'].map((line) => (
                   <li key={line} className="border-b border-line py-3 text-[14px] leading-[24px]">
                     {line}
                   </li>
@@ -247,7 +247,7 @@ export function LandingPage() {
               <p className="body-text mt-2 text-ink-2">每类数据的更新方式不同，页面上会标出来</p>
               <ul className="mt-4 border-t border-line">
                 {[
-                  '竞赛：来自各学院通知，页面标注数据截至日期，过期条目置灰保留。',
+                  '竞赛：来自各学院通知，页面标注数据截至日期。',
                   '课程与课表来自冰岩开放平台，成绩由本人录入。',
                   '培养方案和推免细则：按学院整理，公式以学院最新细则为准。',
                 ].map((line) => (
@@ -263,15 +263,10 @@ export function LandingPage() {
 
         <section className="canvas-grain relative overflow-hidden border-t border-line bg-paper-2">
           <KandinskyArt className="pointer-events-none absolute -right-52 -bottom-60 hidden w-[560px] opacity-55 lg:block" />
-          <div className="relative mx-auto grid w-full max-w-[1200px] items-end gap-8 px-6 py-16 lg:grid-cols-[1fr_auto] lg:px-10 lg:py-20">
-            <div>
-              <div className="meta-zh">开始</div>
-              <h2 className="mt-2 text-[40px] leading-[1.15] font-normal">开始使用</h2>
-              <p className="body-text mt-3 max-w-[30em] text-ink-2">登录或注册后填写画像，查看比赛、课程、学业三部分结论</p>
-            </div>
+          <div className="relative mx-auto flex w-full max-w-[1200px] justify-end px-6 py-14 lg:px-10 lg:py-16">
             <Button asChild size="lg" className="h-12 px-6">
               <Link to="/auth">
-                开始
+                进入登录页面
                 <ArrowRight className="size-4" />
               </Link>
             </Button>
