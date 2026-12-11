@@ -36,7 +36,7 @@ const EXTRA_RINGS = [
 const START_SECONDS = 4.5;
 /** hover 减速：对齐落地页 hero，0.6s 过渡到 7.5% 速度。 */
 const HOVER_SECONDS = 0.6;
-const HOVER_FACTOR = 0.075;
+const HOVER_FACTOR = 0.15;
 
 type Disc = { x: number; y: number; r: number; fill: string; opacity?: number; orbit: boolean };
 
@@ -92,7 +92,7 @@ function buildOrbits(seed: string): Orbit[] {
   return [...WASHES, ...DISCS].map((disc) => ({
     radius: Math.hypot(disc.x - CENTER.x, disc.y - CENTER.y),
     jitter: 0,
-    speed: 360 / (24 + rng() * 20),
+    speed: 360 / (14.4 + rng() * 12),
     direction: rng() > 0.5 ? 1 : -1,
   }));
 }
