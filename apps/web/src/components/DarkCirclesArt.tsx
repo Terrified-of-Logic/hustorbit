@@ -32,8 +32,11 @@ const EXTRA_RINGS = [
   { radius: 2100, opacity: 0.035 },
 ];
 
-/** 速度变化的缓动时长（秒）：初始启动和 hover 减速都用它。 */
-const RAMP_SECONDS = 4.5;
+/** 启动缓入时长（秒）：从静止到正常速度。 */
+const START_SECONDS = 4.5;
+/** hover 减速：对齐落地页 hero，0.6s 过渡到 7.5% 速度。 */
+const HOVER_SECONDS = 0.6;
+const HOVER_FACTOR = 0.075;
 
 type Disc = { x: number; y: number; r: number; fill: string; opacity?: number; orbit: boolean };
 
@@ -89,7 +92,7 @@ function buildOrbits(seed: string): Orbit[] {
   return [...WASHES, ...DISCS].map((disc) => ({
     radius: Math.hypot(disc.x - CENTER.x, disc.y - CENTER.y),
     jitter: 0,
-    speed: 360 / (34 + rng() * 30),
+    speed: 360 / (24 + rng() * 20),
     direction: rng() > 0.5 ? 1 : -1,
   }));
 }
@@ -118,9 +121,10 @@ export function DarkCirclesArt({ className, seed = 'hustorbit' }: { className?: 
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      // 指数缓动：约 4.5s 完成从初速到目标速的过渡
-      const target = hovered ? 0.22 : 1;
-      factor += (target - factor) * (1 - Math.exp(-dt / (RAMP_SECONDS / 4)));
+      // 指数缓动：启动 4.5s 缓入，hover 0.6s 减速到 7.5%
+      const target = hovered ? HOVER_FACTOR : 1;
+      const seconds = hovered ? HOVER_SECONDS : START_SECONDS;
+      factor += (target - factor) * (1 - Math.exp(-dt / (seconds / 4)));
       orbits.forEach((orbit, index) => {
         const node = groups.current[index];
         if (!node) return;
