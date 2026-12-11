@@ -98,7 +98,7 @@ export function AuthPage() {
       initial={reduce ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-      className="grid min-h-screen bg-paper lg:grid-cols-[1fr_1.1fr]"
+      className="canvas-grain grid min-h-screen bg-paper lg:grid-cols-[1fr_1.1fr]"
     >
       <BrandPanel />
       <div className="site-canvas flex flex-col justify-center overflow-hidden px-6 py-10 sm:px-12 lg:px-20">

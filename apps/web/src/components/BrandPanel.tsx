@@ -7,7 +7,7 @@ export function BrandPanel({ caption }: { caption?: string }) {
   const reduce = useReducedMotion();
 
   return (
-    <div className="relative hidden overflow-hidden border-r border-line bg-paper p-12 lg:flex lg:flex-col lg:justify-between">
+    <div className="canvas-grain relative hidden overflow-hidden border-r border-line bg-paper p-12 lg:flex lg:flex-col lg:justify-between">
       <KandinskyArt className="pointer-events-none absolute -right-28 -bottom-28 w-[620px] opacity-80" />
       <motion.div
         initial={reduce ? false : { opacity: 0, y: 8 }}

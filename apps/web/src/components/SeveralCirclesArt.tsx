@@ -88,6 +88,10 @@ const LINES: [number, number, number, number][] = [
   [200, 470, 455, 410],
 ];
 
+/** 画布经纬线：和页面背景的条纹同一套节奏，直接铺在图案上。 */
+const STRIPES_V = Array.from({ length: Math.floor(664 / 4) + 1 }, (_, i) => `M${i * 4} 0V682`).join(' ');
+const STRIPES_H = Array.from({ length: Math.floor(682 / 4) + 1 }, (_, i) => `M0 ${i * 4 + 2}H664`).join(' ');
+
 /** 《Several Circles》的拟合版。 */
 export function SeveralCirclesArt({ className }: { className?: string }) {
   return (
@@ -123,6 +127,10 @@ export function SeveralCirclesArt({ className }: { className?: string }) {
         ))}
       </g>
       <circle cx="333" cy="330" r="277.5" fill="none" stroke={ART.ink} strokeWidth="26" />
+
+      {/* 条纹：盖住整幅图，让图案本身也有画布质感 */}
+      <path d={STRIPES_V} stroke="#2A2119" strokeOpacity="0.22" strokeWidth="0.8" fill="none" />
+      <path d={STRIPES_H} stroke="#2A2119" strokeOpacity="0.16" strokeWidth="0.8" fill="none" />
     </svg>
   );
 }

@@ -471,8 +471,9 @@ input[type='checkbox']:focus-visible {
 .site-art::before {
   position: absolute;
   inset: 0;
-  background: url('./assets/hero-grain.png') repeat;
-  opacity: 0.13;
+  background: url('./assets/canvas-weave.png') repeat;
+  background-size: 248px 248px;
+  opacity: 0.9;
   mix-blend-mode: multiply;
   content: '';
 }
@@ -483,7 +484,7 @@ input[type='checkbox']:focus-visible {
   bottom: 6vh;
   width: min(78vh, 720px);
   color: var(--ink);
-  opacity: 0.18;
+  opacity: 0.1;
 }
 
 /* 登录页右栏：和工作区同源的背景，很多层平行椭圆藏在纸面里。 */
@@ -502,9 +503,28 @@ input[type='checkbox']:focus-visible {
 .auth-art::before {
   position: absolute;
   inset: 0;
-  background: url('./assets/hero-grain.png') repeat;
-  opacity: 0.13;
+  background: url('./assets/canvas-weave.png') repeat;
+  background-size: 248px 248px;
+  opacity: 0.9;
   mix-blend-mode: multiply;
+  content: '';
+}
+
+/* 页面背景的画布纹理：和落地页首屏同一张 grain，只压背景不压内容。 */
+.canvas-grain {
+  position: relative;
+  isolation: isolate;
+}
+
+.canvas-grain::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: url('./assets/canvas-weave.png') repeat;
+  background-size: 248px 248px;
+  opacity: 0.9;
+  mix-blend-mode: multiply;
+  pointer-events: none;
   content: '';
 }
 

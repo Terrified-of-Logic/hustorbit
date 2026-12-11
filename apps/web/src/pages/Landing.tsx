@@ -157,7 +157,7 @@ export function LandingPage() {
   if (account) return <Navigate to="/app" replace />;
 
   return (
-    <div className="min-h-screen bg-paper text-ink">
+    <div className="canvas-grain min-h-screen bg-paper text-ink">
       <ScrollRail />
       <LandingHero />
 
@@ -202,7 +202,7 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section id="flow" className="border-y border-line bg-card">
+        <section id="flow" className="canvas-grain border-y border-line bg-card">
           <div className="mx-auto grid w-full max-w-[1200px] gap-10 px-6 py-20 lg:grid-cols-[220px_1fr] lg:px-10 lg:py-24">
             <div>
               <div className="meta-zh">怎么用</div>
@@ -263,7 +263,7 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section className="relative overflow-hidden border-t border-line bg-paper-2">
+        <section className="canvas-grain relative overflow-hidden border-t border-line bg-paper-2">
           <KandinskyArt className="pointer-events-none absolute -right-52 -bottom-60 hidden w-[560px] opacity-55 lg:block" />
           <div className="relative mx-auto grid w-full max-w-[1200px] items-end gap-8 px-6 py-16 lg:grid-cols-[1fr_auto] lg:px-10 lg:py-20">
             <div>
