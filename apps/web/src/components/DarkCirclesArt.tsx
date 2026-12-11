@@ -7,13 +7,13 @@ const ART = {
   pinkRed: '#C96A52',
   red: '#E8503F',
   amber: '#EBB43F',
-  blue: '#0C1E28',
+  blue: '#2F7A8C',
   brown: '#8A6238',
   ochre: '#E9A928',
   ghost: '#A8A94A',
   plumRed: '#8A4A3C',
   green: '#2C8A6A',
-  orange: '#875C35',
+  orange: '#75502E',
   tealLight: '#4E9AA4',
 };
 
@@ -23,7 +23,7 @@ type Disc = { x: number; y: number; r: number; fill: string; opacity?: number };
 const WASHES: Disc[] = [
   { x: 567, y: 423, r: 228, fill: '#F2DE6A', opacity: 0.58 },
   { x: 250, y: 332, r: 178, fill: '#C6874A', opacity: 0.92 },
-  { x: 424, y: 366, r: 118, fill: '#35675C', opacity: 0.85 },
+  { x: 424, y: 366, r: 118, fill: '#2C564D', opacity: 0.7 },
 ];
 
 /** 实心小圆与散落的小点。 */
@@ -31,7 +31,7 @@ const DISCS: Disc[] = [
   { x: 208, y: 252, r: 48, fill: ART.pinkRed, opacity: 0.8 },
   { x: 666, y: 104, r: 38, fill: ART.red, opacity: 0.95 },
   { x: 754, y: 251, r: 46, fill: ART.amber, opacity: 0.9 },
-  { x: 754, y: 371, r: 60, fill: ART.blue, opacity: 0.7 },
+  { x: 754, y: 371, r: 60, fill: ART.blue, opacity: 0.85 },
   { x: 535, y: 625, r: 66, fill: ART.brown, opacity: 0.5 },
   { x: 296, y: 790, r: 92, fill: ART.ochre, opacity: 0.85 },
   { x: 708, y: 740, r: 54, fill: ART.ghost, opacity: 0.45 },
