@@ -7,6 +7,7 @@ const GROUPS: Record<'competitions' | 'academic', Item[]> = {
   competitions: [
     { to: '/app/competitions', label: '赛事', end: true },
     { to: '/app/competitions/joined', label: '我参加的比赛' },
+    { to: '/app/teams', label: '组队' },
   ],
   academic: [
     { to: '/app/academic', label: '加权分析', end: true },
