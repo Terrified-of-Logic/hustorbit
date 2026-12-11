@@ -2,17 +2,17 @@ import { useEffect, useMemo, useRef } from 'react';
 
 /** 参考画作取样色：只做颜色事件，不进 :root，不参与语义。坐标沿用 900×1052 的画布比例。 */
 const ART = {
-  pinkRed: '#A85B4A',
-  red: '#B8503F',
-  amber: '#CDA96A',
-  blue: '#52757E',
-  brown: '#83705A',
-  ochre: '#C9A257',
-  ghost: '#9C9E72',
-  plumRed: '#8A6055',
-  green: '#557A68',
-  orange: '#6E5E48',
-  tealLight: '#5E8790',
+  pinkRed: '#C4553C',
+  red: '#E0452F',
+  amber: '#E8B23B',
+  blue: '#2E7F94',
+  brown: '#96683A',
+  ochre: '#EBA62A',
+  ghost: '#B5B84B',
+  plumRed: '#9E4433',
+  green: '#2B8C63',
+  orange: '#955F26',
+  tealLight: '#52A3AE',
 };
 
 /** 大黄圆圆心：所有轨道都以它为圆心。 */
@@ -39,9 +39,9 @@ type Disc = { x: number; y: number; r: number; fill: string; opacity?: number; o
 
 /** 大块半透明圆，从后往前叠；大黄本身不绕行，压着它的青绿圆也不绕行。 */
 const WASHES: Disc[] = [
-  { x: 567, y: 423, r: 228, fill: '#E2D79B', opacity: 0.8, orbit: false },
-  { x: 250, y: 332, r: 178, fill: '#B48F63', opacity: 0.8, orbit: true },
-  { x: 424, y: 366, r: 118, fill: '#3E6A63', opacity: 0.72, orbit: false },
+  { x: 567, y: 423, r: 228, fill: '#F5DD6B', opacity: 0.88, orbit: false },
+  { x: 250, y: 332, r: 178, fill: '#C57C3E', opacity: 0.88, orbit: true },
+  { x: 424, y: 366, r: 118, fill: '#2F6F63', opacity: 0.8, orbit: false },
 ];
 
 /** 实心小圆与散落的小点，全部绕大黄圆心转。 */
