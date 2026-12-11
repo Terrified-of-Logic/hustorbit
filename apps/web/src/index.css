@@ -1016,3 +1016,58 @@ html.landing-scroll::-webkit-scrollbar {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---- 工作台顶部：星伴 + 右侧三个正方形指标 ---- */
+.dashboard-top {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.dashboard-squares {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.dashboard-square {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  aspect-ratio: 1;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--line) 64%, var(--paper));
+  border-top: 2px solid var(--panel-accent, var(--brand));
+  background: #fffcf5;
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color 180ms ease;
+}
+
+.dashboard-square:hover {
+  border-color: color-mix(in srgb, var(--panel-accent, var(--brand)) 45%, var(--line));
+}
+
+.dashboard-square-label {
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+.dashboard-square-value {
+  font-size: clamp(26px, 2.2vw, 34px);
+  line-height: 1.1;
+  font-weight: 500;
+}
+
+@media (width >= 64rem) {
+  .dashboard-top {
+    grid-template-columns: minmax(0, 1fr) 132px;
+    align-items: stretch;
+  }
+
+  .dashboard-squares {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: 1fr;
+  }
+}

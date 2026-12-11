@@ -7,7 +7,7 @@ import { describeError } from '@/app/api';
 import { useResource } from '@/app/resources';
 import { useApp, useBingyan, useData, useProfile } from '@/app/store';
 import { ChatPanel } from '@/components/ChatPanel';
-import { DashboardHero, DashboardLink, DashboardMetric, DashboardPanel } from '@/components/Dashboard';
+import { DashboardHero, DashboardLink, DashboardPanel } from '@/components/Dashboard';
 import { StateBanner } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { score, shortDate } from '@/lib/format';
@@ -110,23 +110,31 @@ export function HomePage() {
         context={[workday.format(new Date()), ...context.split(' · ')].filter(Boolean)}
       />
 
-      <div className="dashboard-metrics" aria-label="工作台概览" role="group">
-        <DashboardMetric label="在修课程" value={courseLoading || courseError ? '—' : current.length} to="/app/courses" accent="course" />
-        <DashboardMetric label="已修学分" value={home.data?.progress ? credit.format(home.data.progress.earned) : '—'} to="/app/academic" accent="academic" />
-        <DashboardMetric label="可报名" value={catalog.loading || catalog.error ? '—' : open} to="/app/competitions#open" accent="competition" />
-      </div>
-
       {home.error ? <StateBanner kind="error" title="工作台读取失败" description={home.error}
         action={<Button size="sm" onClick={home.reload}>重试</Button>} /> : null}
       {error ? <p role="alert" className="text-sm text-destructive-ink">{error}</p> : null}
 
-      <div className="dashboard-columns">
-        <div className="dashboard-column">
-          <div className="contents" onClickCapture={() => navigate('/app/chat')}>
-            <ChatPanel onExpand={() => navigate('/app/chat')} />
-          </div>
+      <div className="dashboard-top">
+        <div className="contents" onClickCapture={() => navigate('/app/chat')}>
+          <ChatPanel onExpand={() => navigate('/app/chat')} />
         </div>
+        <div className="dashboard-squares" aria-label="工作台概览" role="group">
+          <Link to="/app/courses" className="dashboard-square" data-accent="course">
+            <span className="dashboard-square-label">在修课程</span>
+            <span className="dashboard-square-value tabular-nums">{courseLoading || courseError ? '—' : current.length}</span>
+          </Link>
+          <Link to="/app/academic" className="dashboard-square" data-accent="academic">
+            <span className="dashboard-square-label">已修学分</span>
+            <span className="dashboard-square-value tabular-nums">{home.data?.progress ? credit.format(home.data.progress.earned) : '—'}</span>
+          </Link>
+          <Link to="/app/competitions#open" className="dashboard-square" data-accent="competition">
+            <span className="dashboard-square-label">可报名</span>
+            <span className="dashboard-square-value tabular-nums">{catalog.loading || catalog.error ? '—' : open}</span>
+          </Link>
+        </div>
+      </div>
 
+      <div className="dashboard-columns">
         <div className="dashboard-column">
           <DashboardPanel title="在修课程" accent="course" action={<DashboardLink to="/app/courses">全部课程</DashboardLink>}>
             {courseError ? <p role="alert" className="text-sm text-destructive-ink">{courseError}</p> : null}
@@ -149,6 +157,9 @@ export function HomePage() {
             </div> : null}
           </DashboardPanel>
           <AcademicProgress progress={home.data?.progress} loading={home.loading && !home.data} courses={courses} />
+        </div>
+
+        <div className="dashboard-column">
           <DashboardPanel title={home.data?.personalized ? '推荐比赛' : '可报名比赛'} accent="competition"
             action={<DashboardLink to="/app/competitions">全部比赛</DashboardLink>}>
             {home.loading && !home.data ? <p role="status" className="text-sm text-ink-2">正在读取比赛…</p> : null}
