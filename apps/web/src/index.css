@@ -544,7 +544,7 @@ input[type='checkbox']:focus-visible {
   isolation: isolate;
   display: flex;
   align-items: center;
-  min-height: 233px;
+  min-height: 256px;
   overflow: hidden;
   padding: clamp(20px, 3vw, 32px) clamp(20px, 4vw, 48px);
   background: radial-gradient(ellipse at 83% 64%, #2e3140 0%, #23252d 26%, transparent 57%), linear-gradient(115deg, #1b1c21, #131417);
@@ -733,8 +733,8 @@ input[type='checkbox']:focus-visible {
 
 .chat-panel {
   display: flex;
-  min-height: 340px;
-  height: clamp(340px, 44dvh, 480px);
+  min-height: 408px;
+  height: clamp(408px, 52.8dvh, 576px);
   flex-direction: column;
 }
 
@@ -780,7 +780,7 @@ input[type='checkbox']:focus-visible {
 }
 
 @media (max-width: 639px) {
-  .dashboard-hero { min-height: 178px; }
+  .dashboard-hero { min-height: 196px; }
   .site-art { opacity: 0.65; }
   .dashboard-metrics { gap: 8px; }
   .dashboard-metric > div:last-child { font-size: 20px; }
@@ -851,3 +851,9 @@ html.landing-scroll::-webkit-scrollbar {
     display: block;
   }
 }
+
+/* 比赛卡片高度：可报名 +30%，即将报名 / 报名时间待公布 +15% */
+#open .competition-grid > * { min-height: 148px; }
+
+#upcoming .competition-grid > *,
+#unannounced .competition-grid > * { min-height: 171px; }
