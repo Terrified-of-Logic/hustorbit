@@ -263,7 +263,8 @@ export function LandingPage() {
 
         <section className="canvas-grain relative overflow-hidden border-t border-line bg-paper-2">
           <KandinskyArt className="pointer-events-none absolute -right-52 -bottom-60 hidden w-[560px] opacity-55 lg:block" />
-          <div className="relative mx-auto flex w-full max-w-[1200px] justify-end px-6 py-14 lg:px-10 lg:py-16">
+          <div className="relative mx-auto flex w-full max-w-[1200px] items-center justify-between gap-8 px-6 py-14 lg:px-10 lg:py-16">
+            <div className="meta-zh">开始</div>
             <Button asChild size="lg" className="h-12 px-6">
               <Link to="/auth">
                 进入登录页面
