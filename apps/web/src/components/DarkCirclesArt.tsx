@@ -22,7 +22,7 @@ type Disc = { x: number; y: number; r: number; fill: string; opacity?: number };
 /** 大块半透明圆，从后往前叠。 */
 const WASHES: Disc[] = [
   { x: 567, y: 423, r: 228, fill: '#F2DE6A', opacity: 0.58 },
-  { x: 250, y: 332, r: 178, fill: '#95612F', opacity: 0.92 },
+  { x: 250, y: 332, r: 178, fill: '#A86E35', opacity: 0.92 },
   { x: 424, y: 366, r: 118, fill: '#2C564D', opacity: 0.7 },
 ];
 
