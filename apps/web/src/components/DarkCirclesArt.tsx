@@ -7,13 +7,13 @@ const ART = {
   pinkRed: '#C96A52',
   red: '#E8503F',
   amber: '#EBB43F',
-  blue: '#2F7A8C',
+  blue: '#1E4A63',
   brown: '#8A6238',
   ochre: '#E9A928',
   ghost: '#A8A94A',
   plumRed: '#8A4A3C',
   green: '#2C8A6A',
-  orange: '#E39A3C',
+  orange: '#B98250',
   tealLight: '#4E9AA4',
 };
 
@@ -21,7 +21,7 @@ type Disc = { x: number; y: number; r: number; fill: string; opacity?: number };
 
 /** 大块半透明圆，从后往前叠。 */
 const WASHES: Disc[] = [
-  { x: 567, y: 423, r: 228, fill: '#F2DE6A', opacity: 0.72 },
+  { x: 567, y: 423, r: 228, fill: '#F2DE6A', opacity: 0.58 },
   { x: 250, y: 332, r: 178, fill: '#C6874A', opacity: 0.92 },
   { x: 424, y: 366, r: 118, fill: '#35675C', opacity: 0.85 },
 ];
