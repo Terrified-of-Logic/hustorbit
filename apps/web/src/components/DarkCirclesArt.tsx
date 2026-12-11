@@ -20,11 +20,16 @@ const CENTER = { x: 567, y: 423 };
 /** 额外加几圈更外围的轨道（半径按 900×1052 画布坐标）。 */
 const EXTRA_RINGS = [
   { radius: 740, opacity: 0.085 },
+  { radius: 810, opacity: 0.08 },
   { radius: 850, opacity: 0.075 },
   { radius: 950, opacity: 0.07 },
   { radius: 1050, opacity: 0.065 },
+  { radius: 1120, opacity: 0.06 },
   { radius: 1250, opacity: 0.055 },
-  { radius: 1550, opacity: 0.05 },
+  { radius: 1480, opacity: 0.05 },
+  { radius: 1550, opacity: 0.045 },
+  { radius: 1800, opacity: 0.04 },
+  { radius: 2100, opacity: 0.035 },
 ];
 
 /** 速度变化的缓动时长（秒）：初始启动和 hover 减速都用它。 */
