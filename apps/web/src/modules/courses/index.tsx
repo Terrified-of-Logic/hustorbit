@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { dateTime, signed } from '@/lib/format';
-import { CREDIT_SOURCES, CourseResources } from './CourseResources';
+import { CourseResources } from './CourseResources';
 
 const CATEGORIES: CourseCategory[] = ['必修', '限选', '任选', '实践'];
 const DIFFICULTIES: Difficulty[] = ['吃力', '正常', '轻松'];
@@ -56,7 +56,7 @@ function CourseEditor({ course, onDone }: { course?: CourseRecord; onDone: () =>
   }}>
     <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-2">
       <Label className="flex flex-col items-start sm:col-span-2">课程名<Input required maxLength={50} value={name} onChange={(event) => setName(event.target.value)} /></Label>
-      <Label className="flex flex-col items-start">{planCredits ? '学分（培养方案）' : '学分'}
+      <Label className="flex flex-col items-start">学分
         <Input required type="number" min={0.01} max={60} step="any" readOnly={planCredits !== undefined}
           value={planCredits ?? credits} onChange={(event) => setCredits(event.target.value)} /></Label>
       <Label className="flex flex-col items-start">成绩<Input required={Boolean(course) && !gradeLabel} disabled={Boolean(gradeLabel)} type="number" min={0} max={100} step="any" value={score} onChange={(event) => setScore(event.target.value)} placeholder={gradeLabel ? '已填等级成绩' : course ? '' : '留空表示在修'} /></Label>
@@ -155,17 +155,22 @@ export function CoursesPage() {
 
           return <li key={course.id}>
             <details className="border border-line bg-paper open:border-course/40 [--disclosure-active:var(--course-soft)]">
-              <DisclosureSummary className="min-h-12 px-3 text-base font-semibold">{course.name}</DisclosureSummary>
+              <DisclosureSummary className="min-h-12 px-3 text-base font-semibold">
+                <span className="flex min-w-0 items-baseline gap-3">
+                  {course.credits > 0 ? (
+                    <span className="shrink-0 text-[30px] leading-none font-medium tabular">{course.credits}分</span>
+                  ) : null}
+                  <span className="min-w-0">{course.name}</span>
+                </span>
+              </DisclosureSummary>
               <div className="space-y-3 border-t border-line px-4 py-3">
                 {metadata ? <p className="text-sm text-muted-foreground">{metadata}</p> : null}
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="outline">{course.source === 'bingyan' ? '冰岩同步' : '手动记录'}</Badge>
-                  <Badge variant="outline">{course.categoryKnown === false ? '类别待核对' : `${course.category}${course.categorySource === 'curriculum' ? ' · 培养方案' : course.categorySource === 'user' ? ' · 本人确认' : ''}`}</Badge>
+                  <Badge variant="outline">{course.categoryKnown === false ? '类别待核对' : course.category}</Badge>
                   <Badge variant="outline">{course.status === 'in_progress' ? '在修' : course.score === null ? '已修 · 未录成绩' : course.gradeLabel ? `${course.gradeLabel}（${course.score} 分）` : `${course.score} 分`}</Badge>
                 </div>
                 <p className="text-sm">
-                  {course.credits ? `${course.credits} 学分${course.creditSource ? `（${CREDIT_SOURCES[course.creditSource] ?? course.creditSource}）` : ''}`
-                    : '暂无匹配学分'}
+                  {course.credits ? `${course.credits} 学分` : '暂无匹配学分'}
                   {course.status === 'in_progress' && leverage[course.id] > 0 ? ` · 每提高 1 分，总加权 ${signed(leverage[course.id] / 10)}` : ''}
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
