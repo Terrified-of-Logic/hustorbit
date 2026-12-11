@@ -7,6 +7,7 @@ const SEEDS: Record<CollegeId, CourseCategory[]> = {
   opt: ['必修', '限选', '任选'],
   elec: ['必修', '限选', '实践'],
   mech: ['必修', '限选', '实践'],
+  aia: ['必修', '限选', '实践'],
 };
 
 const ALL_CATEGORIES: CourseCategory[] = ['必修', '限选', '任选', '实践'];

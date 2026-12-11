@@ -1,4 +1,3 @@
-import { Timetable } from '@/modules/courses/Timetable';
 import { useState } from 'react';
 import { CalendarDays, EyeOff, FileCheck2, Users } from 'lucide-react';
 import { Link, useOutletContext } from 'react-router';
@@ -10,20 +9,16 @@ import { useApp, useBingyan, useData, useProfile } from '@/app/store';
 import type { WorkspaceOutlet } from '@/components/AppShell';
 import { ChatPanel } from '@/components/ChatPanel';
 import { DashboardHero, DashboardLink, DashboardMetric, DashboardPanel } from '@/components/Dashboard';
-import { DisclosureSummary, StateBanner } from '@/components/common';
+import { StateBanner } from '@/components/common';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { dateTime, score, shortDate } from '@/lib/format';
+import { score, shortDate } from '@/lib/format';
 import { isOpen } from '@/modules/competitions/labels';
 
-type HotPost = { id: string; title: string; content: string; publisher: string; publishedAt: string };
-type HotSearchPost = { id: string; title: string; content: string; publisher: { nickname: string }; publish_time: string };
 type HomeCard = { id: string; type: 'competition' | 'material'; title: string; targetId: string; reason: string; dueDate?: string; url?: string };
 
 interface HomeData {
   personalized: boolean;
   cards: HomeCard[];
-  hot: HotPost[];
   progress?: { title: string; earned: number; inProgress: number; gap: number } | null;
 }
 
@@ -58,38 +53,6 @@ function AcademicProgress({ progress, loading, courses }: { progress: HomeData['
         </span>
         <DashboardLink to="/app/academic">推演加权</DashboardLink>
       </div>
-    </DashboardPanel>
-  );
-}
-
-function CampusHot({ posts }: { posts: HotPost[] }) {
-  const { api, account } = useApp();
-  const [search, setSearch] = useState('');
-  const [query, setQuery] = useState('');
-  const hot = useResource<{ items: HotSearchPost[] }>(api, query
-    ? `/bingyan/hot/search?${new URLSearchParams({ q: query, page_size: '5' })}` : null, account?.id);
-  const items = query ? (hot.data?.items ?? []).map((item) => ({
-    ...item, publisher: item.publisher.nickname, publishedAt: item.publish_time,
-  })) : posts;
-
-  return (
-    <DashboardPanel title="校园热点">
-      <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); setQuery(search.trim()); }}>
-        <Input aria-label="搜索校园热点" placeholder="搜索热点" value={search} maxLength={100} onChange={(event) => setSearch(event.target.value)} />
-        <Button variant="outline" size="sm">搜索</Button>
-      </form>
-      {hot.loading ? <p role="status" className="mt-3 text-sm">正在搜索…</p> : null}
-      {hot.error ? <p role="alert" className="mt-3 text-sm">{hot.error} <Button size="sm" onClick={hot.reload}>重试</Button></p> : null}
-      {!items.length && !hot.loading && !hot.error ? <p className="mt-3 text-sm text-ink-2">暂无热点</p> : null}
-      {items.length ? <ul className="dashboard-list mt-2">
-        {items.map((item) => <li key={item.id} className="py-2 text-sm">
-          <details>
-            <DisclosureSummary>{item.title}</DisclosureSummary>
-            <p className="mt-1 break-words">{item.content}</p>
-            <p className="mt-1 text-ink-2">{item.publisher} · {dateTime(item.publishedAt)}</p>
-          </details>
-        </li>)}
-      </ul> : null}
     </DashboardPanel>
   );
 }
@@ -193,10 +156,8 @@ export function HomePage() {
             </div> : null}
           </DashboardPanel>
 
-          {status === 'connected' ? <CampusHot posts={home.data?.hot ?? []} /> : null}
         </div>
       </div>
-      <Timetable />
     </div>
   );
 }
