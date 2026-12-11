@@ -1,9 +1,7 @@
+import { useEffect, useMemo, useRef } from 'react';
+
 /** 参考画作取样色：只做颜色事件，不进 :root，不参与语义。坐标沿用 900×1052 的画布比例。 */
 const ART = {
-  halo: '#E9E2A0',
-  olive: '#A87A46',
-  yellow: '#D9C766',
-  tealDeep: '#2C443F',
   pinkRed: '#B14F37',
   red: '#E8503F',
   amber: '#EBB43F',
@@ -17,36 +15,148 @@ const ART = {
   tealLight: '#4E9AA4',
 };
 
-type Disc = { x: number; y: number; r: number; fill: string; opacity?: number };
+/** 大黄圆圆心：所有轨道都以它为圆心。 */
+const CENTER = { x: 567, y: 423 };
+/** 速度变化的缓动时长（秒）：初始启动和 hover 减速都用它。 */
+const RAMP_SECONDS = 4.5;
 
-/** 大块半透明圆，从后往前叠。 */
+type Disc = { x: number; y: number; r: number; fill: string; opacity?: number; orbit: boolean };
+
+/** 大块半透明圆，从后往前叠；大黄本身不绕行，压着它的青绿圆也不绕行。 */
 const WASHES: Disc[] = [
-  { x: 567, y: 423, r: 228, fill: '#F2DE6A', opacity: 0.58 },
-  { x: 250, y: 332, r: 178, fill: '#AF7841', opacity: 0.85 },
-  { x: 424, y: 366, r: 118, fill: '#2C564D', opacity: 0.7 },
+  { x: 567, y: 423, r: 228, fill: '#F2DE6A', opacity: 0.58, orbit: false },
+  { x: 250, y: 332, r: 178, fill: '#AF7841', opacity: 0.85, orbit: true },
+  { x: 424, y: 366, r: 118, fill: '#2C564D', opacity: 0.7, orbit: false },
 ];
 
-/** 实心小圆与散落的小点。 */
+/** 实心小圆与散落的小点，全部绕大黄圆心转。 */
 const DISCS: Disc[] = [
-  { x: 180, y: 262, r: 48, fill: ART.pinkRed, opacity: 0.8 },
-  { x: 666, y: 104, r: 38, fill: ART.red, opacity: 0.95 },
-  { x: 754, y: 251, r: 46, fill: ART.amber, opacity: 0.9 },
-  { x: 754, y: 371, r: 60, fill: ART.blue, opacity: 0.85 },
-  { x: 535, y: 625, r: 66, fill: ART.brown, opacity: 0.5 },
-  { x: 296, y: 790, r: 92, fill: ART.ochre, opacity: 0.85 },
-  { x: 708, y: 740, r: 54, fill: ART.ghost, opacity: 0.45 },
-  { x: 724, y: 833, r: 60, fill: ART.plumRed, opacity: 0.55 },
-  { x: 808, y: 820, r: 39, fill: ART.amber, opacity: 0.9 },
-  { x: 92, y: 890, r: 33, fill: ART.green, opacity: 0.9 },
-  { x: 122, y: 712, r: 16, fill: ART.red, opacity: 0.9 },
-  { x: 180, y: 706, r: 17, fill: ART.tealLight, opacity: 0.9 },
-  { x: 168, y: 790, r: 16, fill: ART.orange, opacity: 0.9 },
+  { x: 180, y: 262, r: 48, fill: ART.pinkRed, opacity: 0.8, orbit: true },
+  { x: 666, y: 104, r: 38, fill: ART.red, opacity: 0.95, orbit: true },
+  { x: 754, y: 251, r: 46, fill: ART.amber, opacity: 0.9, orbit: true },
+  { x: 754, y: 371, r: 60, fill: ART.blue, opacity: 0.85, orbit: true },
+  { x: 535, y: 625, r: 66, fill: ART.brown, opacity: 0.5, orbit: true },
+  { x: 296, y: 790, r: 92, fill: ART.ochre, opacity: 0.85, orbit: true },
+  { x: 708, y: 740, r: 54, fill: ART.ghost, opacity: 0.45, orbit: true },
+  { x: 724, y: 833, r: 60, fill: ART.plumRed, opacity: 0.55, orbit: true },
+  { x: 808, y: 820, r: 39, fill: ART.amber, opacity: 0.9, orbit: true },
+  { x: 92, y: 890, r: 33, fill: ART.green, opacity: 0.9, orbit: true },
+  { x: 122, y: 712, r: 16, fill: ART.red, opacity: 0.9, orbit: true },
+  { x: 180, y: 706, r: 17, fill: ART.tealLight, opacity: 0.9, orbit: true },
+  { x: 168, y: 790, r: 16, fill: ART.orange, opacity: 0.9, orbit: true },
 ];
 
-/** 深色底上的圆盘画：大圆半透明互叠，小圆散落。 */
-export function DarkCirclesArt({ className }: { className?: string }) {
+type Orbit = { radius: number; jitter: number; speed: number; direction: 1 | -1 };
+
+function hashSeed(text: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < text.length; i += 1) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+function mulberry32(seed: number): () => number {
+  let a = seed;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** 用户名作为种子，决定每个圆的初始相位、方向和速度。 */
+function buildOrbits(seed: string): Orbit[] {
+  const rng = mulberry32(hashSeed(seed || 'hustorbit'));
+  return [...WASHES, ...DISCS].map((disc) => ({
+    radius: Math.hypot(disc.x - CENTER.x, disc.y - CENTER.y),
+    jitter: (rng() - 0.5) * (Math.PI / 3),
+    speed: 360 / (140 + rng() * 140),
+    direction: rng() > 0.5 ? 1 : -1,
+  }));
+}
+
+/** 深色底上的圆盘画：以大黄圆为圆心，其余圆沿白色轨道慢转，hover 时减速。 */
+export function DarkCirclesArt({ className, seed = 'hustorbit' }: { className?: string; seed?: string }) {
+  const orbits = useMemo(() => buildOrbits(seed), [seed]);
+  const all = useMemo(() => [...WASHES, ...DISCS], []);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const groups = useRef<Array<SVGGElement | null>>([]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const host = svgRef.current?.closest('.dashboard-hero');
+    let hovered = false;
+    const enter = () => { hovered = true; };
+    const leave = () => { hovered = false; };
+    host?.addEventListener('mouseenter', enter);
+    host?.addEventListener('mouseleave', leave);
+
+    const angles = orbits.map(() => 0);
+    let factor = 0;
+    let last = performance.now();
+    let frame = 0;
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      // 指数缓动：约 4.5s 完成从初速到目标速的过渡
+      const target = hovered ? 0.22 : 1;
+      factor += (target - factor) * (1 - Math.exp(-dt / (RAMP_SECONDS / 4)));
+      orbits.forEach((orbit, index) => {
+        const node = groups.current[index];
+        if (!node) return;
+        angles[index] += orbit.speed * orbit.direction * factor * dt;
+        node.setAttribute(
+          'transform',
+          `rotate(${((orbit.jitter * 180) / Math.PI + angles[index]).toFixed(3)} ${CENTER.x} ${CENTER.y})`,
+        );
+      });
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+      host?.removeEventListener('mouseenter', enter);
+      host?.removeEventListener('mouseleave', leave);
+    };
+  }, [orbits]);
+
+  function disc(item: Disc, index: number) {
+    const orbit = orbits[index];
+    const shape = (
+      <circle
+        cx={item.x}
+        cy={item.y}
+        r={item.r}
+        fill={item.fill}
+        opacity={item.opacity ?? 1}
+        filter="url(#disc-glow)"
+      />
+    );
+    if (!item.orbit) return <g key={`static-${index}`}>{shape}</g>;
+    return (
+      <g
+        key={`orbit-${index}`}
+        ref={(node) => { groups.current[index] = node; }}
+        transform={`rotate(${((orbit.jitter * 180) / Math.PI).toFixed(3)} ${CENTER.x} ${CENTER.y})`}
+      >
+        {shape}
+      </g>
+    );
+  }
+
   return (
-    <svg viewBox="0 0 900 1052" aria-hidden="true" className={className} preserveAspectRatio="xMidYMid meet">
+    <svg
+      ref={svgRef}
+      viewBox="0 0 900 1052"
+      aria-hidden="true"
+      className={className}
+      preserveAspectRatio="xMidYMid meet"
+    >
       <defs>
         <filter id="disc-glow" x="-150%" y="-150%" width="400%" height="400%">
           <feGaussianBlur stdDeviation="9" result="blur" />
@@ -59,28 +169,24 @@ export function DarkCirclesArt({ className }: { className?: string }) {
           </feMerge>
         </filter>
       </defs>
-      {WASHES.map((dot) => (
-        <circle
-          key={`w-${dot.x}-${dot.y}`}
-          cx={dot.x}
-          cy={dot.y}
-          r={dot.r}
-          fill={dot.fill}
-          opacity={dot.opacity}
-          filter="url(#disc-glow)"
-        />
-      ))}
-      {DISCS.map((dot) => (
-        <circle
-          key={`d-${dot.x}-${dot.y}`}
-          cx={dot.x}
-          cy={dot.y}
-          r={dot.r}
-          fill={dot.fill}
-          opacity={dot.opacity ?? 1}
-          filter="url(#disc-glow)"
-        />
-      ))}
+
+      {/* 白色轨道：每个绕行圆一条，圆心都是大黄圆心 */}
+      {all.map((item, index) =>
+        item.orbit ? (
+          <circle
+            key={`ring-${index}`}
+            cx={CENTER.x}
+            cy={CENTER.y}
+            r={orbits[index].radius}
+            fill="none"
+            stroke="#FFFFFF"
+            strokeOpacity="0.16"
+            strokeWidth="1.2"
+          />
+        ) : null,
+      )}
+
+      {all.map((item, index) => disc(item, index))}
     </svg>
   );
 }

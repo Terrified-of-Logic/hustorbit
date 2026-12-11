@@ -5,10 +5,10 @@ import { Link } from 'react-router';
 import { AccentGlyph, type Accent } from './common';
 import { DarkCirclesArt } from './DarkCirclesArt';
 
-export function DashboardHero({ title, context, children }: { title: string; context?: string; children?: ReactNode }) {
+export function DashboardHero({ title, context, children, seed }: { title: string; context?: string; children?: ReactNode; seed?: string }) {
   return (
     <header className="dashboard-hero">
-      <DarkCirclesArt className="dashboard-hero-art" />
+      <DarkCirclesArt className="dashboard-hero-art" seed={seed} />
       <div className="relative z-10 min-w-0">
         <h1>{title}</h1>
         {context ? <p className="mt-2 text-sm text-night-ink/85">{context}</p> : null}

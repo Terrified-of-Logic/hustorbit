@@ -96,7 +96,7 @@ function CampusHot({ posts }: { posts: HotPost[] }) {
 
 export function HomePage() {
   const { openChat } = useOutletContext<WorkspaceOutlet>();
-  const { api, planningRevision, recommendationScope } = useApp();
+  const { api, account, planningRevision, recommendationScope } = useApp();
   const { record } = useProfile();
   const catalog = useData();
   const { courses, status, feed, draftCourses } = useBingyan();
@@ -132,7 +132,7 @@ export function HomePage() {
 
   return (
     <div className="space-y-4">
-      <DashboardHero title="我的工作台" context={[workday.format(new Date()), context].filter(Boolean).join(' · ')}>
+      <DashboardHero title="我的工作台" seed={account?.nickname} context={[workday.format(new Date()), context].filter(Boolean).join(' · ')}>
         <Link to="/app/plan" className="dashboard-shortcut"><CalendarDays aria-hidden />备战计划</Link>
         <Link to="/app/teams" className="dashboard-shortcut"><Users aria-hidden />组队</Link>
         <Link to="/app/recommendation" className="dashboard-shortcut"><FileCheck2 aria-hidden />推免认定</Link>

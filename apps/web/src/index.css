@@ -544,7 +544,7 @@ input[type='checkbox']:focus-visible {
   isolation: isolate;
   display: flex;
   align-items: center;
-  min-height: 194px;
+  min-height: 233px;
   overflow: hidden;
   padding: clamp(20px, 3vw, 32px) clamp(20px, 4vw, 48px);
   background: radial-gradient(ellipse at 83% 64%, #2e3140 0%, #23252d 26%, transparent 57%), linear-gradient(115deg, #1b1c21, #131417);
@@ -779,7 +779,7 @@ input[type='checkbox']:focus-visible {
 }
 
 @media (max-width: 639px) {
-  .dashboard-hero { min-height: 148px; }
+  .dashboard-hero { min-height: 178px; }
   .site-art { opacity: 0.65; }
   .dashboard-metrics { gap: 8px; }
   .dashboard-metric > div:last-child { font-size: 20px; }
