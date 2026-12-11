@@ -47,6 +47,16 @@ const DISCS: Disc[] = [
 export function DarkCirclesArt({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 900 1052" aria-hidden="true" className={className} preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <filter id="disc-glow" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="16" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+      </defs>
       {WASHES.map((dot) => (
         <circle key={`w-${dot.x}-${dot.y}`} cx={dot.x} cy={dot.y} r={dot.r} fill={dot.fill} opacity={dot.opacity} />
       ))}
@@ -58,6 +68,7 @@ export function DarkCirclesArt({ className }: { className?: string }) {
           r={dot.r}
           fill={dot.fill}
           opacity={dot.opacity ?? 1}
+          filter="url(#disc-glow)"
         />
       ))}
     </svg>
