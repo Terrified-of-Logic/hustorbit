@@ -48,7 +48,7 @@ export function DarkCirclesArt({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 900 1052" aria-hidden="true" className={className} preserveAspectRatio="xMidYMid meet">
       <defs>
-        <filter id="disc-glow" x="-60%" y="-60%" width="220%" height="220%">
+        <filter id="disc-glow" x="-150%" y="-150%" width="400%" height="400%">
           <feGaussianBlur stdDeviation="16" result="blur" />
           <feMerge>
             <feMergeNode in="blur" />
@@ -58,7 +58,15 @@ export function DarkCirclesArt({ className }: { className?: string }) {
         </filter>
       </defs>
       {WASHES.map((dot) => (
-        <circle key={`w-${dot.x}-${dot.y}`} cx={dot.x} cy={dot.y} r={dot.r} fill={dot.fill} opacity={dot.opacity} />
+        <circle
+          key={`w-${dot.x}-${dot.y}`}
+          cx={dot.x}
+          cy={dot.y}
+          r={dot.r}
+          fill={dot.fill}
+          opacity={dot.opacity}
+          filter="url(#disc-glow)"
+        />
       ))}
       {DISCS.map((dot) => (
         <circle
