@@ -273,7 +273,7 @@ function WhatIfCard({
 
   if (inProgressCount === 0) {
     return (
-      <SectionCard title="加权推演" description="拖动预期分数，看总加权怎么变" accent="academic">
+      <SectionCard title="加权推演" accent="academic">
         <EmptyState
           title="本学期没有在修课程"
           description="连接冰岩或手动添加在修课程后，可在此推演"
@@ -289,7 +289,7 @@ function WhatIfCard({
 
   if (adjustable.length === 0) {
     return (
-      <SectionCard title="加权推演" description="拖动预期分数，看总加权怎么变" accent="academic">
+      <SectionCard title="加权推演" accent="academic">
         <EmptyState
           title="暂无可推演课程"
           description={`核对 ${inProgressCount} 门在修课的学分、类别和适用口径（${policy.collegeName}）`}
@@ -299,7 +299,7 @@ function WhatIfCard({
   }
 
   return (
-    <SectionCard title="加权推演" description="拖动预期分数，看总加权怎么变" accent="academic">
+    <SectionCard title="加权推演" accent="academic">
       <div className="space-y-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <Metric
@@ -510,7 +510,7 @@ function AcademicContent({ profile }: { profile: Profile }) {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="学业" description="按适用培养方案核对进度，记录成绩并推演加权" accent="academic" variant="bar"
+      <PageHeader title="学业" accent="academic"
         actions={<Button asChild variant="outline" size="sm"><Link to="/app/recommendation">查看推免认定</Link></Button>} />
 
       {status === 'expired' ? (
@@ -541,27 +541,33 @@ function AcademicContent({ profile }: { profile: Profile }) {
       {catalog.policies.data && !published ? <StateBanner kind="warning" title="学院口径待核实" description="当前按通用百分制口径估算。可到推免认定页核对届别和来源。" /> : null}
       <SummaryMetrics model={model} target={target} onTarget={setTargetDraft} />
 
-      {catalog.items.length > 1 ? <SectionCard title="选择培养方案" description="按专业方向或班型确认适用版本">
-        <FieldSelect className="max-w-md" label="选择培养方案" disabled={choosing} value={catalog.selected?.id ?? ''}
-          placeholder="请选择"
-          options={catalog.items.map((item) => ({ value: item.id, label: `${item.direction || item.major} · ${item.version}${item.durationYears ? ` · ${item.durationYears} 年制` : ''}` }))}
-          onChange={async (id) => {
-            if (!id) return;
-            setChoosing(true);
-            setChoiceError('');
-            try { await catalog.select(id); feed.reload(); }
-            catch (cause) { setChoiceError(describeError(cause)); }
-            finally { setChoosing(false); }
-          }} />
-        {choiceError ? <p role="alert">{choiceError}</p> : null}
-      </SectionCard> : null}
+      {catalog.items.length > 1 ? <section aria-labelledby="curriculum-choice-heading" className="space-y-2 border border-line bg-card px-4 py-3">
+        <div className="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(14rem,26rem)]">
+          <div>
+            <h2 id="curriculum-choice-heading" className="h3">选择培养方案</h2>
+            <p className="text-sm text-ink-2">找到 {catalog.items.length} 份适用方案，请选择班型或专业方向</p>
+          </div>
+          <FieldSelect label="选择培养方案" disabled={choosing} value={catalog.selected?.id ?? ''}
+            placeholder="请选择"
+            options={catalog.items.map((item) => ({ value: item.id, label: `${item.direction || item.major} · ${item.version}${item.durationYears ? ` · ${item.durationYears} 年制` : ''}` }))}
+            onChange={async (id) => {
+              if (!id) return;
+              setChoosing(true);
+              setChoiceError('');
+              try { await catalog.select(id); feed.reload(); }
+              catch (cause) { setChoiceError(describeError(cause)); }
+              finally { setChoosing(false); }
+            }} />
+        </div>
+        {choiceError ? <p role="alert" className="text-sm text-destructive-ink">{choiceError}</p> : null}
+      </section> : null}
 
-      <div className="grid items-start gap-6 xl:grid-cols-2">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
         {details.data ? <CurriculumCard model={model} /> :
           <SectionCard title="培养方案">
             {catalog.choices.loading || details.loading ? <p role="status">正在读取培养方案…</p> :
               <p className="text-sm">{catalog.choices.error ?? details.error ??
-                (catalog.items.length > 1 ? '选择适用版本后查看进度' : '暂无匹配学院、专业和入学年份的已发布方案')}</p>}
+                (catalog.items.length > 1 ? '选择班型后查看课程和学分进度' : `暂无${record ? ` ${record.enrollmentYear} 级${record.major}` : ''}已发布方案`)}</p>}
           </SectionCard>}
         <WhatIfCard model={model} target={target} onExpected={(id, value) => {
           const course = model.adjustable.find((item) => item.id === id);
@@ -574,67 +580,70 @@ function AcademicContent({ profile }: { profile: Profile }) {
         }} />
       </div>
 
-      {details.data ? <>
-        <SectionCard title="学分门槛与实践">
-          <p className="text-sm">课内已修 {model.progress.earned} / {details.data.creditRequirements?.totalMinCredits ?? details.data.creditRequirements?.inClassMinCredits ?? model.progress.required} 学分</p>
-          {details.data.modules.filter((module) => module.id.includes('practice') || module.name.includes('实践')).map((module) => {
-            const records = curriculumRecords(matched, curriculum).filter((course) => course.moduleId === module.id);
-            return <p key={module.id} className="mt-1 text-sm">{module.name} · 已修 {records.filter((course) => (course.score ?? 0) >= 60).reduce((sum, course) => sum + course.credits, 0)} / {module.requiredCredits} 学分</p>;
-          })}
-        </SectionCard>
-        <CurriculumMemberships courses={matched} />
-        <ExtracurricularCredits />
-      </> : null}
+      <div className={details.data ? "grid items-start gap-4 lg:grid-cols-2" : "max-w-4xl"}>
+        {details.data ? <div className="min-w-0 space-y-4">
+          <SectionCard title="学分门槛与实践">
+            <p className="text-sm">课内已修 {model.progress.earned} / {details.data.creditRequirements?.totalMinCredits ?? details.data.creditRequirements?.inClassMinCredits ?? model.progress.required} 学分</p>
+            {details.data.modules.filter((module) => module.id.includes('practice') || module.name.includes('实践')).map((module) => {
+              const records = curriculumRecords(matched, curriculum).filter((course) => course.moduleId === module.id);
+              return <p key={module.id} className="mt-1 text-sm">{module.name} · 已修 {records.filter((course) => (course.score ?? 0) >= 60).reduce((sum, course) => sum + course.credits, 0)} / {module.requiredCredits} 学分</p>;
+            })}
+          </SectionCard>
+          <CurriculumMemberships courses={matched} />
+          <ExtracurricularCredits />
 
-      {details.data && (details.data.electiveGroups?.length || details.data.substitutions?.length || details.data.additionalRequirements?.length) ?
-        <SectionCard title="选修与替代要求">
-          <ul className="space-y-2 text-sm">
-            {(details.data.electiveGroups ?? []).map((group) => <ElectiveRequirement key={group.id} group={group} byCode={model.byCode} />)}
-            {(details.data.substitutions ?? []).map((rule, index) => <li key={index}>{rule.from} → {rule.to} · {rule.condition}</li>)}
-            {(details.data.additionalRequirements ?? []).map((text) => <li key={text}>{text}</li>)}
-          </ul>
-        </SectionCard> : null}
+          {(details.data.electiveGroups?.length || details.data.substitutions?.length || details.data.additionalRequirements?.length) ?
+            <SectionCard title="选修与替代要求">
+              <ul className="space-y-2 text-sm">
+                {(details.data.electiveGroups ?? []).map((group) => <ElectiveRequirement key={group.id} group={group} byCode={model.byCode} />)}
+                {(details.data.substitutions ?? []).map((rule, index) => <li key={index}>{rule.from} → {rule.to} · {rule.condition}</li>)}
+                {(details.data.additionalRequirements ?? []).map((text) => <li key={text}>{text}</li>)}
+              </ul>
+            </SectionCard> : null}
+        </div> : null}
+        <div className="min-w-0 space-y-4">
+          <div id="scenarios" className="scroll-mt-18"><SectionCard title="推演场景">
+            <form className="flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); void saveScenario(); }}>
+              <Input aria-label="场景名称" className="min-w-32 flex-1" maxLength={50} required value={scenarioName}
+                onChange={(event) => setScenarioName(event.target.value)} />
+              <Button size="sm" disabled={saving || Object.keys(model.expected).length === 0}>{scenarioId ? '更新场景' : '保存场景'}</Button>
+              <Button type="button" variant="outline" size="sm" disabled={saving} onClick={resetScenario}>重置推演</Button>
+            </form>
+            {scenarioMessage ? <p role="status" className="mt-2 text-sm">{scenarioMessage}</p> : null}
+            {scenarios.error ? <p role="alert" className="mt-2">{scenarios.error} <Button size="sm" onClick={scenarios.reload}>重试</Button></p> : null}
+            <ul className="mt-2 divide-y">{(scenarios.data?.items ?? []).map((item) => <li key={item.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
+              <strong>{item.name}</strong>
+              {item.stale ? <span className="text-warning-ink">成绩已变动，请核对后重新保存</span> : null}
+              <Button size="sm" variant="outline" disabled={saving} onClick={() => {
+                setScenarioId(item.id); setScenarioName(item.name); setExpected(item.expected); setSelectedCourses(item.courseIds);
+                const changed = item.courseIds.some((id) => !model.adjustable.some((course) => course.id === id || scenarioCourseID(course) === id));
+                setScenarioMessage(changed || (item.policyId || 'general') !== (published?.id ?? 'general') ? '课程或口径已变动，请核对当前推演' : '');
+              }}>载入</Button>
+              <Button size="sm" variant="ghost" disabled={saving} aria-label={`删除场景 ${item.name}`} onClick={async () => {
+                setSaving(true);
+                try {
+                  await api(`/scenarios/${encodeURIComponent(item.id)}`, { method: 'DELETE' });
+                  if (scenarioId === item.id) resetScenario();
+                  scenarios.reload();
+                } catch (cause) { setScenarioMessage(describeError(cause)); }
+                finally { setSaving(false); }
+              }}>删除</Button>
+            </li>)}</ul>
+          </SectionCard></div>
 
-      <div id="scenarios" className="scroll-mt-18"><SectionCard title="推演场景" description="保存当前预期分数，成绩更新后可重新核对">
-        <form className="flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); void saveScenario(); }}>
-          <Input aria-label="场景名称" className="min-w-32 flex-1" maxLength={50} required value={scenarioName}
-            onChange={(event) => setScenarioName(event.target.value)} />
-          <Button size="sm" disabled={saving || Object.keys(model.expected).length === 0}>{scenarioId ? '更新场景' : '保存场景'}</Button>
-          <Button type="button" variant="outline" size="sm" disabled={saving} onClick={resetScenario}>重置推演</Button>
-        </form>
-        {scenarioMessage ? <p role="status" className="mt-2 text-sm">{scenarioMessage}</p> : null}
-        {scenarios.error ? <p role="alert" className="mt-2">{scenarios.error} <Button size="sm" onClick={scenarios.reload}>重试</Button></p> : null}
-        <ul className="mt-2 divide-y">{(scenarios.data?.items ?? []).map((item) => <li key={item.id} className="flex flex-wrap items-center gap-2 py-2 text-sm">
-          <strong>{item.name}</strong>
-          {item.stale ? <span className="text-warning-ink">成绩已变动，请核对后重新保存</span> : null}
-          <Button size="sm" variant="outline" disabled={saving} onClick={() => {
-            setScenarioId(item.id); setScenarioName(item.name); setExpected(item.expected); setSelectedCourses(item.courseIds);
-            const changed = item.courseIds.some((id) => !model.adjustable.some((course) => course.id === id || scenarioCourseID(course) === id));
-            setScenarioMessage(changed || (item.policyId || 'general') !== (published?.id ?? 'general') ? '课程或口径已变动，请核对当前推演' : '');
-          }}>载入</Button>
-          <Button size="sm" variant="ghost" disabled={saving} aria-label={`删除场景 ${item.name}`} onClick={async () => {
-            setSaving(true);
-            try {
-              await api(`/scenarios/${encodeURIComponent(item.id)}`, { method: 'DELETE' });
-              if (scenarioId === item.id) resetScenario();
-              scenarios.reload();
-            } catch (cause) { setScenarioMessage(describeError(cause)); }
-            finally { setSaving(false); }
-          }}>删除</Button>
-        </li>)}</ul>
-      </SectionCard></div>
-
-      <WeightedAnalysisCard model={model} />
-      {published?.termCutoff || published?.gradeScale ? <SectionCard title="口径细节">
-        {published.gradeScale ? <p className="text-sm">{published.gradeScale}</p> : null}
-        {published.termCutoff ? <p className="text-sm">出分截止 {published.termCutoff}。跨越截止日的学期请补录出分日期。</p> : null}
-      </SectionCard> : null}
-      {published?.clauses.length ? <SectionCard title="适用条款">
-        <ul className="space-y-2 text-sm">{published.clauses.map((clause, index) => <li key={index}>
-          {clause.sourceUrl ? <a className="underline" href={clause.sourceUrl} target="_blank" rel="noreferrer">{clause.section ?? '细则原文'}</a> : clause.section}
-          {clause.summary ? <p>{clause.summary}</p> : null}
-        </li>)}</ul>
-      </SectionCard> : null}
+          <WeightedAnalysisCard model={model} />
+          {published?.termCutoff || published?.gradeScale ? <SectionCard title="口径细节">
+            {published.gradeScale ? <p className="text-sm">{published.gradeScale}</p> : null}
+            {published.termCutoff ? <p className="text-sm">出分截止 {published.termCutoff}。跨越截止日的学期请补录出分日期。</p> : null}
+          </SectionCard> : null}
+          {published?.clauses.length ? <SectionCard title="适用条款">
+            <ul className="space-y-2 text-sm">{published.clauses.map((clause, index) => <li key={index}>
+              {clause.sourceUrl ? <a className="underline" href={clause.sourceUrl} target="_blank" rel="noreferrer">{clause.section ?? '细则原文'}</a> : clause.section}
+              {clause.summary ? <p>{clause.summary}</p> : null}
+            </li>)}</ul>
+          </SectionCard> : null}
+        </div>
+      </div>
     </div>
   );
 }

@@ -97,6 +97,5 @@ export function PlanDraftCard({ draft, onNavigate }: { draft: AgentPlanDraft; on
     <ul className="space-y-1 text-muted-foreground">
       {draft.tasks.map((task) => <li key={task.id}>{task.dueDate} · {task.title}</li>)}
     </ul>
-    <p className="text-muted-foreground">确认后追加到个人备战计划。</p>
   </DraftCard>;
 }

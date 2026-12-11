@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { describeError, type NotificationKind, type StudentNotification } from '@/app/api';
 import { useResource } from '@/app/resources';
 import { useApp } from '@/app/store';
-import { PageHeader, SectionCard } from '@/components/common';
+import { EmptyState, PageHeader, SectionCard } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -72,27 +72,29 @@ export function NotificationsPage() {
   }
 
   return <div className="space-y-6">
-    <PageHeader title="通知" description="查看收藏比赛和备战计划的变动" />
-    <SectionCard title="站内通知" actions={<Button size="sm" variant="outline" disabled={busy || unread === 0} onClick={() => void read()}>全部已读</Button>}>
-      {list.loading && !list.data ? <p role="status" className="text-sm">正在读取通知…</p> : null}
-      {list.error || error ? <p role="alert" className="text-sm">{error || list.error} <Button size="sm" onClick={list.reload}>重试</Button></p> : null}
-      {list.data && items.length === 0 ? <p className="text-sm text-muted-foreground">暂无通知。收藏比赛后可收到相关提醒。</p> : null}
-      <ul id="notification-list" className="scroll-mt-20 divide-y">{items.map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-        <div className="flex min-w-0 gap-2">
-          {/* 未读靠左侧色块，不只靠字重：14px 下 600/400 的差别扫列表时看不出来。 */}
-          <span aria-hidden className={`mt-1.5 size-2 shrink-0 ${item.read ? 'bg-transparent' : 'bg-competition'}`} />
-          <div className="min-w-0 space-y-1 text-sm">
-            <Link className={item.read ? 'underline' : 'font-medium underline'} to={notificationLink(item.eventType, item.targetId)}>{item.title}</Link>
-            <p className="text-xs text-muted-foreground">{notificationLabels[item.eventType]} · {item.dueDate ?? dateTime(item.createdAt)}</p>
+    <PageHeader title="通知" actions={<Button size="sm" variant="outline" disabled={busy || unread === 0} onClick={() => void read()}>全部已读</Button>} />
+    <div className="workspace-split">
+      <SectionCard title="通知列表">
+        {list.loading && !list.data ? <p role="status" className="text-sm">正在读取通知…</p> : null}
+        {list.error || error ? <p role="alert" className="text-sm">{error || list.error} <Button size="sm" onClick={list.reload}>重试</Button></p> : null}
+        {list.data && items.length === 0 ? <EmptyState title="暂无通知" /> : null}
+        <ul id="notification-list" className="scroll-mt-20 divide-y">{items.map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+          <div className="flex min-w-0 gap-2">
+            {/* 未读靠左侧色块，不只靠字重：14px 下 600/400 的差别扫列表时看不出来。 */}
+            <span aria-hidden className={`mt-1.5 size-2 shrink-0 ${item.read ? 'bg-transparent' : 'bg-competition'}`} />
+            <div className="min-w-0 space-y-1 text-sm">
+              <Link className={item.read ? 'underline' : 'font-medium underline'} to={notificationLink(item.eventType, item.targetId)}>{item.title}</Link>
+              <p className="text-xs text-muted-foreground">{notificationLabels[item.eventType]} · {item.dueDate ?? dateTime(item.createdAt)}</p>
+            </div>
           </div>
-        </div>
-        {!item.read ? <Button size="sm" variant="ghost" disabled={busy} onClick={() => void read(item.id)}>标为已读</Button> : null}
-      </li>)}</ul>
-      {cursor || list.data?.nextCursor ? <div className="mt-2 flex gap-2">
-        {cursor ? <Button size="sm" variant="outline" onClick={() => page('')}>回到最新</Button> : null}
-        {list.data?.nextCursor ? <Button size="sm" variant="outline" onClick={() => page(list.data?.nextCursor ?? '')}>更早通知</Button> : null}
-      </div> : null}
-    </SectionCard>
-    <SectionCard title="通知偏好"><NotificationPreferences /></SectionCard>
+          {!item.read ? <Button size="sm" variant="ghost" disabled={busy} onClick={() => void read(item.id)}>标为已读</Button> : null}
+        </li>)}</ul>
+        {cursor || list.data?.nextCursor ? <div className="mt-2 flex gap-2">
+          {cursor ? <Button size="sm" variant="outline" onClick={() => page('')}>回到最新</Button> : null}
+          {list.data?.nextCursor ? <Button size="sm" variant="outline" onClick={() => page(list.data?.nextCursor ?? '')}>更早通知</Button> : null}
+        </div> : null}
+      </SectionCard>
+      <SectionCard title="通知偏好"><NotificationPreferences /></SectionCard>
+    </div>
   </div>;
 }

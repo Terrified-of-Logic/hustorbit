@@ -1,9 +1,11 @@
-import { useId } from 'react';
+import { DisclosureSummary } from '@/components/common';
+import { useId, useState } from 'react';
 import { COLLEGES, GRADES, INTERESTS } from '@hustorbit/data';
 import type { Grade } from '@hustorbit/rules';
 import { request, type ProfileInput, type ProfileRecord } from '@/app/api';
 import { useResource } from '@/app/resources';
 import { FieldSelect } from '@/components/FieldSelect';
+import { SearchSelect } from '@/components/SearchSelect';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -51,28 +53,35 @@ export function profileDraft(record: ProfileRecord | null): ProfileDraft {
 
 export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChange: (next: ProfileDraft) => void }) {
   const id = useId();
+  const [customInterest, setCustomInterest] = useState('');
   const directory = useResource<{ name: string; majors: string[] }[]>(request, '/content/colleges');
-  const colleges = directory.data?.length ? directory.data : COLLEGES;
+  const colleges = [...new Map([...COLLEGES, ...(directory.data ?? [])].map((item) => [item.name, item])).values()];
   const majors = colleges.find(({ name }) => name === value.college)?.majors ?? [];
   const interests = [...new Set([...INTERESTS, ...value.interests])];
-  const cohort = cohortOf(value.enrollmentYear);
+  const interest = customInterest.trim();
+  const canAddInterest = interest && !value.interests.includes(interest) && value.interests.length < 8;
+
+  function addInterest() {
+    if (!canAddInterest) return;
+    onChange({ ...value, interests: [...value.interests, interest] });
+    setCustomInterest('');
+  }
 
   return (
     <div className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor={`${id}-college`}>学院 <span className="text-destructive">*</span></Label>
-          <Input id={`${id}-college`} list={`${id}-colleges`} required value={value.college} onChange={(event) => onChange({ ...value, college: event.target.value })} />
-          <datalist id={`${id}-colleges`}>
-            {colleges.map(({ name }) => <option key={name} value={name} />)}
-          </datalist>
+          <SearchSelect id={`${id}-college`} placeholder="搜索学院" value={value.college} options={colleges.map(({ name }) => name)}
+            onChange={(college) => {
+              const nextMajors = colleges.find(({ name }) => name === college)?.majors ?? [];
+              onChange({ ...value, college, major: nextMajors.includes(value.major) ? value.major : '' });
+            }} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={`${id}-major`}>专业 <span className="text-destructive">*</span></Label>
-          <Input id={`${id}-major`} list={`${id}-majors`} required value={value.major} onChange={(event) => onChange({ ...value, major: event.target.value })} />
-          <datalist id={`${id}-majors`}>
-            {majors.map((major) => <option key={major} value={major} />)}
-          </datalist>
+          <SearchSelect id={`${id}-major`} placeholder="搜索专业" value={value.major} options={majors}
+            onChange={(major) => onChange({ ...value, major })} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={`${id}-enrollment`}>入学年份 <span className="text-destructive">*</span></Label>
@@ -81,7 +90,7 @@ export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChan
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={`${id}-cohort`}>目标毕业届别</Label>
-          <Input id={`${id}-cohort`} readOnly value={cohort} placeholder="填入学年份后自动得出" className="bg-muted/50" />
+          <Input id={`${id}-cohort`} readOnly value={value.targetCohort} placeholder="填入学年份后自动得出" className="bg-muted/50" />
         </div>
       </div>
 
@@ -89,7 +98,7 @@ export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChan
         <legend className="text-sm font-medium">年级 <span className="text-destructive">*</span></legend>
         <div className="grid grid-cols-4 gap-2">
           {GRADES.map((grade) => (
-            <Button key={grade} type="button" aria-pressed={value.grade === grade} variant={value.grade === grade ? 'default' : 'outline'} onClick={() => onChange({ ...value, grade })}>
+            <Button key={grade} type="button" aria-pressed={value.grade === grade} variant="choice" onClick={() => onChange({ ...value, grade })}>
               {grade}
             </Button>
           ))}
@@ -103,19 +112,28 @@ export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChan
             const selected = value.interests.includes(interest);
             return (
               <Button key={interest} type="button" size="sm" aria-pressed={selected} disabled={!selected && value.interests.length >= 8}
-                variant={selected ? 'default' : 'outline'} onClick={() => onChange({ ...value, interests: selected
+                variant="choice" className="h-auto min-h-8 max-w-full py-1 wrap-anywhere whitespace-normal" onClick={() => onChange({ ...value, interests: selected
                   ? value.interests.filter((item) => item !== interest) : [...value.interests, interest] })}>
                 {interest}
               </Button>
             );
           })}
         </div>
-        <p className="text-xs text-muted-foreground">已选 {value.interests.length} / 8 · 决定比赛推荐和资料匹配</p>
+        <div className="flex max-w-lg gap-2">
+          <Input aria-label="自定义兴趣" placeholder="添加自定义兴趣" maxLength={100} value={customInterest}
+            onChange={(event) => setCustomInterest(event.target.value)} onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                addInterest();
+              }
+            }} />
+          <Button type="button" variant="outline" onClick={addInterest} disabled={!canAddInterest}>添加</Button>
+        </div>
+        <p className="text-sm text-ink-2">已选 {value.interests.length} / 8</p>
       </fieldset>
 
       <details className="space-y-3 border border-line p-3">
-        <summary className="cursor-pointer text-sm font-medium">补充偏好（选填）</summary>
-        <p className="text-xs text-muted-foreground">填了比赛推荐更准；不填也能用，只是排序更泛。</p>
+        <DisclosureSummary>补充偏好（选填）</DisclosureSummary>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor={`${id}-hours`}>每周可投入小时</Label>

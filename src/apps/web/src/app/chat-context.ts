@@ -9,10 +9,6 @@ import { competitionFromAPI, rankingFromAPI, type CompetitionList } from './comp
 import { useResource } from './resources';
 import { useApp, useBingyan } from './store';
 
-export function useChatContext(): ChatContext | null {
-  return useAgentContext().preset;
-}
-
 export function useAgentContext() {
   const { api, account, profile, target, profileRecord, consent, personalization, recommendationScope } = useApp();
   const { policy, curriculum, published, assigned, modules, details, policies, general, memberships } = useAcademicCatalog();
@@ -25,7 +21,7 @@ export function useAgentContext() {
     const weighted = weightedScore(counted, policy);
     const ranked = list.data?.groups.flatMap(({ items }) =>
       items.map((item) => presentCompetition(competitionFromAPI(item), list.data!.asOf, rankingFromAPI(item)))) ?? [];
-    const preset = profile && list.data ? { profile, policy, curriculum, courses: counted, ranked, weighted, target } : null;
+    const preset: ChatContext | null = profile && list.data ? { profile, policy, curriculum, courses: counted, ranked, weighted, target } : null;
 
     if (!personalization || !consent?.shareGrades || !grades.data || grades.loading ||
         policies.loading || policies.error || (!published && !general.data) || details.loading || memberships.loading) {

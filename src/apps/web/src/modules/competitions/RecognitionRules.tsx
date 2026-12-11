@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import type { Recognition } from '@/app/competition-data';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 
 const statuses = { listed: '规则列明', applicable: '满足条件可申请', excluded: '规则明确排除', unverified: '待核实' };
 
@@ -27,11 +28,11 @@ export function RecognitionRules({ items, names = false }: { items: Recognition[
         {rule.historical ? <span className="text-muted-foreground">历史规则</span> : null}
         {rule.awardLevel ? <span>{rule.awardLevel}</span> : null}
         {facts.length ? <span className="text-muted-foreground">{facts.join(' · ')}</span> : null}
-        {detail ? <button type="button" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : key)}
-          className="ml-auto inline-flex min-h-9 items-center gap-1 text-sm text-ink-2 hover:text-ink">
+        {detail ? <Button type="button" size="sm" variant="ghost" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : key)}
+          className="ml-auto">
           {expanded ? '收起' : '条件与来源'}
-          <ChevronRight className={`size-4 transition-transform ${expanded ? 'rotate-90' : ''}`} />
-        </button> : null}
+          <ChevronDown aria-hidden className={`size-4 transition-transform ${expanded ? 'rotate-180' : ''}`} />
+        </Button> : null}
       </div>
       {expanded ? <div className="mt-2 space-y-2">
         {rule.conditions?.length ? <ul className="list-disc space-y-1 pl-4">{rule.conditions.map((condition) => <li key={condition}>{condition}</li>)}</ul> : null}

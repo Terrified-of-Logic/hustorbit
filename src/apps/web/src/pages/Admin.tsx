@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { describeError } from '@/app/api';
 import { useResource } from '@/app/resources';
 import { useApp } from '@/app/store';
-import { PageHeader, SectionCard } from '@/components/common';
+import { DisclosureSummary, PageHeader, SectionCard } from '@/components/common';
 import { FieldSelect } from '@/components/FieldSelect';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -67,7 +67,7 @@ function CatalogEditor({ kind, id, onChange }: { kind: Kind; id: string; onChang
           onChange={(event) => setDraft(event.target.value)} />
       </Label>
       {live && review ? <details className="min-w-0">
-        <summary className="cursor-pointer text-sm">查看线上版本以便对照</summary>
+        <DisclosureSummary>查看线上版本以便对照</DisclosureSummary>
         <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-words border p-2 text-xs">{JSON.stringify(live, null, 2)}</pre>
       </details> : null}
       <div className="flex flex-wrap gap-2">
@@ -115,7 +115,7 @@ function CatalogUpdates({ kind, onStage }: { kind: Kind; onStage: () => void }) 
   }
   return <SectionCard title="数据更新">
     <details className="space-y-2">
-      <summary className="cursor-pointer text-sm">导入并预览差异</summary>
+      <DisclosureSummary>导入并预览差异</DisclosureSummary>
       <p className="text-xs text-muted-foreground">上传已核对的 JSON 或培养方案合并包。导入先生成草稿，之后逐条审核发布。</p>
       <Input type="file" accept=".json,application/json" multiple aria-label="内容文件" disabled={busy} onChange={async (event) => {
         const selected = Array.from(event.target.files ?? []);
@@ -187,10 +187,10 @@ export function AdminPage() {
   const active = kind === 'leads' ? leads : kind === 'audit' ? audit : list;
   const visible = (items: Summary[]) => items.filter((item) => `${item.title} ${item.id}`.toLowerCase().includes(filter.trim().toLowerCase()));
   return <div className="space-y-6">
-    <PageHeader title="运营后台" description="维护公开内容、审核数据更新和处理线索" />
+    <PageHeader title="运营后台" />
     <div role="group" aria-label="运营模块" className="flex flex-wrap gap-2">
       {Object.entries({ ...kinds, leads: '学生线索', audit: '审计记录' }).map(([key, label]) => <Button key={key} size="sm"
-        variant={kind === key ? 'default' : 'outline'} onClick={() => { setKind(key as typeof kind); setID(undefined); setFilter(''); }}>{label}</Button>)}
+        variant="choice" aria-pressed={kind === key} onClick={() => { setKind(key as typeof kind); setID(undefined); setFilter(''); }}>{label}</Button>)}
     </div>
     {active.loading ? <p role="status">正在读取运营数据…</p> : null}
     {active.error ? <p role="alert">{active.error} <Button size="sm" onClick={active.reload}>重试</Button></p> : null}
@@ -203,16 +203,18 @@ export function AdminPage() {
       </li>)}
     </ul></SectionCard> : <>
       <CatalogUpdates key={kind} kind={kind} onStage={list.reload} />
-      <SectionCard title={kinds[kind]} actions={<Button size="sm" onClick={() => setID('')}>新增草稿</Button>}>
-        <Input aria-label="搜索内容" value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="按名称或 ID 搜索" />
-        <ul className="mt-2 max-h-72 divide-y overflow-auto">
-          {[...visible(list.data?.drafts ?? []), ...visible(list.data?.items ?? [])].map((item, index) => <li key={`${item.id}:${index}`} className="flex items-center justify-between gap-2 py-2 text-sm">
-            <span className="min-w-0 break-words">{item.title} · {states[item.status] ?? item.status}</span>
-            <Button size="sm" variant="outline" onClick={() => setID(item.id)}>查看内容</Button>
-          </li>)}
-        </ul>
-      </SectionCard>
-      {id !== undefined ? <CatalogEditor key={`${kind}:${id}`} kind={kind} id={id} onChange={list.reload} /> : null}
+      <div className={id !== undefined ? "workspace-split workspace-split-reverse" : undefined}>
+        <SectionCard title={kinds[kind]} actions={<Button size="sm" onClick={() => setID('')}>新增草稿</Button>}>
+          <Input aria-label="搜索内容" value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="按名称或 ID 搜索" />
+          <ul className="mt-2 max-h-72 divide-y overflow-auto">
+            {[...visible(list.data?.drafts ?? []), ...visible(list.data?.items ?? [])].map((item, index) => <li key={`${item.id}:${index}`} className="flex items-center justify-between gap-2 py-2 text-sm">
+              <span className="min-w-0 break-words">{item.title} · {states[item.status] ?? item.status}</span>
+              <Button size="sm" variant="outline" onClick={() => setID(item.id)}>查看内容</Button>
+            </li>)}
+          </ul>
+        </SectionCard>
+        {id !== undefined ? <CatalogEditor key={`${kind}:${id}`} kind={kind} id={id} onChange={list.reload} /> : null}
+      </div>
     </>}
   </div>;
 }

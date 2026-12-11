@@ -4,7 +4,7 @@ import { describeError } from '@/app/api';
 import { courseMembershipID, useAcademicCatalog } from '@/app/academic-data';
 import { useResource } from '@/app/resources';
 import { useApp } from '@/app/store';
-import { SectionCard } from '@/components/common';
+import { DisclosureSummary, SectionCard } from '@/components/common';
 import { FieldSelect } from '@/components/FieldSelect';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -19,7 +19,7 @@ export function CurriculumMemberships({ courses }: { courses: CourseRecord[] }) 
   return <SectionCard title="课程归属" description="核对待归属课程，也可更改已匹配的模块">
     {memberships.error || error ? <p role="alert">{error || memberships.error} <Button size="sm" onClick={memberships.reload}>重试</Button></p> : null}
     {courses.length > 0 ? <details className="space-y-2" open={pending.length > 0 || undefined}>
-      <summary className="cursor-pointer text-sm">{pending.length} 门待核对 · 展开课程</summary>
+      <DisclosureSummary>{pending.length} 门待核对 · 展开课程</DisclosureSummary>
       <ul className="divide-y">
         {[...pending, ...courses.filter((course) => course.moduleId)].map((course) => {
           const id = courseMembershipID(course);

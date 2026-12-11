@@ -3,12 +3,10 @@ import { LogOut } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router';
 import { useResource } from '@/app/resources';
 import { describeError, type ProfileInput } from '@/app/api';
-import { buildSystemPrompt } from '@hustorbit/rules';
-import { useChatContext } from '@/app/chat-context';
 import { useApp, useBingyan, useProfile, useSettings } from '@/app/store';
-import { PageHeader, SectionCard } from '@/components/common';
+import { DisclosureSummary, PageHeader, SectionCard } from '@/components/common';
 import { FieldSelect } from '@/components/FieldSelect';
-import { ProfileExtractionSettings } from '@/components/ProfileExtractionSettings';
+import { ProfileAISummary, ProfileExtractionSettings } from '@/components/ProfileExtractionSettings';
 import { ProfileFields, profileDraft, profileDraftComplete, toProfile, type ProfileDraft } from '@/components/ProfileFields';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -44,7 +42,6 @@ export function AccountPage() {
   const { record, busy, saveProfile } = useProfile();
   const { target } = useSettings();
   const { status, keyMasked, updatedAt, connect, disconnect, bindingPending } = useBingyan();
-  const ctx = useChatContext();
   const navigate = useNavigate();
   const { hash } = useLocation();
 
@@ -80,21 +77,10 @@ export function AccountPage() {
     draftBase.current = null;
     setDraft(null);
   };
-  const prompt = ctx ? buildSystemPrompt(ctx) : '';
-
-  const downloadPrompt = () => {
-    const blob = new Blob([prompt], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'hustorbit-prompt.txt';
-    link.click();
-    URL.revokeObjectURL(url);
-  };
 
   return (
     <div className="space-y-6">
-      <PageHeader title="个人设置" description="画像、连接、AI 授权和数据" />
+      <PageHeader title="个人设置" />
 
       <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
         <TabsList className="w-full sm:w-fit">
@@ -104,31 +90,31 @@ export function AccountPage() {
           <TabsTrigger value="data">数据</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="profile" className="space-y-6">
-          <SectionCard title="账号" description="注册只要昵称和密码">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-                <div><dt className="meta-zh">昵称</dt><dd>{account?.nickname}</dd></div>
-                <div><dt className="meta-zh">年级与届别</dt><dd>{record?.grade} · {record?.targetCohort} 届</dd></div>
-              </dl>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  logout();
-                  navigate('/');
-                }}
-              >
-                <LogOut className="size-3.5" />
-                退出登录
-              </Button>
-            </div>
-          </SectionCard>
+        <TabsContent value="profile" className="workspace-split workspace-split-reverse lg:grid-rows-[auto_1fr]">
+          <div className="min-w-0 space-y-4">
+            <SectionCard title="账号">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+                  <div><dt className="meta-zh">昵称</dt><dd>{account?.nickname}</dd></div>
+                  <div><dt className="meta-zh">年级与届别</dt><dd>{record?.grade} · {record?.targetCohort} 届</dd></div>
+                </dl>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    logout();
+                    navigate('/');
+                  }}
+                >
+                  <LogOut className="size-3.5" />
+                  退出登录
+                </Button>
+              </div>
+            </SectionCard>
 
-          <div id="edit-profile" className="scroll-mt-16"><SectionCard
-            title="画像"
-            description="修改后，比赛推荐、培养方案和建议课程随之更新"
-          >
+            <ProfileAISummary />
+          </div>
+          <div id="edit-profile" className="min-w-0 scroll-mt-20 lg:col-start-2 lg:row-span-2 lg:row-start-1"><SectionCard title="画像">
             {status === 'connected' ? <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
               <Button size="sm" variant="outline" onClick={() => setShowBingyanProfile(true)}>读取冰岩专业</Button>
               {suggestion.loading ? <span role="status">正在读取冰岩资料…</span> : null}
@@ -162,7 +148,7 @@ export function AccountPage() {
               </div>
             </form>
             {record ? <details className="mt-4 space-y-2 border-t border-line pt-4">
-              <summary className="cursor-pointer text-sm">恢复上一个偏好值</summary>
+              <DisclosureSummary>恢复上一个偏好值</DisclosureSummary>
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <FieldSelect className="w-auto min-w-40" label="要恢复的偏好" value={revertField}
                   onChange={(next) => { setRevertField(next); setRevertMessage(''); }}
@@ -176,8 +162,7 @@ export function AccountPage() {
               </div>
             </details> : null}
           </SectionCard></div>
-
-          <SectionCard title="目标加权" description="保研线暂无公开数据，目标由你自己设定">
+          <SectionCard className="lg:col-start-1 lg:row-start-2" title="目标加权" description="保研线暂无公开数据，目标由你自己设定">
             <div className="space-y-3">
               <div className="flex items-center gap-4">
                 <Slider aria-label="目标加权" className="flex-1" min={60} max={100} step={0.5} value={[targetDraft ?? target]} onValueChange={([value]) => setTargetDraft(value)} />
@@ -196,7 +181,7 @@ export function AccountPage() {
           </SectionCard>
         </TabsContent>
 
-        <TabsContent value="connect" className="space-y-6">
+        <TabsContent value="connect" className="max-w-3xl">
           <SectionCard title="冰岩连接" description="断开后清除冰岩课表与已修课程缓存，已录入成绩继续保留">
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -206,7 +191,7 @@ export function AccountPage() {
               </div>
               {status !== 'connected' ? (
                 <div className="flex flex-wrap items-end gap-2">
-                  <div className="min-w-[240px] flex-1 space-y-1.5">
+                  <div className="min-w-0 flex-[1_1_14rem] space-y-1.5">
                     <Label htmlFor="bingyan-key">冰岩 Key</Label>
                     <Input
                       id="bingyan-key"
@@ -241,7 +226,7 @@ export function AccountPage() {
           </SectionCard>
         </TabsContent>
 
-        <TabsContent value="ai" className="space-y-6">
+        <TabsContent value="ai" className="workspace-split workspace-split-reverse">
           <SectionCard title="AI 上下文授权" description="选择可用于回答的个人数据">
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-4">
@@ -272,22 +257,8 @@ export function AccountPage() {
           <ProfileExtractionSettings hasUnsavedEdits={draft !== null || targetDraft !== null} />
         </TabsContent>
 
-        <TabsContent value="data" className="space-y-6">
+        <TabsContent value="data" className="max-w-3xl">
           <PersonalData />
-          <SectionCard
-            title="导出提示词"
-            description="导出当前结论摘要，可直接贴给你自己的 AI"
-            actions={
-              <Button size="sm" variant="outline" onClick={downloadPrompt} disabled={!ctx}>
-                下载 .txt
-              </Button>
-            }
-          >
-            <details>
-              <summary className="cursor-pointer text-sm">预览内容</summary>
-              <pre className="mt-2 max-h-56 overflow-auto bg-muted/60 p-3 text-xs whitespace-pre-wrap">{prompt}</pre>
-            </details>
-          </SectionCard>
         </TabsContent>
       </Tabs>
     </div>

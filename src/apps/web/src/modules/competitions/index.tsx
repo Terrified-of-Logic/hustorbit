@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ChevronRight, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Search, X } from 'lucide-react';
 import { cn } from 'cn';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { addDays, presentCompetition } from '@hustorbit/rules';
 import type { Competition, RankedCompetition } from '@hustorbit/rules';
 import { useApp, useData, usePlan, useProfile } from '@/app/store';
-import { DataFreshness, EmptyState, PageHeader, Reveal, SectionCard, StateBanner } from '@/components/common';
+import { DataFreshness, DisclosureSummary, EmptyState, PageHeader, Reveal, SectionCard, StateBanner } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -27,6 +27,7 @@ export function CompetitionsPage() {
   const { account, api, personalization, recommendationScope } = useApp();
   const { record } = useProfile();
   const catalog = useData();
+  const { hash } = useLocation();
   const { has, toggle, loading: saving, error: favoriteError, reload: reloadFavorites } = usePlan();
   const [params, setParams] = useSearchParams();
   const query = params.get('q') ?? '';
@@ -71,16 +72,23 @@ export function CompetitionsPage() {
       .some((value) => value.toLowerCase().includes(keyword))));
   const groups = { open: visible.filter(isOpen), upcoming: visible.filter((item) => item.status === 'upcoming'),
     unannounced: visible.filter((item) => item.status === 'unannounced'), closed: visible.filter((item) => item.status === 'closed') };
+  useEffect(() => {
+    if (!loading && ['#open', '#upcoming', '#unannounced'].includes(hash)) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash, loading]);
   const present = ranked.find((item) => item.competition.id === requestedDetail);
   const detailResource = useResource<CompetitionDetails>(account ? api : request, requestedDetail && !present
     ? `${account ? '' : '/content'}/competitions/${encodeURIComponent(requestedDetail)}` : null, recommendationScope);
   const detail = present ?? (detailResource.data
     ? presentCompetition(competitionFromAPI(detailResource.data), today, rankingFromAPI(detailResource.data)) : null);
-  const openDetail = (item: RankedCompetition) => setParams((previous) => {
-    const next = new URLSearchParams(previous);
-    next.set('detail', item.competition.id);
-    return next;
-  }, { replace: true });
+  const detailTrigger = useRef<HTMLButtonElement>(null);
+  const openDetail = (item: RankedCompetition, trigger: HTMLButtonElement) => {
+    detailTrigger.current = trigger;
+    setParams((previous) => {
+      const next = new URLSearchParams(previous);
+      next.set('detail', item.competition.id);
+      return next;
+    }, { replace: true });
+  };
   const closeDetail = () => setParams((previous) => {
     const next = new URLSearchParams(previous);
     next.delete('detail');
@@ -97,30 +105,30 @@ export function CompetitionsPage() {
       canSave={Boolean(account)}
       saving={saving}
       onToggle={() => void toggle(item.competition.id)}
-      onOpen={() => openDetail(item)}
+      onOpen={(trigger) => openDetail(item, trigger)}
     />
   );
 
   return (
     <div className="space-y-6">
-      <div className="space-y-2">
-        <PageHeader
-          title="比赛"
-          description={personalization && account ? "按报名状态和画像匹配排序" : "浏览赛事、报名节点和官方来源"}
-          accent="competition"
-          variant="bar"
-          actions={<LevelFilterBar value={level} onChange={setLevel} />}
-        />
-        <div className="grid gap-2 sm:grid-cols-2 xl:flex xl:flex-wrap">
-          <Input aria-label="搜索比赛" placeholder="搜索比赛、主办方或方向" className="xl:max-w-xs" value={query} onChange={(event) => setQuery(event.target.value)} />
-          <FieldSelect className="xl:w-auto" label="按年级筛选" value={grade} onChange={setGrade}
-            options={[{ value: '', label: '全部年级' }, ...['大一', '大二', '大三', '大四'].map((value) => ({ value, label: value }))]} />
-          <FieldSelect className="xl:w-auto" label="按组队方式筛选" value={team} onChange={setTeam}
-            options={[{ value: '', label: '全部组队方式' }, { value: 'solo', label: '个人' }, { value: 'team', label: '组队' }, { value: 'both', label: '个人或组队' }]} />
-          {account ? <FieldSelect className="xl:w-auto" label="按学院认定筛选" value={recognition} onChange={setRecognition}
-            options={[{ value: '', label: '全部认定状态' }, { value: 'listed', label: '规则列明' }, { value: 'applicable', label: '满足条件可申请' },
-              { value: 'excluded', label: '规则明确排除' }, { value: 'unverified', label: '待核实' }]} /> : null}
-          {!account ? <Button asChild size="sm" variant="outline"><Link to="/auth">登录保存计划</Link></Button> : null}
+      <PageHeader title="比赛" accent="competition" actions={!account ?
+        <Button asChild variant="outline"><Link to="/auth">登录保存计划</Link></Button> : undefined} />
+      <div className="space-y-3 border border-line bg-card p-3 sm:p-4">
+        <div className="flex flex-col gap-3 xl:flex-row xl:items-start">
+          <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2 xl:flex">
+            <div className="relative min-w-0 sm:col-span-2 xl:min-w-40 xl:flex-1">
+              <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-2" />
+              <Input aria-label="搜索比赛" placeholder="搜索比赛、主办方或方向" className="pl-9" value={query} onChange={(event) => setQuery(event.target.value)} />
+            </div>
+            <FieldSelect className="xl:w-auto xl:min-w-28" label="按年级筛选" value={grade} onChange={setGrade}
+              options={[{ value: '', label: '全部年级' }, ...['大一', '大二', '大三', '大四'].map((value) => ({ value, label: value }))]} />
+            <FieldSelect className="xl:w-auto xl:min-w-28" label="按组队方式筛选" value={team} onChange={setTeam}
+              options={[{ value: '', label: '全部组队方式' }, { value: 'solo', label: '个人' }, { value: 'team', label: '组队' }, { value: 'both', label: '个人或组队' }]} />
+            {account ? <FieldSelect className="xl:w-auto xl:min-w-32" label="按学院认定筛选" value={recognition} onChange={setRecognition}
+              options={[{ value: '', label: '全部认定状态' }, { value: 'listed', label: '规则列明' }, { value: 'applicable', label: '满足条件可申请' },
+                { value: 'excluded', label: '规则明确排除' }, { value: 'unverified', label: '待核实' }]} /> : null}
+          </div>
+          <LevelFilterBar value={level} onChange={setLevel} />
         </div>
         {loading || error || !crawledAt ? null : <DataFreshness crawledAt={crawledAt} total={ranked.length} open={openTotal} />}
       </div>
@@ -130,7 +138,6 @@ export function CompetitionsPage() {
         action={<Button size="sm" onClick={reloadFavorites}>刷新收藏</Button>} /> : null}
 
       {error ? (
-        <div className="space-y-2">
           <StateBanner
             kind="error"
             title="竞赛数据加载失败"
@@ -141,14 +148,11 @@ export function CompetitionsPage() {
               </Button>
             }
           />
-          <p className="text-xs text-muted-foreground">请检查网络后重试</p>
-        </div>
       ) : null}
 
       {!loading && !error && visible.length === 0 ? (
         <EmptyState
           title="没有符合条件的比赛"
-          description="可切换其他级别，或显示全部"
           action={
             <Button size="sm" variant="outline" onClick={() => { setLevel('全部'); setQuery(''); setGrade(''); setTeam(''); setRecognition(''); setPage({ criteria: '', cursor: '' }); }}>
               显示全部
@@ -159,38 +163,31 @@ export function CompetitionsPage() {
 
       {!loading && !error && visible.length > 0 ? (
         <>
-          <Reveal className="space-y-3">
-            <GroupTitle title="可报名" count={groups.open.length} hint={personalization && account ? "按适合度排序" : "可查看报名入口"} />
+          <section id="open" className="scroll-mt-20"><Reveal className="space-y-3">
+            <GroupTitle title="可报名" count={groups.open.length} />
             {groups.open.length > 0 ? (
-              <div className="grid gap-4 xl:grid-cols-2">{groups.open.map(card)}</div>
+              <div className="competition-grid">{groups.open.map(card)}</div>
             ) : (
-              <p className="text-sm text-muted-foreground">该级别下暂无可报名的比赛</p>
+              <p className="text-sm text-muted-foreground">暂无可报名比赛</p>
             )}
-          </Reveal>
+          </Reveal></section>
 
-          <Reveal className="space-y-3" delay={0.05}>
-            <GroupTitle title="即将开放报名" count={groups.upcoming.length} hint="以官方时间为准" />
-            {groups.upcoming.length > 0 ? (
-              <div className="grid gap-4 xl:grid-cols-2">{groups.upcoming.map(card)}</div>
-            ) : (
-              <p className="text-sm text-muted-foreground">该级别下暂无即将开放报名的比赛</p>
-            )}
-          </Reveal>
+          {groups.upcoming.length > 0 ? <section id="upcoming" className="scroll-mt-20"><Reveal className="space-y-3" delay={0.05}>
+            <GroupTitle title="即将报名" count={groups.upcoming.length} />
+            <div className="competition-grid">{groups.upcoming.map(card)}</div>
+          </Reveal></section> : <section id="upcoming" className="scroll-mt-20"><GroupTitle title="即将报名" count={0} /></section>}
 
-          {groups.unannounced.length > 0 ? <Reveal className="space-y-3">
-            <GroupTitle title="报名时间待公布" count={groups.unannounced.length} hint="关注官方公告" />
-            <div className="grid gap-4 xl:grid-cols-2">{groups.unannounced.map(card)}</div>
-          </Reveal> : null}
+          {groups.unannounced.length > 0 ? <section id="unannounced" className="scroll-mt-20"><Reveal className="space-y-3">
+            <GroupTitle title="报名时间待公布" count={groups.unannounced.length} />
+            <div className="competition-grid">{groups.unannounced.map(card)}</div>
+          </Reveal></section> : null}
           <Reveal className="space-y-3" delay={0.1}>
-            <details className="group">
-              <summary className="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
-                <ChevronRight className="size-4 text-muted-foreground transition-transform group-open:rotate-90" />
-                <h2 className="text-sm font-medium">已截止</h2>
-                <Badge variant="secondary">{groups.closed.length} 场</Badge>
-                <span className="text-xs text-muted-foreground">保留供对比参考</span>
-              </summary>
+            <details>
+              <DisclosureSummary className="disclosure-surface border border-line px-3">
+                <span className="inline-flex items-center gap-2">已截止 <Badge variant="secondary">{groups.closed.length} 场</Badge></span>
+              </DisclosureSummary>
               {groups.closed.length > 0 ? (
-                <div className="mt-3 grid gap-4 xl:grid-cols-2">{groups.closed.map(card)}</div>
+                <div className="mt-3 competition-grid">{groups.closed.map(card)}</div>
               ) : (
                 <p className="mt-3 text-sm text-muted-foreground">该级别下暂无已截止的比赛</p>
               )}
@@ -214,6 +211,11 @@ export function CompetitionsPage() {
           if (detail) void toggle(detail.competition.id);
         }}
         onClose={closeDetail}
+        onCloseAutoFocus={(event) => {
+          if (!detailTrigger.current?.isConnected) return;
+          event.preventDefault();
+          detailTrigger.current.focus({ preventScroll: true });
+        }}
       />
     </div>
   );
@@ -234,9 +236,7 @@ export function PlanPage() {
     <div className="space-y-6">
       <PageHeader
         title="备战计划"
-        description="核对官方节点，编辑个人任务和完成进度"
         accent="competition"
-        variant="bar"
       />
 
       {loading ? <ListSkeleton /> : null}
@@ -254,13 +254,17 @@ export function PlanPage() {
         />
       ) : null}
 
-      {!loading && !error && planEntries.length > 0 ? <DeadlineOrbit items={planEntries} today={today} /> : null}
       {!loading && !error && items.length === 0 ? (
         <EmptyState title="计划里还没有比赛" description="在比赛页点击「加入计划」后开始"
           action={<Button asChild><Link to="/app/competitions">去看比赛</Link></Button>} />
       ) : null}
-      {items.map((competition) => <PlanItem key={competition.id} competition={competition}
-        onRemove={() => void toggle(competition.id)} />)}
+      {items.length ? <div className="workspace-split">
+        <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-1">
+          {items.map((competition) => <PlanItem key={competition.id} competition={competition}
+            onRemove={() => void toggle(competition.id)} />)}
+        </div>
+        {!loading && !error ? <DeadlineOrbit items={planEntries} today={today} /> : null}
+      </div> : null}
     </div>
   );
 }
@@ -330,7 +334,7 @@ function PlanItem({ competition, onRemove }: { competition: Competition; onRemov
           <Button size="sm" variant="outline" disabled={busy || draft !== null} onClick={() => void acknowledge()}>确认已查看</Button>
         </div> : null}
         {record.officialNodes.length ? <details className="space-y-2">
-          <summary className="cursor-pointer text-sm">官方节点（{record.officialNodes.length}）</summary>
+          <DisclosureSummary>官方节点（{record.officialNodes.length}）</DisclosureSummary>
           <ul className="space-y-1 text-sm">
             {record.officialNodes.map((node) => <li key={node.id}>{node.label} · {node.date ?? '待公布'}
               {node.changed ? <Badge className="ml-2" variant="outline">时间有变化</Badge> : null}</li>)}
@@ -373,12 +377,11 @@ function PlanItem({ competition, onRemove }: { competition: Competition; onRemov
 
 function LevelFilterBar({ value, onChange }: { value: LevelFilter; onChange: (next: LevelFilter) => void }) {
   return (
-    <div role="group" aria-label="按级别筛选" className="flex flex-wrap items-center gap-1">
+    <div role="group" aria-label="按级别筛选" className="flex shrink-0 flex-wrap items-center gap-1">
       {LEVELS.map((option) => (
         <Button
           key={option}
-          size="sm"
-          variant={value === option ? 'default' : 'outline'}
+          variant="choice"
           aria-pressed={value === option}
           onClick={() => onChange(option)}
         >
@@ -389,19 +392,18 @@ function LevelFilterBar({ value, onChange }: { value: LevelFilter; onChange: (ne
   );
 }
 
-function GroupTitle({ title, count, hint }: { title: string; count: number; hint: string }) {
+function GroupTitle({ title, count }: { title: string; count: number }) {
   return (
     <div className="flex flex-wrap items-baseline gap-2">
       <h2 className="h3">{title}</h2>
-      <span className="meta-zh tabular">{count} 场</span>
-      <span className="meta-zh">{hint}</span>
+      <span className="text-sm text-ink-2 tabular">{count} 场</span>
     </div>
   );
 }
 
 function ListSkeleton() {
   return (
-    <div className="grid gap-4 xl:grid-cols-2" aria-busy="true" aria-label="正在加载竞赛数据">
+    <div className="competition-grid" aria-busy="true" aria-label="正在加载竞赛数据">
       {[0, 1, 2, 3].map((index) => (
         <Skeleton key={index} className="h-52 w-full rounded-xl" />
       ))}

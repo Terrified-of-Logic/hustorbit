@@ -10,10 +10,6 @@ export interface FieldSelectOption {
   disabled?: boolean;
 }
 
-/**
- * 全站唯一的下拉：固定 h-9、直角、和 Input 同一套边框。
- * 之前 15 处原生 <select> 的圆角、边框深浅和高度各不相同，混在 shadcn 控件里是视觉断层最明显的一类。
- */
 export function FieldSelect({
   value,
   onChange,
@@ -36,14 +32,14 @@ export function FieldSelect({
 }) {
   return (
     <Select
-      value={value === '' ? EMPTY : value}
+      value={value === '' && options.some((option) => option.value === '') ? EMPTY : value}
       onValueChange={(next) => onChange(next === EMPTY ? '' : next)}
       disabled={disabled}
     >
       <SelectTrigger id={id} aria-label={label} className={cn('w-full', className)}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent position="popper">
         {options.map((option) => (
           <SelectItem key={option.value} value={option.value === '' ? EMPTY : option.value} disabled={option.disabled}>
             {option.label}

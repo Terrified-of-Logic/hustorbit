@@ -27,15 +27,15 @@ export function RecommendationPage() {
   const rec = useResource<RecommendationData>(api, cohort ? `/recommendation?${new URLSearchParams({ cohort })}` : null, account?.id);
   const published = rec.data?.policies.find((policy) => policy.status === 'published');
   return <div className="space-y-6">
-    <PageHeader title="推免认定" description={record ? `${record.college} · ${record.major}` : undefined}
+    <PageHeader title="推免认定" accent="academic" description={record ? `${record.college} · ${record.major}` : undefined}
       actions={<Button asChild size="sm" variant="outline"><Link to="/app/academic">返回学业</Link></Button>} />
     <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); setSelected(year || cohort); }}>
       <Label className="flex flex-col items-start">查询届别<Input type="number" min={1900} max={9999} required value={year || cohort} onChange={(event) => setYear(event.target.value)} /></Label>
-      <Button size="sm">查询规则</Button>
+      <Button>查询规则</Button>
     </form>
     {rec.loading ? <p role="status">正在查询推免认定…</p> : null}
     {rec.error ? <p role="alert">{rec.error} <Button size="sm" onClick={rec.reload}>重试</Button></p> : null}
-    {rec.data ? <>
+    {rec.data ? <div className="workspace-split workspace-split-reverse">
       <SectionCard title={`${rec.data.cohort} 届学业口径`}>
         {published ? <ul className="space-y-2 text-sm">
           {published.clauses.map((clause, index) => <li key={index}>
@@ -47,6 +47,6 @@ export function RecommendationPage() {
       <SectionCard title="竞赛奖励认定">
         {rec.data.items.length ? <RecognitionRules names items={rec.data.items} /> : <p className="text-sm">暂无适用的认定条款。赛事认定待核实，请以学院公告为准。</p>}
       </SectionCard>
-    </> : null}
+    </div> : null}
   </div>;
 }

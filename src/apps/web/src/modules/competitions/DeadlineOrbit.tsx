@@ -33,7 +33,7 @@ export function DeadlineOrbit({ items, today }: { items: PlanEntry[]; today: str
   const crowded = [...weeks.values()].filter((group) => group.length > 1);
 
   return (
-    <section className="border border-line bg-card p-4" style={{ borderTop: '2px solid var(--competition)' }}>
+    <section className="min-w-0 border border-line bg-card p-4" style={{ borderTop: '2px solid var(--competition)' }}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="h3">未来截止</h2>
         <p className="meta-zh tabular">{live.length} 场 · 未来 {Math.ceil(Math.max(...live.map((item) => item.days)) / 7)} 周</p>

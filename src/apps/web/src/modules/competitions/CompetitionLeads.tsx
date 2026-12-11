@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { describeError } from '@/app/api';
 import { useResource } from '@/app/resources';
 import { useApp } from '@/app/store';
-import { SectionCard } from '@/components/common';
+import { DisclosureSummary, SectionCard } from '@/components/common';
 import { FieldSelect } from '@/components/FieldSelect';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -34,7 +34,7 @@ export function CompetitionLeads() {
 
   return <SectionCard title="比赛线索">
     <details className="space-y-3" onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary className="cursor-pointer text-sm font-medium">提交新比赛或报告更正</summary>
+      <DisclosureSummary>提交新比赛或报告更正</DisclosureSummary>
       <form className="space-y-2" onSubmit={async (event) => {
         event.preventDefault();
         setBusy(true);

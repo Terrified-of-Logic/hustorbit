@@ -1,11 +1,11 @@
-import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { courseLeverage, reviewPriority } from '@hustorbit/rules';
 import type { CourseCategory, CourseRecord, Difficulty } from '@hustorbit/rules';
 import { describeError } from '@/app/api';
 import { currentTerm, useBingyan, useProfile, useSettings } from '@/app/store';
 import { matchCurriculum, policyRecords, useAcademicCatalog } from '@/app/academic-data';
-import { EmptyState, PageHeader, SectionCard, StateBanner } from '@/components/common';
+import { DisclosureSummary, EmptyState, PageHeader, SectionCard, StateBanner } from '@/components/common';
 import { FieldSelect } from '@/components/FieldSelect';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -64,7 +64,7 @@ function CourseEditor({ course, onDone }: { course?: CourseRecord; onDone: () =>
       </div>
     </fieldset>
     <details className="space-y-3 border border-line p-3" open={moreOpen} onToggle={(event) => setMoreOpen(event.currentTarget.open)}>
-      <summary className="cursor-pointer text-sm">更多字段（选填）</summary>
+      <DisclosureSummary>更多字段（选填）</DisclosureSummary>
       <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-2">
         <Label className="flex flex-col items-start">课程代码<Input value={code} onChange={(event) => setCode(event.target.value)} /></Label>
         <Label className="flex flex-col items-start">教师<Input maxLength={80} value={instructor} onChange={(event) => setInstructor(event.target.value)} /></Label>
@@ -105,7 +105,7 @@ function Timetable() {
     {feed.error || terms.error ? <p role="alert" className="mt-2">{feed.error ?? terms.error}。可重新授权冰岩，或手动添加课程。</p> : null}
     {feed.data?.notice ? <p role="status" className="mt-2">{feed.data.notice.code === 'BINGYAN_RATE_LIMITED' ? '冰岩请求受限，当前显示缓存数据。' : '冰岩暂不可用，当前显示缓存数据。'}</p> : null}
     {feed.data && !term ? <p className="mt-2 text-sm">未同步当前学期。可切换学期，或在 Hustoday 同步后重试。</p> : null}
-    {term ? <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+    {term ? <div className="mt-3 grid gap-2 sm:grid-cols-2 md:grid-cols-4 2xl:grid-cols-7">
       {weekdays.map((day, index) => <div key={day} className="space-y-2 border border-line p-2 text-sm">
         <h3 className="font-medium">周{day}</h3>
         {lessons.filter(({ lesson }) => lesson.weekday === index + 1).map(({ course, lesson }, row) => (
@@ -125,7 +125,7 @@ export function CoursesPage() {
   const { target } = useSettings();
   const { status, keyMasked, updatedAt, courses, connect, disconnect, bindingPending, removeManualCourse, setDifficulty, feed, grades, draftCourses } = useBingyan();
   const { record } = useProfile();
-  const { policy, curriculum, published, assigned, modules } = useAcademicCatalog();
+  const { choices, details, items, selected, policy, curriculum, published, assigned, modules } = useAcademicCatalog();
   const [key, setKey] = useState('');
   const [error, setError] = useState('');
   const [gradeError, setGradeError] = useState('');
@@ -136,6 +136,15 @@ export function CoursesPage() {
   const leverage = courseLeverage(eligibleCourses, policy);
   const review = reviewPriority(eligibleCourses, policy, { target });
   const connected = status === 'connected';
+  const unresolved = courses.filter((course) => course.source === 'bingyan' && course.creditStatus !== 'confirmed').length;
+
+  const sheetTrigger = useRef<HTMLButtonElement>(null);
+
+  function restoreSheetFocus(event: Event) {
+    if (!sheetTrigger.current?.isConnected) return;
+    event.preventDefault();
+    sheetTrigger.current.focus({ preventScroll: true });
+  }
 
   async function changeBinding(value?: string) {
     setError('');
@@ -148,89 +157,103 @@ export function CoursesPage() {
   }
 
   return <div className="space-y-6">
-    <PageHeader title="课程" description="查看已修课程、同步课表和已确认学分" accent="course" variant="bar" />
+    <PageHeader title="课程" accent="course" />
 
     {draftCourses.error ? <StateBanner kind="error" title="在修课程读取失败" description={draftCourses.error}
       action={<Button size="sm" onClick={draftCourses.reload}>重试</Button>} /> : null}
     {grades.error ? <StateBanner kind="error" title="成绩读取失败" description={grades.error}
       action={<Button size="sm" onClick={grades.reload}>重试</Button>} /> : null}
 
-    {/* 主任务先出现；连接状态只占一行，录入和资料改走 Sheet，不再把页面滚到别处。 */}
-    <SectionCard title="我的课程" description={`共 ${courses.length} 门`} accent="course"
-      actions={<Button size="sm" onClick={() => setEditor('new')}>添加课程</Button>}>
-      {gradeError ? <p role="alert" className="text-sm text-destructive">{gradeError}</p> : null}
-      {displayCourses.length ? <ul className="space-y-2">{displayCourses.map((course) => {
-        const { syncedId } = course;
-        const metadata = [course.instructor, course.term, course.code].filter(Boolean).join(' · ');
+    <div className="workspace-split">
+      <SectionCard title={`我的课程 · ${courses.length} 门`} accent="course"
+        actions={<Button size="sm" onClick={(event) => {
+          sheetTrigger.current = event.currentTarget;
+          setEditor('new');
+        }}>添加课程</Button>}>
+        {gradeError ? <p role="alert" className="text-sm text-destructive">{gradeError}</p> : null}
+        {unresolved > 0 ? <div className="mb-2 flex flex-wrap items-center justify-between gap-2 bg-course-soft px-3 py-2 text-sm">
+          <span>{unresolved} 门学分需核对{choices.loading || details.loading ? ' · 正在读取培养方案'
+            : choices.error || details.error ? ' · 培养方案读取失败'
+              : !items.length ? ' · 暂无适用培养方案' : !selected ? ' · 班型尚未确认' : ''}</span>
+          {!selected && !choices.loading ? <Link to="/app/academic" className="shrink-0 font-medium underline underline-offset-4">查看培养方案</Link> : null}
+        </div> : null}
+        {displayCourses.length ? <ul className="space-y-2">{displayCourses.map((course) => {
+          const { syncedId } = course;
+          const metadata = [course.instructor, course.term, course.code].filter(Boolean).join(' · ');
 
-        return <li key={course.id}>
-          <details className="group/course border border-line bg-paper open:border-course/40">
-            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-base font-semibold hover:bg-course-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring group-open/course:bg-course-soft [&::-webkit-details-marker]:hidden">
-              <span className="min-w-0 wrap-break-word">{course.name}</span>
-              <ChevronDown aria-hidden className="size-4 shrink-0 text-ink-2 transition-transform duration-200 group-open/course:rotate-180" />
-            </summary>
-            <div className="space-y-3 border-t border-line px-4 py-3">
-              {metadata ? <p className="text-sm text-muted-foreground">{metadata}</p> : null}
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="outline">{course.source === 'bingyan' ? '冰岩同步' : '手动记录'}</Badge>
-                <Badge variant="outline">{course.categoryKnown === false ? '类别待核对' : `${course.category}${course.categorySource === 'curriculum' ? ' · 培养方案' : course.categorySource === 'user' ? ' · 本人确认' : ''}`}</Badge>
-                <Badge variant="outline">{course.status === 'in_progress' ? '在修' : course.score === null ? '已修 · 未录成绩' : course.gradeLabel ? `${course.gradeLabel}（${course.score} 分）` : `${course.score} 分`}</Badge>
-              </div>
-              <p className="text-sm">
-                {course.credits ? `${course.credits} 学分${course.creditSource ? `（${CREDIT_SOURCES[course.creditSource] ?? course.creditSource}）` : ''}` : '学分待确认'}
-                {course.status === 'in_progress' && leverage[course.id] > 0 ? ` · 每提高 1 分，总加权 ${signed(leverage[course.id] / 10)}` : ''}
-              </p>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button size="sm" variant="outline" onClick={() => setEditor(course)}>
-                  {course.score === null ? '录入成绩' : '编辑成绩'}
-                </Button>
-                {syncedId && connected ? (['evaluation', 'materials', 'credits'] as const).map((mode) => (
-                  <Button key={mode} size="sm" variant="ghost" onClick={() => setResource({ id: syncedId, name: course.name, mode })}>
-                    {RESOURCE_LABEL[mode]}
+          return <li key={course.id}>
+            <details className="border border-line bg-paper open:border-course/40 [--disclosure-active:var(--course-soft)]">
+              <DisclosureSummary className="min-h-12 px-3 text-base font-semibold">{course.name}</DisclosureSummary>
+              <div className="space-y-3 border-t border-line px-4 py-3">
+                {metadata ? <p className="text-sm text-muted-foreground">{metadata}</p> : null}
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="outline">{course.source === 'bingyan' ? '冰岩同步' : '手动记录'}</Badge>
+                  <Badge variant="outline">{course.categoryKnown === false ? '类别待核对' : `${course.category}${course.categorySource === 'curriculum' ? ' · 培养方案' : course.categorySource === 'user' ? ' · 本人确认' : ''}`}</Badge>
+                  <Badge variant="outline">{course.status === 'in_progress' ? '在修' : course.score === null ? '已修 · 未录成绩' : course.gradeLabel ? `${course.gradeLabel}（${course.score} 分）` : `${course.score} 分`}</Badge>
+                </div>
+                <p className="text-sm">
+                  {course.credits ? `${course.credits} 学分${course.creditSource ? `（${CREDIT_SOURCES[course.creditSource] ?? course.creditSource}）` : ''}`
+                    : course.creditStatus === 'candidate' ? '有候选学分，待核对' : '暂无已确认学分'}
+                  {course.status === 'in_progress' && leverage[course.id] > 0 ? ` · 每提高 1 分，总加权 ${signed(leverage[course.id] / 10)}` : ''}
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button size="sm" variant="outline" onClick={(event) => {
+                    sheetTrigger.current = event.currentTarget;
+                    setEditor(course);
+                  }}>
+                    {course.score === null ? '录入成绩' : '编辑成绩'}
                   </Button>
-                )) : null}
-                {course.source === 'manual' ? <Button size="sm" variant="ghost" aria-label={`删除 ${course.name}`} onClick={() => {
-                  setGradeError('');
-                  void removeManualCourse(course.id).catch((cause) => setGradeError(describeError(cause)));
-                }}>删除</Button> : null}
-                {course.status === 'in_progress' && course.credits > 0 ? <div className="flex gap-1" role="group" aria-label={`${course.name}的吃力程度`}>
-                  {DIFFICULTIES.map((item) => <Button size="sm" variant={(course.difficulty ?? '正常') === item ? 'secondary' : 'ghost'}
-                    key={item} onClick={() => { void setDifficulty(course.id, item).catch((cause) => setGradeError(describeError(cause))); }}>{item}</Button>)}
-                </div> : null}
+                  {syncedId && connected ? (['evaluation', 'materials', 'credits'] as const).map((mode) => (
+                    <Button key={mode} size="sm" variant="ghost" onClick={(event) => {
+                      sheetTrigger.current = event.currentTarget;
+                      setResource({ id: syncedId, name: course.name, mode });
+                    }}>
+                      {RESOURCE_LABEL[mode]}
+                    </Button>
+                  )) : null}
+                  {course.source === 'manual' ? <Button size="sm" variant="ghost" aria-label={`删除 ${course.name}`} onClick={() => {
+                    setGradeError('');
+                    void removeManualCourse(course.id).catch((cause) => setGradeError(describeError(cause)));
+                  }}>删除</Button> : null}
+                  {course.status === 'in_progress' && course.credits > 0 ? <div className="flex flex-wrap gap-1" role="group" aria-label={`${course.name}的吃力程度`}>
+                    {DIFFICULTIES.map((item) => <Button size="sm" variant="choice" aria-pressed={(course.difficulty ?? '正常') === item}
+                      key={item} onClick={() => { void setDifficulty(course.id, item).catch((cause) => setGradeError(describeError(cause))); }}>{item}</Button>)}
+                  </div> : null}
+                </div>
               </div>
-            </div>
-          </details>
-        </li>;
-      })}</ul> : <EmptyState title="还没有课程" description="同步冰岩课表或手动录入课程后查看" />}
-    </SectionCard>
-
-    {connected ? <div className="flex flex-wrap items-center gap-2 text-sm">
-      <Badge>冰岩已连接</Badge>
-      <span className="text-muted-foreground">{keyMasked} · 绑定于 {dateTime(updatedAt)}</span>
-      <Button size="sm" variant="outline" disabled={bindingPending} onClick={() => void changeBinding()}>断开连接</Button>
-      {error ? <p role="alert" className="text-destructive">{error}</p> : null}
-    </div> : <SectionCard title="冰岩连接" description="连接后同步课表、已修课程和课程评价" accent="course">
-      <form className="space-y-2" onSubmit={(event) => { event.preventDefault(); void changeBinding(key); }}>
-        {status === 'expired' ? <StateBanner kind="warning" title="冰岩 Key 已失效" description="输入新 Key 重新连接" /> : null}
-        <Label htmlFor="courses-key">冰岩 Key</Label>
-        <div className="flex gap-2"><Input id="courses-key" required value={key} type="password" autoComplete="off"
-          onChange={(event) => setKey(event.target.value)} /><Button disabled={bindingPending}>连接</Button></div>
-        <a className="text-xs underline" href="https://open.bingyan.net/keys" target="_blank" rel="noreferrer">在冰岩开放平台申请 Key</a>
-      </form>
-      {error ? <p role="alert" className="mt-2 text-sm text-destructive">{error}</p> : null}
-    </SectionCard>}
+            </details>
+          </li>;
+        })}</ul> : <EmptyState title="还没有课程" description="同步冰岩课表或手动录入课程后查看" />}
+      </SectionCard>
+      <div className="min-w-0 space-y-4">
+        {connected ? <SectionCard title="冰岩连接" accent="course"><div className="flex flex-wrap items-center gap-2 text-sm">
+          <Badge>冰岩已连接</Badge>
+          <span className="text-muted-foreground">{keyMasked} · 绑定于 {dateTime(updatedAt)}</span>
+          <Button size="sm" variant="outline" disabled={bindingPending} onClick={() => void changeBinding()}>断开连接</Button>
+          {error ? <p role="alert" className="text-destructive">{error}</p> : null}
+        </div></SectionCard> : <SectionCard title="冰岩连接" description="连接后同步课表、已修课程和课程评价" accent="course">
+          <form className="space-y-2" onSubmit={(event) => { event.preventDefault(); void changeBinding(key); }}>
+            {status === 'expired' ? <StateBanner kind="warning" title="冰岩 Key 已失效" description="输入新 Key 重新连接" /> : null}
+            <Label htmlFor="courses-key">冰岩 Key</Label>
+            <div className="flex gap-2"><Input id="courses-key" required value={key} type="password" autoComplete="off"
+              onChange={(event) => setKey(event.target.value)} /><Button disabled={bindingPending}>连接</Button></div>
+            <a className="text-xs underline" href="https://open.bingyan.net/keys" target="_blank" rel="noreferrer">在冰岩开放平台申请 Key</a>
+          </form>
+          {error ? <p role="alert" className="mt-2 text-sm text-destructive">{error}</p> : null}
+        </SectionCard>}
+        <SectionCard title="复习规划" accent="course" description={`按学分、提分空间和估计风险排序，目标 ${target.toFixed(1)} 分`}>
+          {review.length ? <ul className="divide-y">{review.map((item) => <li key={item.course.id} className="py-2 text-sm">
+            <strong>{item.course.name}</strong> · 建议投入 {item.suggestedDays} 天 · {item.reason}
+          </li>)}</ul> : <p className="text-sm text-muted-foreground">确认在修课程学分后可查看复习优先级</p>}
+        </SectionCard>
+      </div>
+    </div>
 
     {connected ? <Timetable /> : null}
 
-    <SectionCard title="复习规划" accent="course" description={`按学分、提分空间和估计风险排序，目标 ${target.toFixed(1)} 分`}>
-      {review.length ? <ul className="divide-y">{review.map((item) => <li key={item.course.id} className="py-2 text-sm">
-        <strong>{item.course.name}</strong> · 建议投入 {item.suggestedDays} 天 · {item.reason}
-      </li>)}</ul> : <p className="text-sm text-muted-foreground">确认在修课程学分后可查看复习优先级</p>}
-    </SectionCard>
-
     <Sheet open={editor !== undefined} onOpenChange={(open) => { if (!open) setEditor(undefined); }}>
-      <SheetContent side="right" className="w-full! max-w-[480px]! gap-0 p-0">
-        <SheetHeader className="shrink-0 border-b pr-10">
+      <SheetContent side="right" onCloseAutoFocus={restoreSheetFocus} className="w-full! max-w-[480px]! gap-0 p-0">
+        <SheetHeader className="shrink-0 border-b pr-14">
           <SheetTitle>{editor && editor !== 'new' ? `编辑成绩 · ${editor.name}` : '添加课程'}</SheetTitle>
           <SheetDescription>在修课程和已确认成绩保存到账号</SheetDescription>
         </SheetHeader>
@@ -241,8 +264,8 @@ export function CoursesPage() {
     </Sheet>
 
     <Sheet open={Boolean(resource)} onOpenChange={(open) => { if (!open) setResource(undefined); }}>
-      <SheetContent side="right" className="w-full! max-w-[480px]! gap-0 p-0">
-        <SheetHeader className="shrink-0 border-b pr-10">
+      <SheetContent side="right" onCloseAutoFocus={restoreSheetFocus} className="w-full! max-w-[480px]! gap-0 p-0">
+        <SheetHeader className="shrink-0 border-b pr-14">
           <SheetTitle>{resource ? `${resource.name} · ${RESOURCE_LABEL[resource.mode]}` : '课程资料'}</SheetTitle>
           <SheetDescription className="sr-only">课程评价、资料与学分核对</SheetDescription>
         </SheetHeader>

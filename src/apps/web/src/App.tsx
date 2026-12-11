@@ -1,9 +1,10 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { BrowserRouter, Navigate, Route, Routes, useSearchParams } from 'react-router';
 import type { ReactNode } from 'react';
 import { AcademicCatalogProvider } from '@/app/academic-data';
 import { AppProvider, DataProvider, useApp } from '@/app/store';
 import { AppShell } from '@/components/AppShell';
-import { Logo } from '@/components/Logo';
+import { SiteCanvas } from '@/components/SiteCanvas';
+import { PublicHeader } from '@/components/SiteHeader';
 import { Button } from '@/components/ui/button';
 import { RecommendationPage } from '@/modules/academic/Recommendation';
 import { AcademicPage } from '@/modules/academic';
@@ -43,19 +44,20 @@ function RequireAuth({ children }: { children: ReactNode }) {
   return account ? children : <Navigate to="/auth" replace />;
 }
 
-/** 公开竞赛页之前是裸 <main>：没有返回路径，宽度也是第三套（1152 / 1480 / 1200）。 */
 function PublicLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen bg-paper">
-      <header className="border-b border-line bg-paper">
-        <div className="mx-auto flex h-14 w-full max-w-[1080px] items-center gap-4 px-4 lg:px-6">
-          <a href="/" aria-label="回到 Hustorbit 首页"><Logo /></a>
-          <a href="/auth" className="ml-auto text-[14px] leading-[20px] underline underline-offset-4">登录 / 注册</a>
-        </div>
-      </header>
-      <main className="mx-auto w-full max-w-[1080px] px-4 py-8 lg:px-6">{children}</main>
-    </div>
+    <SiteCanvas>
+      <PublicHeader />
+      <main className="site-width site-main">{children}</main>
+    </SiteCanvas>
   );
+}
+
+function LegacyChatRoute() {
+  const [params] = useSearchParams();
+  const next = new URLSearchParams(params);
+  next.set('chat', '1');
+  return <Navigate to={`/app/home?${next}`} replace />;
 }
 
 export default function App() {
@@ -86,6 +88,7 @@ export default function App() {
               >
                 <Route index element={<Navigate to="/app/home" replace />} />
                 <Route path="home" element={<HomePage />} />
+                <Route path="chat" element={<LegacyChatRoute />} />
                 <Route path="competitions" element={<CompetitionsPage />} />
                 <Route path="plan" element={<PlanPage />} />
                 <Route path="courses" element={<CoursesPage />} />

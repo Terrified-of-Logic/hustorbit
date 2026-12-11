@@ -1,3 +1,4 @@
+import { DisclosureSummary } from '@/components/common';
 import { ExternalLink } from 'lucide-react';
 import type { RankedCompetition } from '@hustorbit/rules';
 import { Link } from 'react-router';
@@ -16,10 +17,11 @@ interface Props {
   open: boolean;
   inPlan: boolean;
   onClose: () => void;
+  onCloseAutoFocus: (event: Event) => void;
   onToggle: () => void;
 }
 
-export function CompetitionDetail({ item, open, inPlan, onClose, onToggle }: Props) {
+export function CompetitionDetail({ item, open, inPlan, onClose, onCloseAutoFocus, onToggle }: Props) {
   const { account, api, personalization, recommendationScope } = useApp();
   const { record } = useProfile();
   const competition = item?.competition;
@@ -31,9 +33,9 @@ export function CompetitionDetail({ item, open, inPlan, onClose, onToggle }: Pro
 
   return (
     <Sheet open={open} onOpenChange={(value) => { if (!value) onClose(); }}>
-      <SheetContent side="right" className="w-full! max-w-[520px]! gap-0 p-0">
+      <SheetContent side="right" onCloseAutoFocus={onCloseAutoFocus} className="w-full! max-w-[520px]! gap-0 p-0">
         {item && competition ? <>
-          <SheetHeader className="shrink-0 border-b pr-10">
+          <SheetHeader className="shrink-0 border-b pr-14">
             <SheetTitle>{competition.name}</SheetTitle>
             <SheetDescription>{[competition.level, competition.category, competition.organizer].filter(Boolean).join(' · ')}</SheetDescription>
           </SheetHeader>
@@ -51,7 +53,7 @@ export function CompetitionDetail({ item, open, inPlan, onClose, onToggle }: Pro
               <h3 className="text-sm font-medium">适合度 {item.fit} 分</h3>
               {item.reason ? <p className="text-sm text-ink-2">{item.reason}</p> : null}
               {item.unknowns.length > 0 ? <details className="space-y-1">
-                <summary className="cursor-pointer text-sm text-muted-foreground">待核实 {item.unknowns.length} 项</summary>
+                <DisclosureSummary>待核实 {item.unknowns.length} 项</DisclosureSummary>
                 <ul className="space-y-1 text-sm text-muted-foreground">
                   {item.unknowns.map((unknown) => <li key={unknown}>· {unknown}</li>)}
                 </ul>
@@ -81,7 +83,7 @@ export function CompetitionDetail({ item, open, inPlan, onClose, onToggle }: Pro
                 })}</ul> : <p className="text-sm text-muted-foreground">暂无核验记录</p>}
               </section>
               <details className="space-y-2">
-                <summary className="cursor-pointer text-sm">赛事说明与资格</summary>
+                <DisclosureSummary>赛事说明与资格</DisclosureSummary>
                 <p className="text-sm">{detail.data.description}</p>
                 <p className="text-sm">参赛资格：{detail.data.eligibility || '以官方公告为准'}</p>
               </details>

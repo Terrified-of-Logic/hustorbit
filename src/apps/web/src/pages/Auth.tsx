@@ -6,6 +6,7 @@ import { ApiError, describeError } from '@/app/api';
 import { useApp } from '@/app/store';
 import { BrandPanel } from '@/components/BrandPanel';
 import { Logo } from '@/components/Logo';
+import { SiteCanvas } from '@/components/SiteCanvas';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -94,12 +95,7 @@ export function AuthPage() {
   };
 
   return (
-    <motion.div
-      initial={reduce ? false : { opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-      className="grid min-h-screen bg-paper lg:grid-cols-[1fr_1.1fr]"
-    >
+    <SiteCanvas className="grid lg:grid-cols-[1fr_1.1fr]">
       <BrandPanel />
       <div className="flex flex-col justify-center px-6 py-10 sm:px-12 lg:px-20">
         <div className="mx-auto w-full max-w-sm">
@@ -117,9 +113,7 @@ export function AuthPage() {
             transition={{ duration: 0.18, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
             className="border-t border-line-strong pt-6"
           >
-            <div className="meta-zh">{mode === 'login' ? '登录' : '注册'}</div>
-            <h1 className="h2 mt-2">{mode === 'login' ? '欢迎回来' : '创建账号'}</h1>
-            <p className="body-text mt-2 text-ink-2">只需昵称和密码，冰岩账号在登录后单独连接</p>
+            <h1 className="h2">{mode === 'login' ? '登录 Hustorbit' : '创建账号'}</h1>
           </motion.div>
 
           <motion.div
@@ -189,12 +183,11 @@ export function AuthPage() {
           >
             <Link to="/" className="flex min-h-11 items-center gap-1.5 text-[14px] leading-[24px] text-ink-2 transition-colors hover:text-ink">
               <ArrowLeft className="size-3.5" />
-              回到主页介绍
+              返回首页
             </Link>
-            <p className="meta-zh">演示版 · 页面数据均为示例</p>
           </motion.div>
         </div>
       </div>
-    </motion.div>
+    </SiteCanvas>
   );
 }

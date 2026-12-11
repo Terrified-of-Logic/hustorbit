@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { useCandidates } from '@/app/ai-candidates';
 import { describeError, type Candidate, type CandidateField, type CandidateValue } from '@/app/api';
 import { useApp } from '@/app/store';
 import { SectionCard } from '@/components/common';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -29,6 +31,38 @@ function displayValue(field: CandidateField, value: CandidateValue | undefined) 
 function candidateTitle(item: Candidate) {
   const week = item.scope === 'week' ? `本周（${item.weekStart ?? ''} 起）` : '';
   return `${week}${labels[item.field]} · ${opLabels[item.op]}`;
+}
+
+export function ProfileAISummary() {
+  const { consent, profileRecord } = useApp();
+  const { items, clarifications, weeklyHours, error } = useCandidates();
+  const fields = (Object.keys(labels) as CandidateField[]).filter((field) => profileRecord?.meta[field]?.source === 'ai');
+  const hasWeeklyOverride = weeklyHours !== null && weeklyHours !== profileRecord?.weeklyHours;
+  const pendingCount = items?.length ?? 0;
+
+  return <SectionCard title="AI 画像摘要" actions={<Button asChild variant="outline" size="sm">
+    <Link to="/app/account#ai-profile">{pendingCount || clarifications.length ? '查看建议' : '画像提取设置'}</Link>
+  </Button>}>
+    {fields.length || hasWeeklyOverride ? <dl className="grid gap-3 text-sm sm:grid-cols-2">
+      {fields.map((field) => <div key={field} className="min-w-0 border border-line/60 px-3 py-2">
+        <dt className="flex flex-wrap items-center justify-between gap-2 font-medium">
+          {labels[field]}<Badge variant="outline">{profileRecord?.meta[field]?.automatic ? 'AI 已应用' : '你已确认'}</Badge>
+        </dt>
+        <dd className="mt-1 wrap-break-word">{displayValue(field, profileRecord?.[field])}</dd>
+      </div>)}
+      {hasWeeklyOverride ? <div className="border border-line/60 px-3 py-2">
+        <dt className="font-medium">本周投入</dt><dd>{weeklyHours} 小时</dd>
+      </div> : null}
+    </dl> : <p className="text-sm text-ink-2">{consent?.extractProfile ? '暂无已应用的 AI 画像信息' : '画像提取未开启'}</p>}
+    {pendingCount ? <div className="mt-3 space-y-2 border-t border-line/60 pt-3 text-sm">
+      <h3 className="font-medium">待确认建议 <span className="text-ink-2">{pendingCount} 项</span></h3>
+      <ul className="space-y-1 text-ink-2">
+        {items?.slice(0, 3).map((item) => <li key={item.id}>{labels[item.field]} · {displayValue(item.field, item.value)}</li>)}
+      </ul>
+    </div> : null}
+    {clarifications.length ? <p className="mt-2 text-sm text-ink-2">{clarifications.length} 项需补充</p> : null}
+    {error ? <p role="alert" className="mt-2 text-sm text-destructive-ink">{error}</p> : null}
+  </SectionCard>;
 }
 
 export function ProfileExtractionSettings({ hasUnsavedEdits }: { hasUnsavedEdits: boolean }) {

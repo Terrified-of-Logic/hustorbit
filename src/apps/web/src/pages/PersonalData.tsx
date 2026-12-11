@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { describeError } from '@/app/api';
 import { useApp } from '@/app/store';
-import { SectionCard } from '@/components/common';
+import { DisclosureSummary, SectionCard } from '@/components/common';
 import { FieldSelect } from '@/components/FieldSelect';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -65,9 +65,9 @@ export function PersonalData() {
     finally { setBusy(false); }
   }
 
-  return <SectionCard title="个人数据" description="导出或删除你在 Hustorbit 里的数据" actions={<Button size="sm" variant="outline" disabled={busy} onClick={() => void saveFile()}>{busy ? '正在导出…' : '导出数据'}</Button>}>
+  return <SectionCard title="个人数据" actions={<Button size="sm" variant="outline" disabled={busy} onClick={() => void saveFile()}>{busy ? '正在导出…' : '导出数据'}</Button>}>
     <details className="space-y-3 border border-line p-3">
-      <summary className="min-h-9 cursor-pointer text-sm">删除数据或注销账号</summary>
+      <DisclosureSummary>删除数据或注销账号</DisclosureSummary>
       <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); void clear(); }}>
         <div className="space-y-1.5">
           <Label htmlFor="personal-delete-scope">删除范围</Label>

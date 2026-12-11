@@ -160,7 +160,7 @@ function MyTeamCard({
                       role="checkbox"
                       aria-checked={checked}
                       onClick={() => onToggleNode(node.id)}
-                      className="flex w-full items-start gap-2 rounded-md px-1.5 py-1.5 text-left transition-colors hover:bg-muted"
+                      className="control-focus flex min-h-10 w-full cursor-pointer items-start gap-2 px-2 py-2 text-left transition-colors hover:bg-brand-soft"
                     >
                       {checked ? (
                         <Check className="mt-0.5 size-4 shrink-0 text-success" />
@@ -190,7 +190,7 @@ function MyTeamCard({
           ) : (
             <ul className="space-y-1">
               {team.tasks.map((task) => (
-                <li key={task.id} className="flex items-center gap-1 hover:bg-muted">
+                <li key={task.id} className="flex items-center gap-1 hover:bg-brand-soft">
                   {/* 整行是勾选热区；之前只有 16×16 的图标可点，紧挨着删除键。 */}
                   <button
                     type="button"
@@ -198,7 +198,7 @@ function MyTeamCard({
                     aria-checked={task.done}
                     aria-label={`完成 ${task.title}`}
                     onClick={() => onToggleTask(task.id)}
-                    className="flex min-h-9 min-w-0 flex-1 items-center gap-2 px-1.5 text-left"
+                    className="control-focus flex min-h-10 min-w-0 flex-1 cursor-pointer items-center gap-2 px-2 text-left"
                   >
                     {task.done ? <Check className="size-4 shrink-0 text-success" /> : <Circle className="size-4 shrink-0 text-muted-foreground" />}
                     <span className={cn('min-w-0 flex-1 text-sm', task.done && 'text-muted-foreground line-through')}>{task.title}</span>
@@ -237,7 +237,7 @@ function MyTeamCard({
                 ))}
               </SelectContent>
             </Select>
-            <Button type="submit" variant="outline" size="sm">
+            <Button type="submit" variant="outline">
               <Plus className="size-3.5" />
               添加
             </Button>
@@ -500,12 +500,10 @@ export function TeamsPage() {
     <div className="space-y-6">
       <PageHeader
         title="组队"
-        description="按比赛找人，共享备战时间线和任务"
         accent="team"
-        variant="bar"
         actions={
           <>
-            <Button variant="outline" size="sm" onClick={list.reload}>刷新</Button>
+            <Button variant="outline" onClick={list.reload}>刷新</Button>
             <Button data-action="create-team" onClick={() => setCreateOpen(true)}>
               <Plus className="size-4" />
               创建队伍
@@ -559,7 +557,7 @@ export function TeamsPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-semibold">招募中</h2>
           <form
-            className="flex gap-2"
+            className="flex min-w-0 items-center gap-2"
             onSubmit={(event) => {
               event.preventDefault();
               if (joinCode.trim()) join(joinCode);
@@ -567,8 +565,8 @@ export function TeamsPage() {
             }}
           >
             <Label className="sr-only" htmlFor="join-code">队伍邀请码</Label>
-            <Input id="join-code" className="w-36" value={joinCode} placeholder="邀请码" onChange={(event) => setJoinCode(event.target.value)} />
-            <Button type="submit" variant="outline" size="sm">
+            <Input id="join-code" className="min-w-0 max-w-36" value={joinCode} placeholder="邀请码" onChange={(event) => setJoinCode(event.target.value)} />
+            <Button type="submit" variant="outline">
               <UserPlus className="size-3.5" />
               申请加入
             </Button>
@@ -593,7 +591,7 @@ export function TeamsPage() {
             }
           />
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="card-grid">
             {recruiting.map((team, index) => (
               <Reveal key={team.id} delay={Math.min(index, 5) * 0.03} className="h-full">
                 <RecruitCard team={team} competition={byId.get(team.competitionId)} today={today} onJoin={() => join(team.id)} />
