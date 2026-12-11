@@ -1031,6 +1031,7 @@ html.landing-scroll::-webkit-scrollbar {
 .dashboard-metric-square > div:last-child {
   font-size: 56px;
   line-height: 1;
+  transform: translateY(15px);
 }
 
 .dashboard-metric-square .dashboard-metric-label {
