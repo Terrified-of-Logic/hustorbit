@@ -40,6 +40,8 @@ export function BrandPanel() {
           ))}
         </ul>
       </motion.div>
+      {/* 占位：原来这里有一行脚注，删字后保留高度，避免整块内容被 justify-between 推到底部 */}
+      <div aria-hidden className="meta-zh relative z-10">&nbsp;</div>
     </div>
   );
 }

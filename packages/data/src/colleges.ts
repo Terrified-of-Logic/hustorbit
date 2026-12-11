@@ -14,7 +14,14 @@ export const COLLEGES: { id: CollegeId; name: string; majors: string[] }[] = [
 
 export const GRADES: Grade[] = ['大一', '大二', '大三', '大四'];
 
-export const INTERESTS: Interest[] = ['算法', '硬件', '数模', '创业', '写作', '设计', '机器人', '数据分析'];
+export const INTEREST_GROUPS: { name: string; items: Interest[] }[] = [
+  { name: '编程与算法', items: ['算法', '编程竞赛', '人工智能', '网络安全', '数据库', '开源', '游戏开发', '图形学'] },
+  { name: '硬件与制造', items: ['硬件', '机器人', '嵌入式', '电子设计', '机械设计', '无人机', '3D打印', '智能制造'] },
+  { name: '数理与科研', items: ['数模', '数据分析', '数学竞赛', '物理竞赛', '统计', '仿真', '科研论文', '实验设计'] },
+  { name: '创新与表达', items: ['创业', '写作', '设计', '产品', '商业分析', '演讲', '外语', '视频'] },
+];
+
+export const INTERESTS: Interest[] = INTEREST_GROUPS.flatMap((group) => group.items);
 
 export function collegeName(id: CollegeId): string {
   return COLLEGES.find((college) => college.id === id)?.name ?? id;

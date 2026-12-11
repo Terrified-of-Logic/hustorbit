@@ -1,6 +1,6 @@
 import { DisclosureSummary } from '@/components/common';
 import { useId, useState } from 'react';
-import { COLLEGES, GRADES, INTERESTS } from '@hustorbit/data';
+import { COLLEGES, GRADES, INTEREST_GROUPS, INTERESTS } from '@hustorbit/data';
 import type { Grade } from '@hustorbit/rules';
 import { request, type ProfileInput, type ProfileRecord } from '@/app/api';
 import { useResource } from '@/app/resources';
@@ -57,7 +57,7 @@ export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChan
   const directory = useResource<{ name: string; majors: string[] }[]>(request, '/content/colleges');
   const colleges = [...new Map([...COLLEGES, ...(directory.data ?? [])].map((item) => [item.name, item])).values()];
   const majors = colleges.find(({ name }) => name === value.college)?.majors ?? [];
-  const interests = [...new Set([...INTERESTS, ...value.interests])];
+  const customInterests = value.interests.filter((item) => !(INTERESTS as readonly string[]).includes(item));
   const interest = customInterest.trim();
   const canAddInterest = interest && !value.interests.includes(interest) && value.interests.length < 8;
 
@@ -107,17 +107,38 @@ export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChan
 
       <fieldset className="space-y-1.5">
         <legend className="text-sm font-medium">兴趣</legend>
-        <div className="flex flex-wrap gap-2">
-          {interests.map((interest) => {
-            const selected = value.interests.includes(interest);
-            return (
-              <Button key={interest} type="button" size="sm" aria-pressed={selected} disabled={!selected && value.interests.length >= 8}
-                variant="choice" className="h-auto min-h-8 max-w-full py-1 wrap-anywhere whitespace-normal" onClick={() => onChange({ ...value, interests: selected
-                  ? value.interests.filter((item) => item !== interest) : [...value.interests, interest] })}>
-                {interest}
-              </Button>
-            );
-          })}
+        <div className="space-y-3">
+          {INTEREST_GROUPS.map((group) => (
+            <div key={group.name} className="space-y-1.5">
+              <p className="meta-zh">{group.name}</p>
+              <div className="flex flex-wrap gap-2">
+                {group.items.map((interest) => {
+                  const selected = value.interests.includes(interest);
+                  return (
+                    <Button key={interest} type="button" size="sm" aria-pressed={selected} disabled={!selected && value.interests.length >= 8}
+                      variant="choice" className="h-auto min-h-8 max-w-full py-1 wrap-anywhere whitespace-normal" onClick={() => onChange({ ...value, interests: selected
+                        ? value.interests.filter((item) => item !== interest) : [...value.interests, interest] })}>
+                      {interest}
+                    </Button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+          {customInterests.length ? (
+            <div className="space-y-1.5">
+              <p className="meta-zh">自定义</p>
+              <div className="flex flex-wrap gap-2">
+                {customInterests.map((interest) => (
+                  <Button key={interest} type="button" size="sm" aria-pressed variant="choice"
+                    className="h-auto min-h-8 max-w-full py-1 wrap-anywhere whitespace-normal"
+                    onClick={() => onChange({ ...value, interests: value.interests.filter((item) => item !== interest) })}>
+                    {interest}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </div>
         <div className="flex max-w-lg gap-2">
           <Input aria-label="自定义兴趣" placeholder="添加自定义兴趣" maxLength={100} value={customInterest}

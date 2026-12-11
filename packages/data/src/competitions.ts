@@ -4,6 +4,17 @@ import { ANCHOR } from './colleges';
 
 const ALL: Grade[] = ['大一', '大二', '大三', '大四'];
 
+const EXTRA_TAGS: Record<string, string[]> = {
+  算法: ['编程竞赛', '人工智能'],
+  硬件: ['嵌入式', '电子设计'],
+  机器人: ['机械设计', '无人机'],
+  数模: ['数学竞赛', '仿真'],
+  数据分析: ['统计', '科研论文'],
+  创业: ['产品', '商业分析'],
+  写作: ['演讲', '外语'],
+  设计: ['视频', '游戏开发'],
+};
+
 interface Seed {
   id: string;
   name: string;
@@ -456,7 +467,7 @@ export function loadCompetitions(today: string): Competition[] {
     requirements: seed.requirements,
     pastBest: { year: seed.best[0], team: seed.best[1], award: seed.best[2], college: seed.sourceCollege },
     prepWeeks: seed.prepWeeks,
-    tags: seed.tags,
+    tags: [...new Set(seed.tags.flatMap((tag) => [tag, ...(EXTRA_TAGS[tag] ?? [])]))],
     sourceUrl: `https://example.com/notice/${seed.id}`,
     sourceCollege: seed.sourceCollege,
     crawledAt: date(0),
