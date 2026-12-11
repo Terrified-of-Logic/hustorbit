@@ -644,6 +644,10 @@ input[type='checkbox']:focus-visible {
 .dashboard-shortcut:hover, .dashboard-shortcut:focus-visible { background: #e8e2d61c; }
 .dashboard-shortcut svg { width: 15px; height: 15px; }
 
+.dashboard-hero-copy {
+  transform: translateY(20px);
+}
+
 .dashboard-hero h1 {
   font-size: clamp(30px, 4.2vw, 56px);
   font-weight: 540;
@@ -876,7 +880,7 @@ html.landing-scroll::-webkit-scrollbar {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 26px;
-  margin-top: 24px;
+  margin-top: 49px;
   color: color-mix(in srgb, var(--night-ink) 82%, transparent);
   font-size: 15px;
   line-height: 1.45;
