@@ -874,8 +874,8 @@ html.landing-scroll::-webkit-scrollbar {
 
 .dashboard-hero-context {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 6px 26px;
   margin-top: 24px;
   color: color-mix(in srgb, var(--night-ink) 82%, transparent);
   font-size: 15px;
