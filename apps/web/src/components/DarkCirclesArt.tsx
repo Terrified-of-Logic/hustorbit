@@ -2,17 +2,17 @@ import { useEffect, useMemo, useRef } from 'react';
 
 /** 参考画作取样色：只做颜色事件，不进 :root，不参与语义。坐标沿用 900×1052 的画布比例。 */
 const ART = {
-  pinkRed: '#B14F37',
-  red: '#E8503F',
-  amber: '#EBB43F',
-  blue: '#2F7A8C',
-  brown: '#9C6730',
-  ochre: '#E9A928',
-  ghost: '#BBBC41',
-  plumRed: '#9B4735',
-  green: '#2C8A6A',
-  orange: '#B98250',
-  tealLight: '#4E9AA4',
+  pinkRed: '#AC5A46',
+  red: '#C24F3E',
+  amber: '#D9B05C',
+  blue: '#48727D',
+  brown: '#8E6B47',
+  ochre: '#D6A845',
+  ghost: '#A7A868',
+  plumRed: '#8F5B4C',
+  green: '#4A7860',
+  orange: '#7C5E3E',
+  tealLight: '#5C8B93',
 };
 
 /** 大黄圆圆心：所有轨道都以它为圆心。 */
@@ -39,9 +39,9 @@ type Disc = { x: number; y: number; r: number; fill: string; opacity?: number; o
 
 /** 大块半透明圆，从后往前叠；大黄本身不绕行，压着它的青绿圆也不绕行。 */
 const WASHES: Disc[] = [
-  { x: 567, y: 423, r: 228, fill: '#F6E899', opacity: 0.75, orbit: false },
-  { x: 250, y: 332, r: 178, fill: '#DB9C54', opacity: 0.75, orbit: true },
-  { x: 424, y: 366, r: 118, fill: '#2A6256', opacity: 0.7, orbit: false },
+  { x: 567, y: 423, r: 228, fill: '#EBD98F', opacity: 0.8, orbit: false },
+  { x: 250, y: 332, r: 178, fill: '#C08A4F', opacity: 0.8, orbit: true },
+  { x: 424, y: 366, r: 118, fill: '#3B655B', opacity: 0.72, orbit: false },
 ];
 
 /** 实心小圆与散落的小点，全部绕大黄圆心转。 */
@@ -174,9 +174,9 @@ export function DarkCirclesArt({ className, seed = 'hustorbit' }: { className?: 
     >
       <defs>
         <filter id="disc-glow" x="-150%" y="-150%" width="400%" height="400%">
-          <feGaussianBlur stdDeviation="7" result="blur" />
+          <feGaussianBlur stdDeviation="6" result="blur" />
           <feComponentTransfer in="blur" result="halo">
-            <feFuncA type="linear" slope="0.38" />
+            <feFuncA type="linear" slope="0.3" />
           </feComponentTransfer>
           <feMerge>
             <feMergeNode in="halo" />

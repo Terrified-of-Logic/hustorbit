@@ -547,7 +547,7 @@ input[type='checkbox']:focus-visible {
   min-height: 256px;
   overflow: hidden;
   padding: clamp(20px, 3vw, 32px) clamp(20px, 4vw, 48px);
-  background: radial-gradient(ellipse at 83% 64%, #2e3140 0%, #23252d 26%, transparent 57%), linear-gradient(115deg, #1b1c21, #131417);
+  background: radial-gradient(ellipse at 83% 64%, #37352e 0%, #27251f 26%, transparent 57%), linear-gradient(115deg, #201e1a, #171512);
   color: var(--night-ink);
 }
 
