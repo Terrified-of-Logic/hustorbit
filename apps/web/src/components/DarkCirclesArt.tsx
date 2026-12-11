@@ -34,7 +34,10 @@ const EXTRA_RINGS = [
 
 /** 启动缓入时长（秒）：从静止到正常速度。 */
 const START_SECONDS = 4.5;
-/** hover 减速：对齐落地页 hero，0.6s 过渡到 7.5% 速度。 */
+/** 角速度的正弦摆动：振幅、基准频率（落地页 hero 的 OMEGA_SWAY / OMEGA_SWAY_RATE）。 */
+const OMEGA_SWAY = 0.34;
+const OMEGA_SWAY_RATE = 0.33;
+/** hover 减速：对齐落地页 hero，0.6s 过渡到 15% 速度。 */
 const HOVER_SECONDS = 0.6;
 const HOVER_FACTOR = 0.15;
 
@@ -64,7 +67,16 @@ const DISCS: Disc[] = [
   { x: 168, y: 790, r: 16, fill: ART.orange, opacity: 0.9, orbit: true },
 ];
 
-type Orbit = { radius: number; jitter: number; speed: number; direction: 1 | -1 };
+type Orbit = {
+  radius: number;
+  jitter: number;
+  speed: number;
+  direction: 1 | -1;
+  /** 正弦摆动：振幅、频率、相位（对齐落地页 hero 的 breath 逻辑） */
+  sway: number;
+  swayRate: number;
+  swayPhase: number;
+};
 
 function hashSeed(text: string): number {
   let hash = 2166136261;
@@ -94,6 +106,9 @@ function buildOrbits(seed: string): Orbit[] {
     jitter: 0,
     speed: 360 / (14.4 + rng() * 12),
     direction: rng() > 0.5 ? 1 : -1,
+    sway: OMEGA_SWAY,
+    swayRate: OMEGA_SWAY_RATE * (0.62 + rng() * 0.86),
+    swayPhase: rng() * Math.PI * 2,
   }));
 }
 
@@ -116,6 +131,7 @@ export function DarkCirclesArt({ className, seed = 'hustorbit' }: { className?: 
 
     const angles = orbits.map(() => 0);
     let factor = 0;
+    let elapsed = 0;
     let last = performance.now();
     let frame = 0;
     const tick = (now: number) => {
@@ -125,10 +141,13 @@ export function DarkCirclesArt({ className, seed = 'hustorbit' }: { className?: 
       const target = hovered ? HOVER_FACTOR : 1;
       const seconds = hovered ? HOVER_SECONDS : START_SECONDS;
       factor += (target - factor) * (1 - Math.exp(-dt / (seconds / 4)));
+      elapsed += dt;
       orbits.forEach((orbit, index) => {
         const node = groups.current[index];
         if (!node) return;
-        angles[index] += orbit.speed * orbit.direction * factor * dt;
+        // 每个圆的速度按自己的相位做正弦呼吸，和落地页 hero 一致
+        const breath = 1 + orbit.sway * Math.sin(elapsed * orbit.swayRate + orbit.swayPhase);
+        angles[index] += orbit.speed * orbit.direction * factor * breath * dt;
         node.setAttribute(
           'transform',
           `rotate(${((orbit.jitter * 180) / Math.PI + angles[index]).toFixed(3)} ${CENTER.x} ${CENTER.y})`,
