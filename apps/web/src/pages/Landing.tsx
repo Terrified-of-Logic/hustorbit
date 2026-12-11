@@ -256,7 +256,6 @@ export function LandingPage() {
                   </li>
                 ))}
               </ul>
-              <p className="meta-zh mt-4">冰岩可随时断开。开启 AI 画像提取后，建议经你确认才会写入画像。</p>
             </div>
           </div>
         </section>

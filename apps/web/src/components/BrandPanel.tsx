@@ -1,9 +1,10 @@
 import { motion, useReducedMotion } from 'framer-motion';
+import { Link } from 'react-router';
 import { KandinskyArt } from '@/components/KandinskyArt';
 import { Logo } from '@/components/Logo';
 
-/** 登录左侧的品牌面板：亮纸 + 康定斯基构成，小屏隐藏。 */
-export function BrandPanel() {
+/** 登录左侧的品牌面板：亮纸 + 康定斯基构成，小屏隐藏。logoTo 给了就让 Logo 可以点回首页。 */
+export function BrandPanel({ logoTo }: { logoTo?: string }) {
   const reduce = useReducedMotion();
 
   return (
@@ -15,7 +16,13 @@ export function BrandPanel() {
         transition={{ duration: 0.18, delay: 0.04, ease: [0.22, 1, 0.36, 1] }}
         className="relative z-10"
       >
-        <Logo />
+        {logoTo ? (
+          <Link to={logoTo} aria-label="回到首页" className="inline-flex focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink">
+            <Logo />
+          </Link>
+        ) : (
+          <Logo />
+        )}
       </motion.div>
       <motion.div
         initial={reduce ? false : { opacity: 0, y: 8 }}
@@ -24,7 +31,11 @@ export function BrandPanel() {
         className="relative z-10 max-w-md space-y-4"
       >
         <div className="kicker text-brand-deep">HUSTORBIT / YOUR ORBIT</div>
-        <h2 className="h2">每一个人学业的个性化分析</h2>
+        <h2 className="h2">
+          个人学业的
+          <br />
+          个性化分析平台
+        </h2>
         <p className="body-text text-ink-2">从一份画像推出你的课程、学业、比赛</p>
         <ul className="grid gap-2 border-t border-line-strong pt-4">
           {[

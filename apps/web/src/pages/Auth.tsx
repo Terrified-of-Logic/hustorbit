@@ -100,7 +100,7 @@ export function AuthPage() {
       transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
       className="canvas-grain grid min-h-screen bg-paper lg:grid-cols-[1fr_1.1fr]"
     >
-      <BrandPanel />
+      <BrandPanel logoTo="/" />
       <div className="site-canvas flex flex-col justify-center overflow-hidden px-6 py-10 sm:px-12 lg:px-20">
         <div aria-hidden="true" className="auth-art" />
         <div className="relative z-10 mx-auto w-full max-w-sm">
@@ -110,7 +110,9 @@ export function AuthPage() {
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             className="mb-10 lg:hidden"
           >
-            <Logo />
+            <Link to="/" aria-label="回到首页" className="inline-flex">
+              <Logo />
+            </Link>
           </motion.div>
           <motion.div
             initial={reduce ? false : { opacity: 0, y: 8 }}
@@ -118,9 +120,7 @@ export function AuthPage() {
             transition={{ duration: 0.18, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
             className="border-t border-line-strong pt-6"
           >
-            <div className="meta-zh">{mode === 'login' ? '登录' : '注册'}</div>
-            <h1 className="h2 mt-2">{mode === 'login' ? '欢迎回来' : '创建账号'}</h1>
-            <p className="body-text mt-2 text-ink-2">只需昵称和密码，冰岩账号在登录后单独连接</p>
+            <h1 className="h2">{mode === 'login' ? '欢迎回来' : '创建账号'}</h1>
           </motion.div>
 
           <motion.div

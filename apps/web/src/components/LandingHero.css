@@ -168,25 +168,6 @@
   width: 100%;
 }
 
-.trail-hero .lede-body::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -24px;
-  height: 1px;
-  background: rgba(232, 226, 214, 0.16);
-}
-
-.trail-hero .lede-body p {
-  /* type-exempt: 概念稿导语 20/1.4 */
-  margin: 0;
-  font-size: 20px;
-  line-height: 1.4;
-  color: rgba(232, 226, 214, 0.62);
-  text-wrap: balance;
-}
-
 .trail-hero .lede .cta {
   /* type-exempt: 概念稿按钮 16/20 */
   display: flex;
@@ -309,10 +290,6 @@
     margin-top: 108px;
   }
 
-  .trail-hero .lede-body::before {
-    top: -27px;
-  }
-
   .trail-hero .lede .cta {
     width: 190px;
     justify-content: space-between;
@@ -371,10 +348,6 @@
     margin-top: 32px;
   }
 
-  .trail-hero .lede-body::before {
-    top: -16px;
-  }
-
   .trail-hero .lede .cta {
     margin-bottom: 0;
   }
@@ -414,7 +387,6 @@
 
 .trail-hero[data-intro='true'] .top,
 .trail-hero[data-intro='true'] .lede h1,
-.trail-hero[data-intro='true'] .lede-body p,
 .trail-hero[data-intro='true'] .lede .cta,
 .trail-hero[data-intro='true'] .bottom > div {
   animation: hero-intro-in 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -426,10 +398,6 @@
 
 .trail-hero[data-intro='true'] .lede h1 {
   animation-delay: 100ms;
-}
-
-.trail-hero[data-intro='true'] .lede-body p {
-  animation-delay: 180ms;
 }
 
 .trail-hero[data-intro='true'] .lede .cta {
@@ -471,7 +439,6 @@
 @media (prefers-reduced-motion: reduce) {
   .trail-hero[data-intro='true'] .top,
   .trail-hero[data-intro='true'] .lede h1,
-  .trail-hero[data-intro='true'] .lede-body p,
   .trail-hero[data-intro='true'] .lede .cta,
   .trail-hero[data-intro='true'] .bottom > div {
     animation: none;
