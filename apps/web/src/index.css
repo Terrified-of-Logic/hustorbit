@@ -483,6 +483,8 @@ input[type='checkbox']:focus-visible {
   width: min(78vh, 720px);
   color: var(--ink);
   opacity: 0.1;
+  transform-origin: top left;
+  transform: rotate(10deg) scale(1.3);
 }
 
 /* 登录页右栏：和工作区同源的背景，很多层平行椭圆藏在纸面里。 */
