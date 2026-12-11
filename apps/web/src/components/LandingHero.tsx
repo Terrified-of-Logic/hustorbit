@@ -76,7 +76,7 @@ export function LandingHero() {
               </h1>
 
               <div className="lede-body">
-                <p>填入你的个人学业信息，快速掌握关于比赛报名、课程加权、培养方案的各种信息，规划你的大学学业轨迹</p>
+                <p>填入学院、年级、兴趣三项，快速掌握关于比赛报名、课程加权、培养方案的各种信息，规划你的大学学业轨迹</p>
                 <Link className="cta" to="/auth" onClick={start}>
                   <span>开始</span>
                   <span className="arrow" />
