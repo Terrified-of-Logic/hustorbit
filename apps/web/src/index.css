@@ -1045,7 +1045,7 @@ html.landing-scroll::-webkit-scrollbar {
 }
 
 /* ---- 学业页：标题与二级菜单同一行；提示靠右 ---- */
-.academic-header {
+.titled-subnav-header, .academic-header {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -1054,7 +1054,7 @@ html.landing-scroll::-webkit-scrollbar {
   padding-bottom: 16px;
 }
 
-.academic-header .subnav {
+.titled-subnav-header .subnav, .academic-header .subnav {
   border-bottom: 0;
   margin-bottom: -16px;
 }

@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { EmptyState, PageHeader, SectionCard } from '@/components/common';
+import { EmptyState, SectionCard } from '@/components/common';
 import { SubNav } from '@/components/SubNav';
 import { useData, usePlan } from '@/app/store';
 
@@ -11,8 +11,12 @@ export function JoinedCompetitionsPage() {
 
   return (
     <div className="workspace-page">
-      <PageHeader title="比赛" description="赛事、备战计划和你参加的赛事都在这里" />
-      <SubNav group="competitions" />
+      <header className="titled-subnav-header">
+        <h1 className="h2 flex items-center gap-3">
+          <span aria-hidden className="h-6 w-1.5" style={{ backgroundColor: 'var(--competition)' }} />比赛
+        </h1>
+        <SubNav group="competitions" />
+      </header>
 
       <SectionCard title={`我参加的比赛 · ${joined.length} 场`}>
         {catalog.loading ? <p role="status" className="text-sm text-ink-2">正在读取赛事…</p> : null}

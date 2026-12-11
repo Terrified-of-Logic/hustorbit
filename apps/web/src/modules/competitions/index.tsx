@@ -6,7 +6,7 @@ import { addDays, presentCompetition } from '@hustorbit/rules';
 import type { Competition, RankedCompetition } from '@hustorbit/rules';
 import { useApp, useData, usePlan, useProfile } from '@/app/store';
 import { SubNav } from '@/components/SubNav';
-import { DataFreshness, DisclosureSummary, EmptyState, PageHeader, Reveal, SectionCard, StateBanner } from '@/components/common';
+import { DataFreshness, DisclosureSummary, EmptyState, Reveal, SectionCard, StateBanner } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -112,9 +112,13 @@ export function CompetitionsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="比赛" accent="competition" actions={!account ?
-        <Button asChild variant="outline"><Link to="/auth">登录保存计划</Link></Button> : undefined} />
-      <SubNav group="competitions" />
+      <header className="titled-subnav-header">
+        <h1 className="h2 flex items-center gap-3">
+          <span aria-hidden className="h-6 w-1.5" style={{ backgroundColor: 'var(--competition)' }} />比赛
+        </h1>
+        <SubNav group="competitions" />
+        {!account ? <Button asChild variant="outline" className="ml-auto"><Link to="/auth">登录保存计划</Link></Button> : null}
+      </header>
       <div className="space-y-3 border border-line bg-card p-3 sm:p-4">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-start">
           <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2 xl:flex">
@@ -236,11 +240,12 @@ export function PlanPage() {
   }));
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="备战计划"
-        accent="competition"
-      />
-      <SubNav group="competitions" />
+      <header className="titled-subnav-header">
+        <h1 className="h2 flex items-center gap-3">
+          <span aria-hidden className="h-6 w-1.5" style={{ backgroundColor: 'var(--competition)' }} />比赛
+        </h1>
+        <SubNav group="competitions" />
+      </header>
 
       {loading ? <ListSkeleton /> : null}
 
