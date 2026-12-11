@@ -248,7 +248,7 @@ export function LandingPage() {
               <ul className="mt-4 border-t border-line">
                 {[
                   '竞赛：来自各学院通知，页面标注数据截至日期。',
-                  '课程与课表来自冰岩开放平台，成绩由本人录入。',
+                  '课程与课表来自冰岩开放平台，成绩需要用户本人录入。',
                   '培养方案和推免细则：按学院整理，公式以学院最新细则为准。',
                 ].map((line) => (
                   <li key={line} className="border-b border-line py-3 text-[14px] leading-[24px]">
