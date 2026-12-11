@@ -1024,34 +1024,12 @@ html.landing-scroll::-webkit-scrollbar {
   gap: 10px;
 }
 
-.dashboard-square {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+.dashboard-metric-square {
   aspect-ratio: 1;
-  padding: 12px;
-  border: 1px solid color-mix(in srgb, var(--line) 64%, var(--paper));
-  border-top: 2px solid var(--panel-accent, var(--brand));
-  background: #fffcf5;
-  color: var(--ink);
-  text-decoration: none;
-  transition: border-color 180ms ease;
 }
 
-.dashboard-square:hover {
-  border-color: color-mix(in srgb, var(--panel-accent, var(--brand)) 45%, var(--line));
-}
-
-.dashboard-square-label {
-  font-size: 13px;
-  line-height: 1.4;
-  color: var(--ink-2);
-}
-
-.dashboard-square-value {
-  font-size: clamp(24px, 2vw, 32px);
-  line-height: 1.05;
-  font-weight: 500;
+.dashboard-metric-square .dashboard-metric-label {
+  align-items: center;
 }
 
 .dashboard-columns > .dashboard-column:first-child {

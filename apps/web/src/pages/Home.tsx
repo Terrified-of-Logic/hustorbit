@@ -7,7 +7,7 @@ import { describeError } from '@/app/api';
 import { useResource } from '@/app/resources';
 import { useApp, useBingyan, useData, useProfile } from '@/app/store';
 import { ChatPanel } from '@/components/ChatPanel';
-import { DashboardHero, DashboardLink, DashboardPanel } from '@/components/Dashboard';
+import { DashboardHero, DashboardLink, DashboardMetric, DashboardPanel } from '@/components/Dashboard';
 import { StateBanner } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { score, shortDate } from '@/lib/format';
@@ -121,18 +121,9 @@ export function HomePage() {
 
         <div className="dashboard-column">
           <div className="dashboard-squares" aria-label="工作台概览" role="group">
-            <Link to="/app/courses" className="dashboard-square" data-accent="course">
-              <span className="dashboard-square-label">在修课程</span>
-              <span className="dashboard-square-value tabular-nums">{courseLoading || courseError ? '—' : current.length}</span>
-            </Link>
-            <Link to="/app/academic" className="dashboard-square" data-accent="academic">
-              <span className="dashboard-square-label">已修学分</span>
-              <span className="dashboard-square-value tabular-nums">{home.data?.progress ? credit.format(home.data.progress.earned) : '—'}</span>
-            </Link>
-            <Link to="/app/competitions#open" className="dashboard-square" data-accent="competition">
-              <span className="dashboard-square-label">可报名</span>
-              <span className="dashboard-square-value tabular-nums">{catalog.loading || catalog.error ? '—' : open}</span>
-            </Link>
+            <DashboardMetric square label="在修课程" value={courseLoading || courseError ? '—' : current.length} to="/app/courses" accent="course" />
+            <DashboardMetric square label="已修学分" value={home.data?.progress ? credit.format(home.data.progress.earned) : '—'} to="/app/academic" accent="academic" />
+            <DashboardMetric square label="可报名" value={catalog.loading || catalog.error ? '—' : open} to="/app/competitions#open" accent="competition" />
           </div>
 
           <DashboardPanel title="在修课程" accent="course" action={<DashboardLink to="/app/courses">全部课程</DashboardLink>}>

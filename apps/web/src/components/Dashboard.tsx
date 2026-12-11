@@ -18,14 +18,16 @@ export function DashboardHero({ title, context, children, seed }: { title: strin
   );
 }
 
-export function DashboardMetric({ label, value, to, accent }: { label: string; value: ReactNode; to: string; accent: Accent }) {
+export function DashboardMetric({ label, value, to, accent, square = false }: {
+  label: string; value: ReactNode; to: string; accent: Accent; square?: boolean;
+}) {
   return (
-    <Link to={to} className="dashboard-metric" data-accent={accent}>
-      <div className="flex items-center gap-2 text-sm font-medium">
+    <Link to={to} className={cn('dashboard-metric', square && 'dashboard-metric-square')} data-accent={accent}>
+      <div className={cn('dashboard-metric-label flex items-center gap-2 font-medium', square ? 'text-base' : 'text-sm')}>
         <AccentGlyph accent={accent} /> {label}
         <ArrowUpRight aria-hidden className="ml-auto size-4 shrink-0 text-ink-2" />
       </div>
-      <div className="mt-2 text-[30px] leading-tight font-medium tabular-nums">{value}</div>
+      <div className={cn('text-[30px] leading-tight font-medium tabular-nums', square ? 'mt-auto' : 'mt-2')}>{value}</div>
     </Link>
   );
 }
