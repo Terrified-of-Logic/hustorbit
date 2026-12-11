@@ -1029,7 +1029,7 @@ html.landing-scroll::-webkit-scrollbar {
 }
 
 .dashboard-metric-square > div:last-child {
-  font-size: 56px;
+  font-size: 64px;
   line-height: 1;
   transform: translateY(15px);
 }
