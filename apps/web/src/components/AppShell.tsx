@@ -21,10 +21,10 @@ import {
 
 const NAV = [
   { to: '/app/home', label: '首页', icon: House },
-  { to: '/app/competitions', label: '比赛', icon: Trophy },
-  { to: '/app/plan', label: '备战计划', icon: CalendarCheck },
   { to: '/app/courses', label: '课程', icon: BookOpen },
   { to: '/app/academic', label: '学业', icon: GraduationCap },
+  { to: '/app/competitions', label: '比赛', icon: Trophy },
+  { to: '/app/plan', label: '备战计划', icon: CalendarCheck },
   { to: '/app/teams', label: '组队', icon: Users },
 ];
 
