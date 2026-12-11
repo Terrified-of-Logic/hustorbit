@@ -114,28 +114,27 @@ export function HomePage() {
         action={<Button size="sm" onClick={home.reload}>重试</Button>} /> : null}
       {error ? <p role="alert" className="text-sm text-destructive-ink">{error}</p> : null}
 
-      <div className="dashboard-top">
-        <div className="contents" onClickCapture={() => navigate('/app/chat')}>
-          <ChatPanel onExpand={() => navigate('/app/chat')} />
-        </div>
-        <div className="dashboard-squares" aria-label="工作台概览" role="group">
-          <Link to="/app/courses" className="dashboard-square" data-accent="course">
-            <span className="dashboard-square-label">在修课程</span>
-            <span className="dashboard-square-value tabular-nums">{courseLoading || courseError ? '—' : current.length}</span>
-          </Link>
-          <Link to="/app/academic" className="dashboard-square" data-accent="academic">
-            <span className="dashboard-square-label">已修学分</span>
-            <span className="dashboard-square-value tabular-nums">{home.data?.progress ? credit.format(home.data.progress.earned) : '—'}</span>
-          </Link>
-          <Link to="/app/competitions#open" className="dashboard-square" data-accent="competition">
-            <span className="dashboard-square-label">可报名</span>
-            <span className="dashboard-square-value tabular-nums">{catalog.loading || catalog.error ? '—' : open}</span>
-          </Link>
-        </div>
-      </div>
-
       <div className="dashboard-columns">
         <div className="dashboard-column">
+          <ChatPanel onExpand={() => navigate('/app/chat')} />
+        </div>
+
+        <div className="dashboard-column">
+          <div className="dashboard-squares" aria-label="工作台概览" role="group">
+            <Link to="/app/courses" className="dashboard-square" data-accent="course">
+              <span className="dashboard-square-label">在修课程</span>
+              <span className="dashboard-square-value tabular-nums">{courseLoading || courseError ? '—' : current.length}</span>
+            </Link>
+            <Link to="/app/academic" className="dashboard-square" data-accent="academic">
+              <span className="dashboard-square-label">已修学分</span>
+              <span className="dashboard-square-value tabular-nums">{home.data?.progress ? credit.format(home.data.progress.earned) : '—'}</span>
+            </Link>
+            <Link to="/app/competitions#open" className="dashboard-square" data-accent="competition">
+              <span className="dashboard-square-label">可报名</span>
+              <span className="dashboard-square-value tabular-nums">{catalog.loading || catalog.error ? '—' : open}</span>
+            </Link>
+          </div>
+
           <DashboardPanel title="在修课程" accent="course" action={<DashboardLink to="/app/courses">全部课程</DashboardLink>}>
             {courseError ? <p role="alert" className="text-sm text-destructive-ink">{courseError}</p> : null}
             {courseLoading && !current.length ? <p role="status" className="text-sm text-ink-2">正在读取课程…</p> : null}
@@ -156,10 +155,9 @@ export function HomePage() {
               </li>)}</ul>
             </div> : null}
           </DashboardPanel>
-          <AcademicProgress progress={home.data?.progress} loading={home.loading && !home.data} courses={courses} />
-        </div>
 
-        <div className="dashboard-column">
+          <AcademicProgress progress={home.data?.progress} loading={home.loading && !home.data} courses={courses} />
+
           <DashboardPanel title={home.data?.personalized ? '推荐比赛' : '可报名比赛'} accent="competition"
             action={<DashboardLink to="/app/competitions">全部比赛</DashboardLink>}>
             {home.loading && !home.data ? <p role="status" className="text-sm text-ink-2">正在读取比赛…</p> : null}
