@@ -465,8 +465,7 @@ input[type='checkbox']:focus-visible {
   pointer-events: none;
   background:
     radial-gradient(ellipse at 100% 65%, var(--canvas-warm), transparent 43%),
-    radial-gradient(ellipse at 0 95%, var(--canvas-rose), transparent 37%),
-    repeating-radial-gradient(ellipse at 93% 55%, transparent 0 69px, var(--canvas-line) 70px, transparent 71px 91px);
+    radial-gradient(ellipse at 0 95%, var(--canvas-rose), transparent 37%);
 }
 
 .site-art::before {
@@ -484,7 +483,7 @@ input[type='checkbox']:focus-visible {
   bottom: -22vh;
   width: clamp(560px, 86vw, 1440px);
   color: var(--ink);
-  opacity: 0.13;
+  opacity: 0.2;
   transform: rotate(-16deg);
 }
 
