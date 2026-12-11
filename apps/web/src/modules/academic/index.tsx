@@ -27,6 +27,7 @@ import type {
 } from '@hustorbit/rules';
 import { currentTerm, useApp, useBingyan, useProfile, useSettings } from '@/app/store';
 import { EmptyState, Metric, PageHeader, ScoreRing, SectionCard, StateBanner } from '@/components/common';
+import { SubNav } from '@/components/SubNav';
 import { FieldSelect } from '@/components/FieldSelect';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -489,6 +490,7 @@ function AcademicContent({ profile }: { profile: Profile }) {
     <div className="space-y-6">
       <PageHeader title="学业" accent="academic"
         actions={<Button asChild variant="outline" size="sm"><Link to="/app/recommendation">查看推免认定</Link></Button>} />
+      <SubNav group="academic" />
 
       {status === 'expired' ? (
         <StateBanner
@@ -545,7 +547,7 @@ function AcademicContent({ profile }: { profile: Profile }) {
         {choiceError ? <p role="alert" className="text-sm text-destructive-ink">{choiceError}</p> : null}
       </section> : null}
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
+      <div id="curriculum" className="grid scroll-mt-24 items-start gap-4 lg:grid-cols-2">
         {details.data ? <CurriculumCard model={model} /> :
           <SectionCard title="培养方案">
             {catalog.choices.loading || details.loading ? <p role="status">正在读取培养方案…</p> :

@@ -1,15 +1,13 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Bell, BookOpen, CalendarCheck, GraduationCap, House, LogOut, MessageSquare, Trophy, User, Users } from 'lucide-react';
 import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { AgentChatProvider } from '@/app/agent-chat';
 import { CandidatesProvider } from '@/app/ai-candidates';
 import { useApp, useProfile } from '@/app/store';
-import { ChatPanel } from '@/components/ChatPanel';
 import { SiteCanvas } from '@/components/SiteCanvas';
 import { SiteHeader } from '@/components/SiteHeader';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,7 +27,7 @@ const NAV = [
 ];
 
 export interface WorkspaceOutlet {
-  openChat: (trigger: HTMLButtonElement) => void;
+  openChat: () => void;
 }
 
 function TopNav({ openChat }: WorkspaceOutlet) {
@@ -46,8 +44,8 @@ function TopNav({ openChat }: WorkspaceOutlet) {
         ))}
       </nav>
       <div className="ml-auto flex items-center gap-2">
-        <Button type="button" variant="ghost" size="icon" aria-label="打开星伴" aria-haspopup="dialog"
-          onClick={(event) => openChat(event.currentTarget)}><MessageSquare /></Button>
+        <Button type="button" variant="ghost" size="icon" aria-label="打开星伴"
+          onClick={() => openChat()}><MessageSquare /></Button>
         <Button asChild variant="ghost" size="icon" aria-label="通知"><NavLink to="/app/notifications"><Bell /></NavLink></Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -101,20 +99,8 @@ export function AppShell() {
   const location = useLocation();
   const navigate = useNavigate();
   const reduce = useReducedMotion();
-  const params = new URLSearchParams(location.search);
-  const opener = useRef<HTMLButtonElement>(null);
-  const chatOpen = params.get('chat') === '1';
-
-  function setChatOpen(open: boolean) {
-    const next = new URLSearchParams(location.search);
-    if (open) next.set('chat', '1');
-    else next.delete('chat');
-    navigate({ pathname: location.pathname, search: next.toString(), hash: location.hash }, { replace: true, preventScrollReset: true });
-  }
-
-  function openChat(trigger: HTMLButtonElement) {
-    opener.current = trigger;
-    setChatOpen(true);
+  function openChat() {
+    navigate('/app/chat');
   }
 
   // 长页跳短页时浏览器保留旧 scrollY，标题会落在视口外；hash 跳转由目标页自己滚。
@@ -141,17 +127,6 @@ export function AppShell() {
             </motion.div>
           </main>
           <MobileNav />
-          <Dialog open={chatOpen} onOpenChange={setChatOpen}>
-            <DialogContent showCloseButton={false} aria-describedby={undefined} className="chat-dialog"
-              onCloseAutoFocus={(event) => {
-                if (!opener.current?.isConnected) return;
-                event.preventDefault();
-                opener.current.focus({ preventScroll: true });
-              }}>
-              <DialogTitle className="sr-only">星伴对话</DialogTitle>
-              <ChatPanel modal />
-            </DialogContent>
-          </Dialog>
         </SiteCanvas>
       </AgentChatProvider>
     </CandidatesProvider>

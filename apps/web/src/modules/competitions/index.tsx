@@ -5,6 +5,7 @@ import { Link, useLocation, useSearchParams } from 'react-router';
 import { addDays, presentCompetition } from '@hustorbit/rules';
 import type { Competition, RankedCompetition } from '@hustorbit/rules';
 import { useApp, useData, usePlan, useProfile } from '@/app/store';
+import { SubNav } from '@/components/SubNav';
 import { DataFreshness, DisclosureSummary, EmptyState, PageHeader, Reveal, SectionCard, StateBanner } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -113,6 +114,7 @@ export function CompetitionsPage() {
     <div className="space-y-6">
       <PageHeader title="比赛" accent="competition" actions={!account ?
         <Button asChild variant="outline"><Link to="/auth">登录保存计划</Link></Button> : undefined} />
+      <SubNav group="competitions" />
       <div className="space-y-3 border border-line bg-card p-3 sm:p-4">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-start">
           <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2 xl:flex">
@@ -238,6 +240,7 @@ export function PlanPage() {
         title="备战计划"
         accent="competition"
       />
+      <SubNav group="competitions" />
 
       {loading ? <ListSkeleton /> : null}
 

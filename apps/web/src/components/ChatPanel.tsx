@@ -18,7 +18,7 @@ function isWebLink(value: string) {
   try { return ['http:', 'https:'].includes(new URL(value).protocol); } catch { return false; }
 }
 
-export function ChatPanel({ modal = false, onExpand }: { modal?: boolean; onExpand?: (trigger: HTMLButtonElement) => void }) {
+export function ChatPanel({ modal = false, onExpand, className }: { modal?: boolean; onExpand?: (trigger: HTMLButtonElement) => void; className?: string }) {
   const { items } = useCandidates();
   const { preset, academic } = useAgentContext();
   const { messages, input, setInput, pending, error, retry, restored, canSend,
@@ -33,7 +33,7 @@ export function ChatPanel({ modal = false, onExpand }: { modal?: boolean; onExpa
   useEffect(() => { scrollToLatest(); }, [messages.length, pending, error, scrollToLatest]);
 
   return (
-    <section aria-labelledby={headingID} className={cn('dashboard-panel chat-panel', modal && 'chat-panel-full')}>
+    <section aria-labelledby={headingID} className={cn('dashboard-panel chat-panel', modal && 'chat-panel-full', className)}>
       <header className="dashboard-panel-header">
         <h2 id={headingID} className="flex min-w-0 items-center gap-2 text-base font-semibold">
           <Sparkles aria-hidden className="size-4 shrink-0 text-brand" />星伴
@@ -43,8 +43,8 @@ export function ChatPanel({ modal = false, onExpand }: { modal?: boolean; onExpa
             disabled={!canSend} onClick={() => void clear()}><Trash2 /></Button> : null}
           {modal ? <DialogClose asChild>
             <Button type="button" variant="ghost" size="sm" className="text-sm">关闭 <X aria-hidden /></Button>
-          </DialogClose> : <Button type="button" variant="ghost" size="sm" className="text-sm text-brand-deep"
-            onClick={(event) => onExpand?.(event.currentTarget)}>展开 <Maximize2 aria-hidden /></Button>}
+          </DialogClose> : onExpand ? <Button type="button" variant="ghost" size="sm" className="text-sm text-brand-deep"
+            onClick={(event) => onExpand(event.currentTarget)}>展开 <Maximize2 aria-hidden /></Button> : null}
         </div>
       </header>
       <div className="chat-panel-content">

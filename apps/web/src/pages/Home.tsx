@@ -1,12 +1,11 @@
 import { useState } from 'react';
-import { CalendarDays, EyeOff, FileCheck2, Users } from 'lucide-react';
-import { Link, useOutletContext } from 'react-router';
+import { EyeOff } from 'lucide-react';
+import { Link, useNavigate } from 'react-router';
 import { presentCompetition, weightedScore, type CourseRecord } from '@hustorbit/rules';
 import { matchCurriculum, policyRecords, useAcademicCatalog } from '@/app/academic-data';
 import { describeError } from '@/app/api';
 import { useResource } from '@/app/resources';
 import { useApp, useBingyan, useData, useProfile } from '@/app/store';
-import type { WorkspaceOutlet } from '@/components/AppShell';
 import { ChatPanel } from '@/components/ChatPanel';
 import { DashboardHero, DashboardLink, DashboardMetric, DashboardPanel } from '@/components/Dashboard';
 import { StateBanner } from '@/components/common';
@@ -23,6 +22,16 @@ interface HomeData {
 }
 
 const credit = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 });
+
+/** 按当前时间给出问候语。 */
+function greeting(now: Date) {
+  const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Shanghai', hour: 'numeric', hour12: false }).format(now));
+  if (hour < 6) return '夜深了';
+  if (hour < 11) return '早上好';
+  if (hour < 13) return '中午好';
+  if (hour < 18) return '下午好';
+  return '晚上好';
+}
 const workday = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', weekday: 'long', timeZone: 'Asia/Shanghai' });
 
 function AcademicProgress({ progress, loading, courses }: { progress: HomeData['progress']; loading: boolean; courses: CourseRecord[] }) {
@@ -58,7 +67,7 @@ function AcademicProgress({ progress, loading, courses }: { progress: HomeData['
 }
 
 export function HomePage() {
-  const { openChat } = useOutletContext<WorkspaceOutlet>();
+  const navigate = useNavigate();
   const { api, account, planningRevision, recommendationScope } = useApp();
   const { record } = useProfile();
   const catalog = useData();
@@ -95,11 +104,11 @@ export function HomePage() {
 
   return (
     <div className="space-y-4">
-      <DashboardHero title={account?.nickname ?? '我的工作台'} seed={account?.nickname} context={[workday.format(new Date()), context].filter(Boolean).join(' · ')}>
-        <Link to="/app/plan" className="dashboard-shortcut"><CalendarDays aria-hidden />备战计划</Link>
-        <Link to="/app/teams" className="dashboard-shortcut"><Users aria-hidden />组队</Link>
-        <Link to="/app/recommendation" className="dashboard-shortcut"><FileCheck2 aria-hidden />推免认定</Link>
-      </DashboardHero>
+      <DashboardHero
+        title={`${greeting(new Date())}，${account?.nickname ?? '同学'}！`}
+        seed={account?.nickname}
+        context={[workday.format(new Date()), ...context.split(' · ')].filter(Boolean)}
+      />
 
       <div className="dashboard-metrics" aria-label="工作台概览" role="group">
         <DashboardMetric label="在修课程" value={courseLoading || courseError ? '—' : current.length} to="/app/courses" accent="course" />
@@ -113,7 +122,12 @@ export function HomePage() {
 
       <div className="dashboard-columns">
         <div className="dashboard-column">
-          <ChatPanel onExpand={openChat} />
+          <div className="contents" onClickCapture={() => navigate('/app/chat')}>
+            <ChatPanel onExpand={() => navigate('/app/chat')} />
+          </div>
+        </div>
+
+        <div className="dashboard-column">
           <DashboardPanel title="在修课程" accent="course" action={<DashboardLink to="/app/courses">全部课程</DashboardLink>}>
             {courseError ? <p role="alert" className="text-sm text-destructive-ink">{courseError}</p> : null}
             {courseLoading && !current.length ? <p role="status" className="text-sm text-ink-2">正在读取课程…</p> : null}
@@ -134,9 +148,6 @@ export function HomePage() {
               </li>)}</ul>
             </div> : null}
           </DashboardPanel>
-        </div>
-
-        <div className="dashboard-column">
           <AcademicProgress progress={home.data?.progress} loading={home.loading && !home.data} courses={courses} />
           <DashboardPanel title={home.data?.personalized ? '推荐比赛' : '可报名比赛'} accent="competition"
             action={<DashboardLink to="/app/competitions">全部比赛</DashboardLink>}>

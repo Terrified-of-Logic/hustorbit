@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes, useSearchParams } from 'react-router';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import type { ReactNode } from 'react';
 import { AcademicCatalogProvider } from '@/app/academic-data';
 import { AppProvider, DataProvider, useApp } from '@/app/store';
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { RecommendationPage } from '@/modules/academic/Recommendation';
 import { AcademicPage } from '@/modules/academic';
 import { CompetitionsPage, PlanPage } from '@/modules/competitions';
+import { JoinedCompetitionsPage } from '@/modules/competitions/Joined';
 import { CoursesPage } from '@/modules/courses';
 import { TeamsPage } from '@/modules/teams';
 import { AdminPage } from '@/pages/Admin';
@@ -17,6 +18,7 @@ import { AuthPage } from '@/pages/Auth';
 import { HomePage } from '@/pages/Home';
 import { LandingPage } from '@/pages/Landing';
 import { NotificationsPage } from '@/pages/Notifications';
+import { ChatPage } from '@/pages/ChatPage';
 import { OnboardingPage } from '@/pages/Onboarding';
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -59,13 +61,6 @@ function PublicLayout({ children }: { children: ReactNode }) {
   );
 }
 
-function LegacyChatRoute() {
-  const [params] = useSearchParams();
-  const next = new URLSearchParams(params);
-  next.set('chat', '1');
-  return <Navigate to={`/app/home?${next}`} replace />;
-}
-
 export default function App() {
   return (
     <AppProvider>
@@ -96,8 +91,9 @@ export default function App() {
               >
                 <Route index element={<Navigate to="/app/home" replace />} />
                 <Route path="home" element={<HomePage />} />
-                <Route path="chat" element={<LegacyChatRoute />} />
+                <Route path="chat" element={<ChatPage />} />
                 <Route path="competitions" element={<CompetitionsPage />} />
+                <Route path="competitions/joined" element={<JoinedCompetitionsPage />} />
                 <Route path="plan" element={<PlanPage />} />
                 <Route path="courses" element={<CoursesPage />} />
                 <Route path="recommendation" element={<RecommendationPage />} />

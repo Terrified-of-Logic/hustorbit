@@ -865,3 +865,150 @@ html.landing-scroll::-webkit-scrollbar {
 
 #upcoming .competition-grid > *,
 #unannounced .competition-grid > * { min-height: 171px; }
+
+/* ---- 顶带问候与上下文 ---- */
+.dashboard-hero h1 {
+  font-size: clamp(28px, 3.8vw, 50px);
+  line-height: 1.1;
+}
+
+.dashboard-hero-context {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 24px;
+  color: color-mix(in srgb, var(--night-ink) 82%, transparent);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.dashboard-hero-context > span {
+  white-space: nowrap;
+}
+
+/* ---- 比赛 / 学业二级菜单 ---- */
+.subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+}
+
+.subnav-item {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  color: var(--ink-2);
+  font-size: 14px;
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+
+.subnav-item:hover,
+.subnav-item:focus-visible {
+  color: var(--ink);
+}
+
+.subnav-item-active {
+  color: var(--ink);
+  border-bottom-color: currentColor;
+  font-weight: 500;
+}
+
+/* ---- 星伴独立页 ---- */
+.chat-workspace {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: 232px minmax(0, 1fr);
+  align-items: start;
+  min-height: calc(100dvh - 190px);
+}
+
+.chat-sidebar {
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid color-mix(in srgb, var(--line) 64%, var(--paper));
+  background: #fffcf5;
+  padding: 14px;
+}
+
+.chat-sidebar-current {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  background: var(--paper-2);
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-sidebar-list {
+  display: grid;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.chat-sidebar-footer {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.chat-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.chat-panel-page {
+  height: calc(100dvh - 300px);
+  min-height: 460px;
+}
+
+/* ---- 首页星伴入口卡片 ---- */
+.chat-teaser {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 200ms ease;
+}
+
+.chat-teaser:hover {
+  border-color: color-mix(in srgb, var(--brand) 45%, var(--line));
+}
+
+.chat-teaser-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+.chat-teaser-input {
+  display: block;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  color: var(--ink-3);
+  font-size: 14px;
+}
+
+@media (width >= 64rem) {
+  .chat-sidebar {
+    display: flex;
+  }
+}
+
+@media (max-width: 760px) {
+  .chat-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
