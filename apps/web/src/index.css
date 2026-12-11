@@ -126,13 +126,13 @@
   --line-strong: #857660;
   --card-border: #8f8068;
 
-  /* 环境底：取自《Several Circles》画布背景的暖奶油，替换原来偏冷的灰白 */
-  --canvas-top: #f9f2e7;
-  --canvas-mid: #f3eadb;
-  --canvas-bottom: #e9ddc9;
-  --canvas-warm: #e1b9863d;
-  --canvas-rose: #c98e8638;
-  --canvas-line: #7a5c3a1f;
+  /* 环境底：取自《Several Circles》画布背景的奶油，比原冷白暖、比纯土黄收敛 */
+  --canvas-top: #f8f1e7;
+  --canvas-mid: #f2ece0;
+  --canvas-bottom: #ebe3d4;
+  --canvas-warm: #d8c2a033;
+  --canvas-rose: #be9ba230;
+  --canvas-line: #665a4a1f;
 
   /* 品牌 */
   --brand: #2b4c8c;
