@@ -12,11 +12,9 @@ export type Interest =
   | '机器人'
   | '数据分析';
 
-export type CompetitionLevel = '国家级' | '省级' | '校级';
+export type CompetitionLevel = '国际级' | '国家级' | '省级' | '校级';
 
 export type CourseCategory = '必修' | '限选' | '任选' | '实践';
-
-export type Tier = 'A' | 'B' | 'C';
 
 /** 推荐规则使用的画像字段。 */
 export interface Profile {
@@ -26,6 +24,7 @@ export interface Profile {
 }
 
 export interface Competition {
+  recognized?: boolean;
   id: string;
   name: string;
   level: CompetitionLevel;
@@ -65,10 +64,6 @@ export interface AdmissionPolicy {
     includedCategories: CourseCategory[];
     note: string;
   };
-  /** 竞赛加分档位与总上限 */
-  tiers: { tier: Tier; score: number; cap: number }[];
-  /** 本院认可的竞赛：competitionId → 档位 */
-  recognized: Record<string, Tier>;
 }
 
 export type CourseStatus = 'completed' | 'in_progress';
@@ -87,6 +82,10 @@ export interface CourseRecord {
   /** 在修课程为 null */
   score: number | null;
   instructor?: string;
+  gradedOn?: string;
+  gradeLabel?: string;
+  moduleId?: string;
+  categorySource?: 'user' | 'curriculum' | 'bingyan';
   term?: string;
   syncedId?: string;
   gradeId?: string;
@@ -102,6 +101,7 @@ export interface CourseRecord {
 }
 
 export interface CurriculumCourse {
+  moduleId?: string;
   code: string;
   name: string;
   credits: number;
@@ -118,8 +118,6 @@ export interface Curriculum {
   version: string;
   sourceUrl: string;
   crawledAt: string;
-  /** v2 方案给出的总学分口径；缺省时按 categories 求和。 */
-  totalRequiredCredits?: number;
   categories: { name: CourseCategory; requiredCredits: number }[];
   courses: CurriculumCourse[];
 }

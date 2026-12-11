@@ -29,6 +29,11 @@ function openCompetitions(ctx: ChatContext): RankedCompetition[] {
   return ctx.ranked.filter((item) => item.status === 'open' || item.status === 'closing');
 }
 
+function fitNote(item: RankedCompetition): string {
+  if (item.fit === null) return '';
+  return `，适合度 ${item.fit}${item.reason ? `：${item.reason}` : ''}`;
+}
+
 function answerWeighted(ctx: ChatContext): string {
   const { weighted, target, policy, courses } = ctx;
   const pending = courses.filter((course) => course.status === 'in_progress');
@@ -67,7 +72,7 @@ function answerCompetitions(ctx: ChatContext): string {
   }
   const lines = open.slice(0, 3).map(
     (item, index) =>
-      `${index + 1}. ${item.competition.name}（${item.competition.level}，${item.daysToDeadline} 天后截止，适合度 ${item.score}）：${item.whyYou[0]}；${item.whyNow[0]}`,
+      `${index + 1}. ${item.competition.name}（${item.competition.level}，${item.daysToDeadline} 天后截止${fitNote(item)}）`,
   );
   return `${lines.join('\n')}\n\n共收录 ${ctx.ranked.length} 场，其中 ${open.length} 场可报名。数据截至 ${crawledAt}。`;
 }
@@ -102,7 +107,7 @@ export function buildSystemPrompt(ctx: ChatContext): string {
     `加权：${weighted.weighted === null ? '暂无已出分课程' : fmt(weighted.weighted)}，目标 ${target} 分。${policy.weighted.description}`,
     `本学期在修：${pending.map((course) => `${course.name}(${course.credits}学分)`).join('、') || '无'}`,
     `可报名的比赛：${
-      open.map((item) => `${item.competition.name}(${item.daysToDeadline}天后截止,适合度${item.score})`).join('、') || '无'
+      open.map((item) => `${item.competition.name}(${item.daysToDeadline}天后截止${item.fit === null ? '' : `,适合度${item.fit}`})`).join('、') || '无'
     }`,
   ];
   return lines.join('\n');

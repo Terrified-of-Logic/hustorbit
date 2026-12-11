@@ -1,0 +1,106 @@
+.chat-markdown {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.chat-markdown > * + *,
+.chat-markdown li > * + * {
+  margin-block-start: 0.5rem;
+}
+
+.chat-markdown :is(h1, h2, h3, h4, h5, h6) {
+  font-size: 1em;
+  font-weight: 650;
+}
+
+.chat-markdown :is(h1, h2) {
+  font-size: 16px;
+}
+
+.chat-markdown ul {
+  list-style-type: disc;
+}
+
+.chat-markdown ol {
+  list-style-type: decimal;
+}
+
+.chat-markdown :is(ul, ol) {
+  padding-inline-start: 1.4em;
+}
+
+.chat-markdown .task-list-item {
+  list-style: none;
+}
+
+.chat-markdown input[type='checkbox'] {
+  margin-inline-end: 0.35em;
+}
+
+.chat-markdown blockquote {
+  border-inline-start: 2px solid var(--border);
+  padding-inline-start: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+.chat-markdown a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.chat-markdown :is(pre, .chat-markdown-table, .katex-display) {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.chat-markdown pre {
+  padding: 0.6rem;
+  white-space: pre;
+}
+
+.chat-markdown :is(pre, :not(pre) > code) {
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 0.25rem;
+}
+
+.chat-markdown :not(pre) > code {
+  padding: 0.08em 0.25em;
+}
+
+.chat-markdown table {
+  min-width: 100%;
+  border-collapse: collapse;
+}
+
+.chat-markdown :is(th, td) {
+  border: 1px solid var(--border);
+  padding: 0.25rem 0.45rem;
+  overflow-wrap: normal;
+}
+
+.chat-markdown th {
+  background: var(--background);
+  font-weight: 600;
+}
+
+.chat-markdown .katex-display {
+  padding-block: 0.2em;
+  overflow-y: hidden;
+}
+
+.chat-markdown .katex-display > .katex {
+  width: max-content;
+  min-width: 100%;
+}
+
+.chat-markdown :not(.katex-display) > .katex {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  vertical-align: middle;
+}
+
+.chat-markdown :not(.katex-display) > .katex > .katex-html {
+  width: max-content;
+}

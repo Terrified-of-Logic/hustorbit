@@ -1,451 +1,73 @@
-/*
- * 1:1 复刻 design/trail-preview/hero-kandinsky.html（当前版本）。
- * 只在 .trail-hero 下生效，避免 .grid / .top / .mid 污染 app。
- * 字号、字距、间距全部保留概念稿原值，用 type-exempt 标记。
- */
-.trail-hero {
-  --ink: #e8e2d6;
-  --inset: clamp(64px, 10vw, 200px);
-  --inset-r: max(24px, calc(var(--inset) - 104px));
-  --font-sans: 'Helvetica Neue', 'Inter', 'Arial', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  --font-mono: ui-monospace, Consolas, monospace;
-  background: #0b0908;
-  color: var(--ink);
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-}
-
-.trail-hero * {
-  box-sizing: border-box;
-}
-
-.trail-hero .hero {
-  position: relative;
-  min-height: 100vh;
-  overflow: hidden;
-}
-
-.trail-hero .backdrop {
+.dashboard-orbit {
   position: absolute;
-  inset: 0;
-}
-
-.trail-hero .ground {
-  position: absolute;
-  inset: 0;
-  /* 三色底，从《Several Circles》背景采样：外圈深蓝 → 中间更深蓝 */
-  background: radial-gradient(circle at 50% 48%, #090b13 0%, #11151d 50%, #191e28 100%);
-}
-
-.trail-hero .weave {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
+  inset: 0 0 0 auto;
+  width: min(68%, 820px);
   pointer-events: none;
-  mix-blend-mode: soft-light;
-  opacity: 0.2;
-  background-image:
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.3) 0 1px, rgba(0, 0, 0, 0.3) 1px 2px, transparent 2px 5px),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.22) 0 1px, rgba(0, 0, 0, 0.22) 1px 2px, transparent 2px 5px);
-  background-size: 5px 5px;
+  background: repeating-radial-gradient(ellipse at 70% 50%, transparent 0 24px, var(--night-line) 25px, transparent 26px 42px);
+  mask-image: linear-gradient(to right, transparent, #000 27%);
 }
 
-.trail-hero .scene-host {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-}
-
-.trail-hero .scene {
-  position: absolute;
-  inset: 0;
+.trail-hero-scene,
+.trail-hero-scene canvas {
+  display: block;
   width: 100%;
   height: 100%;
-  display: block;
 }
 
-.trail-hero .film {
+.dashboard-orbit .trail-hero-scene { transform: scale(1.35); transform-origin: 60% 50%; }
+
+.dashboard-orbit .trail-hero-fallback {
+  position: absolute;
+  right: -12%;
+  top: 50%;
+  width: clamp(270px, 76%, 480px);
+  transform: translateY(-50%);
+  opacity: 0.8;
+}
+
+.landing-orbit {
   position: absolute;
   inset: 0;
-  z-index: 3;
-  pointer-events: none;
-  opacity: 0.4;
-  mix-blend-mode: overlay;
-  background-image: var(--hero-grain);
-  background-size: 248px 248px;
-  background-repeat: repeat;
-}
-
-.trail-hero .grid {
-  position: relative;
-  z-index: 4;
-  min-height: 100vh;
-  display: grid;
-  grid-template-rows: auto 1fr;
-  padding: 32px var(--inset-r) 32px var(--inset);
-}
-
-.trail-hero .top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  font: 500 11px/1 ui-monospace, Consolas, monospace;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: rgba(232, 226, 214, 0.55);
-}
-
-.trail-hero .top .brand-lockup {
-  flex: 0 0 96px;
-}
-
-.trail-hero .top .author {
-  flex: 0 0 200px;
-  text-align: right;
-  font-size: 16px;
-}
-
-.trail-hero .brand-lockup {
-  display: flex;
-  align-items: center;
-}
-
-.trail-hero .brand-mark {
-  display: block;
-  width: 96px;
-  height: 96px;
-  transform: translateY(-3px);
-}
-
-.trail-hero .top .rule {
-  flex: 1 1 auto;
-  height: 1px;
-  background: rgba(232, 226, 214, 0.16);
-}
-
-.trail-hero .top .author {
-  text-transform: none;
-  letter-spacing: 0.12em;
-  color: rgba(232, 226, 214, 0.62);
-  white-space: nowrap;
-}
-
-.trail-hero .mid {
-  display: flex;
-  align-items: center;
-  padding-top: 0;
-}
-
-.trail-hero .lede {
-  display: flex;
-  flex-direction: column;
-  max-width: min(620px, calc(46vw - var(--inset)));
-}
-
-.trail-hero .lede h1 {
-  /* type-exempt: wordmark 40/108，美术例外 */
-  margin: 0;
-  font-size: 40px;
-  font-weight: 500;
-  line-height: 1.2;
-  letter-spacing: 0.05em;
-}
-
-.trail-hero .lede h1 .lede-cn {
-  display: block;
-  margin-top: 16px;
-  font-size: 20px;
-  line-height: 1.4;
-  font-weight: 500;
-  letter-spacing: 0;
-  color: rgba(232, 226, 214, 0.72);
-}
-
-.trail-hero .lede-body {
-  position: relative;
-  margin-top: 40px;
-  width: 100%;
-}
-
-.trail-hero .lede-body::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -24px;
-  height: 1px;
-  background: rgba(232, 226, 214, 0.16);
-}
-
-.trail-hero .lede-body p {
-  /* type-exempt: 概念稿导语 20/1.4 */
-  margin: 0;
-  font-size: 20px;
-  line-height: 1.4;
-  color: rgba(232, 226, 214, 0.62);
-  text-wrap: balance;
-}
-
-.trail-hero .lede .cta {
-  /* type-exempt: 概念稿按钮 16/20 */
-  display: flex;
-  width: fit-content;
-  align-items: center;
-  gap: 12px;
-  margin: 32px 0 0;
-  padding: 16px 24px;
-  background: var(--ink);
-  color: #0b0908;
-  font-size: 16px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  text-decoration: none;
-}
-
-.trail-hero .lede .cta .arrow {
-  width: 22px;
-  height: 1px;
-  background: #0b0908;
-  position: relative;
-}
-
-.trail-hero .lede .cta .arrow::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  top: -4px;
-  width: 8px;
-  height: 8px;
-  border-top: 1px solid #0b0908;
-  border-right: 1px solid #0b0908;
-  transform: rotate(45deg);
-}
-
-.trail-hero .bottom {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  width: 100%;
-  max-width: none;
-  margin-top: 40px;
-  border-top: 1px solid rgba(232, 226, 214, 0.16);
-  padding-top: 12px;
-}
-
-.trail-hero .bottom div {
-  /* type-exempt: 概念稿底部 12/14 */
-  font-family: var(--font-sans, sans-serif);
-  font-size: 12px;
-  line-height: 1.5;
-  letter-spacing: 0;
-  text-transform: none;
-  color: rgba(232, 226, 214, 0.5);
-}
-
-.trail-hero .bottom b {
-  display: block;
-  color: var(--ink);
-  font-weight: 500;
-  font-size: 14px;
-  margin-bottom: 4px;
-  font-variant-numeric: tabular-nums;
-}
-
-.trail-hero .bottom .k {
-  color: #b08d57;
-}
-
-@media (min-width: 1480px) {
-  .trail-hero .lede {
-    max-width: max(580px, min(660px, calc(46vw - var(--inset))));
-  }
-
-  .trail-hero .lede h1 {
-    font-size: 108px;
-  }
-
-  .trail-hero .lede h1 .lede-cn {
-    margin-top: 24px;
-    font-size: 30px;
-  }
-
-  .trail-hero .lede-body {
-    margin-top: 108px;
-  }
-
-  .trail-hero .lede-body::before {
-    top: -27px;
-  }
-
-  .trail-hero .lede .cta {
-    width: 190px;
-    justify-content: space-between;
-    gap: 16px;
-    margin-top: 56px;
-    padding: 20px 24px;
-    font-size: 20px;
-  }
-
-  .trail-hero .lede .cta .arrow {
-    width: 26px;
-  }
-
-  .trail-hero .bottom {
-    margin-top: 108px;
-  }
-
-  .trail-hero .bottom b {
-    font-size: 20px;
-  }
-
-  .trail-hero .bottom div {
-    font-size: 14px;
-  }
-}
-
-@media (max-width: 860px) {
-  .trail-hero .grid {
-    padding: 24px;
-  }
-
-  .trail-hero .top .brand-lockup,
-  .trail-hero .top .author {
-    flex: 0 0 auto;
-  }
-
-  .trail-hero .top .rule {
-    min-width: 24px;
-  }
-
-  .trail-hero .mid {
-    align-items: flex-end;
-    padding-bottom: 32px;
-  }
-
-  .trail-hero .lede {
-    display: block;
-    max-width: none;
-  }
-
-  .trail-hero .lede h1 {
-    font-size: 30px;
-  }
-
-  .trail-hero .lede-body {
-    margin-top: 32px;
-  }
-
-  .trail-hero .lede-body::before {
-    top: -16px;
-  }
-
-  .trail-hero .lede .cta {
-    margin-bottom: 0;
-  }
-
-  .trail-hero .bottom {
-    grid-template-columns: 1fr;
-    margin-top: 32px;
-  }
-
-  .trail-hero .bottom div:nth-child(n + 2) {
-    display: none;
-  }
-}
-
-/* 第一次进入首屏：文字按层级依次浮起，图形和 canvas 不动。 */
-@keyframes hero-intro-in {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes hero-intro-out {
-  from {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  to {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-}
-
-.trail-hero[data-intro='true'] .top,
-.trail-hero[data-intro='true'] .lede h1,
-.trail-hero[data-intro='true'] .lede-body p,
-.trail-hero[data-intro='true'] .lede .cta,
-.trail-hero[data-intro='true'] .bottom > div {
-  animation: hero-intro-in 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.trail-hero[data-intro='true'] .top {
-  animation-delay: 40ms;
-}
-
-.trail-hero[data-intro='true'] .lede h1 {
-  animation-delay: 100ms;
-}
-
-.trail-hero[data-intro='true'] .lede-body p {
-  animation-delay: 180ms;
-}
-
-.trail-hero[data-intro='true'] .lede .cta {
-  animation-delay: 260ms;
-}
-
-.trail-hero[data-intro='true'] .bottom > div:nth-child(1) {
-  animation-delay: 320ms;
-}
-
-.trail-hero[data-intro='true'] .bottom > div:nth-child(2) {
-  animation-delay: 360ms;
-}
-
-.trail-hero[data-intro='true'] .bottom > div:nth-child(3) {
-  animation-delay: 400ms;
-}
-
-.trail-hero[data-leaving='true'] .grid {
-  animation: hero-intro-out 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  z-index: -1;
   pointer-events: none;
 }
 
-/* 退场时先用纸色盖住暗底，再跳 Auth，避免暗→亮的硬闪。 */
-.trail-hero .hero-curtain {
-  position: fixed;
+.landing-orbit::before {
+  position: absolute;
   inset: 0;
-  z-index: 20;
-  background: var(--paper);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  background: repeating-radial-gradient(circle at 78% 50%, transparent 0 54px, #c6d3e913 55px, transparent 56px 77px);
+  mask-image: linear-gradient(to right, transparent 16%, #000 70%);
+  content: '';
 }
 
-.trail-hero[data-leaving='true'] .hero-curtain {
-  opacity: 1;
+.landing-orbit .trail-hero-scene { position: relative; }
+
+.landing-orbit .trail-hero-fallback {
+  position: absolute;
+  top: 50%;
+  right: clamp(-100px, 1vw, 36px);
+  width: clamp(280px, 49vw, 740px);
+  transform: translateY(-49%);
+  filter: grayscale(0.8) brightness(0.62);
+  opacity: 0.34;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .trail-hero[data-intro='true'] .top,
-  .trail-hero[data-intro='true'] .lede h1,
-  .trail-hero[data-intro='true'] .lede-body p,
-  .trail-hero[data-intro='true'] .lede .cta,
-  .trail-hero[data-intro='true'] .bottom > div {
-    animation: none;
+@media (max-aspect-ratio: 1/1) {
+  .landing-orbit .trail-hero-scene::after {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 100% 34% at center, #10151fe0 10%, #10151fa6 48%, transparent 100%);
+    content: '';
+  }
+}
+
+@media (max-width: 639px) {
+  .dashboard-orbit {
+    right: -14%;
+    opacity: 0.27;
+    width: 65%;
   }
 
-  .trail-hero[data-leaving='true'] .grid {
-    animation: none;
-  }
-
-  .trail-hero .hero-curtain {
-    transition: none;
-  }
+  .landing-orbit .trail-hero-fallback { top: 58%; right: -22%; opacity: 0.22; }
+  .landing-orbit::before { mask-image: linear-gradient(125deg, transparent 5%, #000 82%); }
 }

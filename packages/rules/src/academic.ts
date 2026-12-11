@@ -126,7 +126,7 @@ export function curriculumProgress(curriculum: Curriculum, courses: CourseRecord
     };
   });
 
-  const required = curriculum.totalRequiredCredits ?? categories.reduce((sum, item) => sum + item.required, 0);
+  const required = categories.reduce((sum, item) => sum + item.required, 0);
   const earned = categories.reduce((sum, item) => sum + item.earned, 0);
   const inProgress = categories.reduce((sum, item) => sum + item.inProgress, 0);
   return {

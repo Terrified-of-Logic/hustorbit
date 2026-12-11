@@ -3,7 +3,7 @@ import { KandinskyArt } from '@/components/KandinskyArt';
 import { Logo } from '@/components/Logo';
 
 /** 登录左侧的品牌面板：亮纸 + 康定斯基构成，小屏隐藏。 */
-export function BrandPanel() {
+export function BrandPanel({ caption }: { caption?: string }) {
   const reduce = useReducedMotion();
 
   return (
@@ -46,7 +46,7 @@ export function BrandPanel() {
         transition={{ duration: 0.2, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
         className="meta-zh relative z-10"
       >
-        演示版 · 页面数据均为示例
+        {caption ?? '演示版 · 页面数据均为示例'}
       </motion.p>
     </div>
   );

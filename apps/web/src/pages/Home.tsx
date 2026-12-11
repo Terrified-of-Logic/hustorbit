@@ -1,87 +1,202 @@
+import { Timetable } from '@/modules/courses/Timetable';
 import { useState } from 'react';
-import { Link } from 'react-router';
-import { diffDays, rankCompetitions } from '@hustorbit/rules';
-import { useApp, useBingyan, useData, usePlan, useProfile } from '@/app/store';
-import { matchCurriculum, useAcademicCatalog } from '@/app/academic-data';
+import { CalendarDays, EyeOff, FileCheck2, Users } from 'lucide-react';
+import { Link, useOutletContext } from 'react-router';
+import { presentCompetition, weightedScore, type CourseRecord } from '@hustorbit/rules';
+import { matchCurriculum, policyRecords, useAcademicCatalog } from '@/app/academic-data';
+import { describeError } from '@/app/api';
 import { useResource } from '@/app/resources';
-import { PageHeader, SectionCard } from '@/components/common';
+import { useApp, useBingyan, useData, useProfile } from '@/app/store';
+import type { WorkspaceOutlet } from '@/components/AppShell';
+import { ChatPanel } from '@/components/ChatPanel';
+import { DashboardHero, DashboardLink, DashboardMetric, DashboardPanel } from '@/components/Dashboard';
+import { DisclosureSummary, StateBanner } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { dateTime } from '@/lib/format';
+import { dateTime, score, shortDate } from '@/lib/format';
+import { isOpen } from '@/modules/competitions/labels';
 
-interface HotPost { id: string; title: string; content: string; publisher: { nickname: string }; publish_time: string }
+type HotPost = { id: string; title: string; content: string; publisher: string; publishedAt: string };
+type HotSearchPost = { id: string; title: string; content: string; publisher: { nickname: string }; publish_time: string };
+type HomeCard = { id: string; type: 'competition' | 'material'; title: string; targetId: string; reason: string; dueDate?: string; url?: string };
 
-function CampusHot() {
+interface HomeData {
+  personalized: boolean;
+  cards: HomeCard[];
+  hot: HotPost[];
+  progress?: { title: string; earned: number; inProgress: number; gap: number } | null;
+}
+
+const credit = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 });
+const workday = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', weekday: 'long', timeZone: 'Asia/Shanghai' });
+
+function AcademicProgress({ progress, loading, courses }: { progress: HomeData['progress']; loading: boolean; courses: CourseRecord[] }) {
+  const { target, profileRecord } = useApp();
+  const { choices, items, details, policy, published, curriculum, assigned, modules, precision } = useAcademicCatalog();
+  const counted = policyRecords(matchCurriculum(courses, curriculum, assigned, modules), published, profileRecord?.enrollmentYear);
+  const { weighted } = weightedScore(counted, policy);
+
+  return (
+    <DashboardPanel title="学业进度" accent="academic" action={<DashboardLink to="/app/academic">查看</DashboardLink>}>
+      {progress ? <>
+        <div className="flex items-baseline justify-between gap-2">
+          <p className="text-sm">已修学分 <strong className="ml-1 text-[30px] font-semibold text-academic tabular-nums">{credit.format(progress.earned)}</strong></p>
+          <p className="text-sm text-ink-2">{progress.gap ? `差 ${credit.format(progress.gap)} 学分` : '已达学分门槛'}</p>
+        </div>
+        <progress aria-label="已修学分进度" value={progress.earned} max={progress.earned + progress.gap || 1} className="dashboard-progress" />
+        <div className="flex flex-wrap justify-between gap-2 text-sm text-ink-2">
+          <span>{progress.title}</span><span>在修 {credit.format(progress.inProgress)} 学分</span>
+        </div>
+      </> : <p className="text-sm text-ink-2">
+        {loading || choices.loading || details.loading ? '正在读取学分…' : choices.error || details.error ? '培养方案读取失败'
+          : details.data ? '暂无学分进度' : items.length > 1 ? '选择班型后查看进度' : '暂无适用培养方案'}
+      </p>}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/45 pt-3 text-sm">
+        <span className="flex flex-wrap gap-x-3 tabular-nums">
+          <span>当前加权 <strong className="text-academic">{score(weighted, precision)}</strong></span>
+          <span>目标 <strong className="text-academic">{target}</strong></span>
+        </span>
+        <DashboardLink to="/app/academic">推演加权</DashboardLink>
+      </div>
+    </DashboardPanel>
+  );
+}
+
+function CampusHot({ posts }: { posts: HotPost[] }) {
   const { api, account } = useApp();
-  const { status } = useBingyan();
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
-  const hot = useResource<{ items: HotPost[] }>(api, status === 'connected'
-    ? query ? `/bingyan/hot/search?${new URLSearchParams({ q: query, page_size: '5' })}`
-      : '/bingyan/hot/posts?page_size=5'
-    : null, account?.id);
-  return <SectionCard title="校园热点">
-    <details className="space-y-2">
-      <summary className="cursor-pointer text-sm">查看热点</summary>
-      {status === 'connected' ? <>
-        <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); setQuery(search.trim()); }}>
-          <Input aria-label="搜索校园热点" value={search} maxLength={100} onChange={(event) => setSearch(event.target.value)} />
-          <Button size="sm">搜索热点</Button>
-        </form>
-        {hot.loading ? <p role="status">正在读取热点…</p> : null}
-        {hot.error ? <p role="alert">{hot.error}</p> : null}
-        <ul className="divide-y">{(hot.data?.items ?? []).map((item) => <li className="space-y-1 py-2 text-sm" key={item.id}>
-          <span className="font-medium">{item.title}</span>
-          <p>{item.content.length > 160 ? `${item.content.slice(0, 160)}…` : item.content}</p>
-          <p className="text-xs text-muted-foreground">{item.publisher.nickname} · {dateTime(item.publish_time)}</p>
-        </li>)}</ul>
-        <p className="text-xs text-muted-foreground">{hot.data?.items.length === 0 ? '暂无匹配热点。' : ''}完整动态可在 Hustoday 查看。</p>
-      </> : <Link className="text-sm underline" to="/app/courses">连接冰岩后查看</Link>}
-    </details>
-  </SectionCard>;
+  const hot = useResource<{ items: HotSearchPost[] }>(api, query
+    ? `/bingyan/hot/search?${new URLSearchParams({ q: query, page_size: '5' })}` : null, account?.id);
+  const items = query ? (hot.data?.items ?? []).map((item) => ({
+    ...item, publisher: item.publisher.nickname, publishedAt: item.publish_time,
+  })) : posts;
+
+  return (
+    <DashboardPanel title="校园热点">
+      <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); setQuery(search.trim()); }}>
+        <Input aria-label="搜索校园热点" placeholder="搜索热点" value={search} maxLength={100} onChange={(event) => setSearch(event.target.value)} />
+        <Button variant="outline" size="sm">搜索</Button>
+      </form>
+      {hot.loading ? <p role="status" className="mt-3 text-sm">正在搜索…</p> : null}
+      {hot.error ? <p role="alert" className="mt-3 text-sm">{hot.error} <Button size="sm" onClick={hot.reload}>重试</Button></p> : null}
+      {!items.length && !hot.loading && !hot.error ? <p className="mt-3 text-sm text-ink-2">暂无热点</p> : null}
+      {items.length ? <ul className="dashboard-list mt-2">
+        {items.map((item) => <li key={item.id} className="py-2 text-sm">
+          <details>
+            <DisclosureSummary>{item.title}</DisclosureSummary>
+            <p className="mt-1 break-words">{item.content}</p>
+            <p className="mt-1 text-ink-2">{item.publisher} · {dateTime(item.publishedAt)}</p>
+          </details>
+        </li>)}
+      </ul> : null}
+    </DashboardPanel>
+  );
 }
 
 export function HomePage() {
-  const { personalization } = useApp();
-  const { profile } = useProfile();
-  const { today, competitions, loading, error } = useData();
-  const { items } = usePlan();
-  const { courses } = useBingyan();
-  const { curriculum, details, policy } = useAcademicCatalog();
-  const open = competitions.filter((competition) => competition.status === 'open');
-  const upcoming = items.filter((competition) => competition.status === 'open' && competition.registrationEnd &&
-    diffDays(competition.registrationEnd, today) >= 0 && diffDays(competition.registrationEnd, today) <= 7);
-  const ranked = profile && personalization ? rankCompetitions(profile, open, policy, { today }) : [];
-  const cards = ranked.length && personalization
-    ? ranked.slice(0, 4).map((item) => ({ competition: item.competition, reason: item.whyYou[0] }))
-    : [...open].sort((left, right) => (left.registrationEnd || '9999').localeCompare(right.registrationEnd || '9999'))
-      .slice(0, 4).map((competition) => ({ competition, reason: '当前可报名' }));
-  const current = matchCurriculum(courses, curriculum).filter((course) => course.status === 'in_progress');
-  return <div className="space-y-6">
-    <PageHeader title="首页" description="查看报名提醒、课程和学业进度" accent="brand" variant="bar" />
-    <SectionCard title="临期收藏" actions={<Button asChild variant="outline" size="sm"><Link to="/app/plan">备战计划</Link></Button>}>
-      {upcoming.length ? <ul className="space-y-2 text-sm">{upcoming.map((item) => (
-        <li key={item.id}>{item.name} · {item.registrationEnd} 截止</li>
-      ))}</ul> : <p className="text-sm text-muted-foreground">近 7 天暂无收藏赛事截止</p>}
-    </SectionCard>
-    <SectionCard title={personalization ? '推荐比赛' : '可报名比赛'} actions={<Button asChild variant="outline" size="sm"><Link to="/app/competitions">查看比赛</Link></Button>}>
-      {loading ? <p role="status">正在读取比赛…</p> : error ? <p role="alert">{error}</p> : cards.length ? <ul className="divide-y">
-        {cards.map(({ competition, reason }) => <li key={competition.id} className="py-2 text-sm">
-          <Link className="font-medium underline-offset-2 hover:underline" to={`/app/competitions?q=${encodeURIComponent(competition.name)}`}>{competition.name}</Link>
-          <p className="text-muted-foreground">{reason}{competition.registrationEnd ? ` · ${competition.registrationEnd} 截止` : ''}</p>
-        </li>)}
-      </ul> : <p className="text-sm">当前暂无可报名比赛</p>}
-    </SectionCard>
-    <div className="grid gap-4 sm:grid-cols-2">
-      <SectionCard title="本学期课程">
-        <p className="mb-2 text-sm">{current.length ? `${current.length} 门在修课` : '暂无在修课程'}</p>
-        <Link className="text-sm underline" to="/app/courses">查看课程与资料</Link>
-      </SectionCard>
-      <SectionCard title="学业进度">
-        <p className="mb-2 text-sm">{details.data ? `${curriculum.major} · ${curriculum.version}` : '核对适用培养方案和加权口径'}</p>
-        <Link className="text-sm underline" to="/app/academic">查看学业</Link>
-      </SectionCard>
+  const { openChat } = useOutletContext<WorkspaceOutlet>();
+  const { api, planningRevision, recommendationScope } = useApp();
+  const { record } = useProfile();
+  const catalog = useData();
+  const { courses, status, feed, draftCourses } = useBingyan();
+  const home = useResource<HomeData>(api, '/home', `${recommendationScope}:${planningRevision}`);
+  const [error, setError] = useState('');
+  const [hiding, setHiding] = useState<string>();
+  const cards = home.data?.cards ?? [];
+  const competitions = cards.filter((card) => card.type === 'competition');
+  const materials = cards.filter((card) => card.type === 'material');
+  const current = courses.filter((course) => course.status === 'in_progress');
+  const courseLoading = feed.loading || draftCourses.loading;
+  const courseError = feed.error ?? draftCourses.error;
+  const open = catalog.competitions.filter((item) => isOpen(presentCompetition(item, catalog.today))).length;
+  const context = [record?.college, record?.major, record?.grade].filter(Boolean).join(' · ');
+
+  async function hide(id: string) {
+    setHiding(id);
+    setError('');
+    try {
+      await api(`/recommendations/${encodeURIComponent(id)}/hide`, { method: 'POST' });
+      home.reload();
+    } catch (cause) {
+      setError(describeError(cause));
+    } finally {
+      setHiding(undefined);
+    }
+  }
+
+  function hideButton(card: HomeCard) {
+    return <Button size="icon-sm" variant="ghost" className="text-ink-2" disabled={Boolean(hiding)}
+      aria-label={`隐藏推荐 ${card.title}`} title="隐藏推荐" onClick={() => void hide(card.id)}><EyeOff /></Button>;
+  }
+
+  return (
+    <div className="space-y-4">
+      <DashboardHero title="我的工作台" context={[workday.format(new Date()), context].filter(Boolean).join(' · ')}>
+        <Link to="/app/plan" className="dashboard-shortcut"><CalendarDays aria-hidden />备战计划</Link>
+        <Link to="/app/teams" className="dashboard-shortcut"><Users aria-hidden />组队</Link>
+        <Link to="/app/recommendation" className="dashboard-shortcut"><FileCheck2 aria-hidden />推免认定</Link>
+      </DashboardHero>
+
+      <div className="dashboard-metrics" aria-label="工作台概览" role="group">
+        <DashboardMetric label="可报名" value={catalog.loading || catalog.error ? '—' : open} to="/app/competitions#open" accent="competition" />
+        <DashboardMetric label="在修课程" value={courseLoading || courseError ? '—' : current.length} to="/app/courses" accent="course" />
+        <DashboardMetric label="已修学分" value={home.data?.progress ? credit.format(home.data.progress.earned) : '—'} to="/app/academic" accent="academic" />
+      </div>
+
+      {home.error ? <StateBanner kind="error" title="工作台读取失败" description={home.error}
+        action={<Button size="sm" onClick={home.reload}>重试</Button>} /> : null}
+      {error ? <p role="alert" className="text-sm text-destructive-ink">{error}</p> : null}
+
+      <div className="dashboard-columns">
+        <div className="dashboard-column">
+          <ChatPanel onExpand={openChat} />
+          <DashboardPanel title={home.data?.personalized ? '推荐比赛' : '可报名比赛'} accent="competition"
+            action={<DashboardLink to="/app/competitions">全部比赛</DashboardLink>}>
+            {home.loading && !home.data ? <p role="status" className="text-sm text-ink-2">正在读取比赛…</p> : null}
+            {home.data && !competitions.length ? <p className="text-sm text-ink-2">暂无可报名推荐</p> : null}
+            {competitions.length ? <ul className="dashboard-list">{competitions.map((card) => (
+              <li key={card.id} className="dashboard-row">
+                <div className="min-w-0">
+                  <Link className="font-medium hover:underline" to={`/app/competitions?detail=${encodeURIComponent(card.targetId)}`}>{card.title}</Link>
+                  {home.data?.personalized && card.reason ? <p className="text-ink-2">{card.reason}</p> : null}
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {card.dueDate ? <span className="text-ink-2">{shortDate(card.dueDate)} 截止</span> : null}
+                  {hideButton(card)}
+                </div>
+              </li>
+            ))}</ul> : null}
+          </DashboardPanel>
+        </div>
+
+        <div className="dashboard-column">
+          <AcademicProgress progress={home.data?.progress} loading={home.loading && !home.data} courses={courses} />
+          <DashboardPanel title="在修课程" accent="course" action={<DashboardLink to="/app/courses">全部课程</DashboardLink>}>
+            {courseError ? <p role="alert" className="text-sm text-destructive-ink">{courseError}</p> : null}
+            {courseLoading && !current.length ? <p role="status" className="text-sm text-ink-2">正在读取课程…</p> : null}
+            {!courseLoading && !courseError && !current.length ? <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm text-ink-2">暂无在修课程</p>
+              <DashboardLink to="/app/courses">{status === 'connected' ? '录入课程' : '连接冰岩或录入课程'}</DashboardLink>
+            </div> : null}
+            {current.length ? <ul className="dashboard-list">{current.slice(0, 4).map((course) => <li key={course.id} className="dashboard-row">
+              <span className="font-medium">{course.name}</span>
+              <span className="shrink-0 text-ink-2">{course.credits ? `${course.credits} 学分` : '暂无匹配学分'}</span>
+            </li>)}</ul> : null}
+            {materials.length ? <div className="mt-4 border-t border-line/45 pt-3">
+              <h3 className="mb-1 text-sm font-semibold">本学期资料</h3>
+              <ul className="dashboard-list">{materials.map((card) => <li key={card.id} className="dashboard-row">
+                {card.url ? <a className="font-medium underline-offset-4 hover:underline" href={card.url} target="_blank" rel="noreferrer">{card.title}</a>
+                  : <Link className="font-medium hover:underline" to="/app/courses">{card.title}</Link>}
+                {hideButton(card)}
+              </li>)}</ul>
+            </div> : null}
+          </DashboardPanel>
+
+          {status === 'connected' ? <CampusHot posts={home.data?.hot ?? []} /> : null}
+        </div>
+      </div>
+      <Timetable />
     </div>
-    <CampusHot />
-  </div>;
+  );
 }

@@ -1,4 +1,4 @@
-import type { Grade } from '@hustorbit/rules';
+import type { CategoryProgress, Grade } from '@hustorbit/rules';
 
 export interface Account {
   id: string;
@@ -22,7 +22,8 @@ export interface ProfileInput {
 }
 
 export interface ProfileRecord extends ProfileInput {
-  meta: Record<string, { source: 'user' | 'bingyan' | 'ai' | 'derived'; confirmedAt?: string }>;
+  version?: number;
+  meta: Record<string, { source: 'user' | 'bingyan' | 'ai' | 'derived'; confirmedAt?: string; automatic?: boolean; updatedAt?: string }>;
 }
 
 export interface AIConsent {
@@ -31,10 +32,12 @@ export interface AIConsent {
   shareGrades: boolean;
   shareSchedule: boolean;
   extractProfile: boolean;
+  autoApplyProfile: boolean;
 }
 
 export interface Me {
   account: Account;
+  roles: ('student' | 'operator' | 'admin')[];
   profile: ProfileRecord | null;
   consent: AIConsent;
   binding: Binding;
@@ -43,17 +46,89 @@ export interface Me {
 
 export type CandidateField = 'interests' | 'weeklyHours' | 'teamPreference' | 'improveCourses' | 'target' | 'recommendationIntent';
 
+export type CandidateValue = string | string[] | number | boolean | null;
+
 export interface Candidate {
   id: string;
   field: CandidateField;
-  value: string | string[] | number | boolean;
+  /** add、remove 只用于列表字段；单值字段只有 set */
+  op: 'add' | 'remove' | 'set';
+  /** profile 改长期画像；week 只影响本周的每周投入 */
+  scope: 'profile' | 'week';
+  weekStart?: string;
+  /** 接受后字段的新值 */
+  value: CandidateValue;
+  /** 消息里点名的内容：新增项、要移除的项，或 set 的整值 */
+  delta: CandidateValue;
+  /** 接受前的值 */
+  previous: CandidateValue;
   sourceMessageId: string;
+}
+
+/** 提取器没法确定是哪一项时留下的问题，不猜。 */
+export interface Clarification {
+  id: string;
+  question: string;
+  fields: CandidateField[];
+  sourceMessageId: string;
+}
+
+export interface AgentCourse {
+  id: string;
+  name: string;
+  term?: string;
+  credits: number;
+}
+
+export interface AgentAcademicContext {
+  weighted?: { score: number | null; credits: number; courses: number };
+  target?: number;
+  policyId: string;
+  policyLabel?: string;
+  precision: number;
+  progress?: {
+    curriculumId: string;
+    version: string;
+    required: number;
+    earned: number;
+    inProgress: number;
+    remaining: number;
+    categories: Omit<CategoryProgress, 'percent'>[];
+  };
+  requiredAverage?: number;
+  inProgress?: AgentCourse[];
+}
+
+export interface AgentScenarioDraft {
+  id: string;
+  name: string;
+  policyId: string;
+  precision: number;
+  weighted: number;
+  credits: number;
+  courses: (AgentCourse & { expected: number })[];
+}
+
+export interface AgentPlanDraft {
+  competitionId: string;
+  name: string;
+  version: number;
+  weeklyHours?: number;
+  tasks: PlanTask[];
+}
+
+export interface AgentHistoryTurn {
+  message: string;
+  reply: string;
+  proof: string;
 }
 
 export interface ChatTurn {
   message: string;
   sessionId: string;
   messageId: string;
+  academic?: AgentAcademicContext;
+  history?: AgentHistoryTurn[];
 }
 
 export interface ChatSource {
@@ -63,7 +138,10 @@ export interface ChatSource {
 
 export interface ChatAnswer {
   answer: string;
+  historyProof?: string;
   sources: ChatSource[];
+  scenarioDraft?: AgentScenarioDraft;
+  planDraft?: AgentPlanDraft;
 }
 
 export class ApiError extends Error {
@@ -77,7 +155,7 @@ export class ApiError extends Error {
   }
 }
 
-type RequestOptions = { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; body?: unknown; signal?: AbortSignal };
+type RequestOptions = { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; signal?: AbortSignal };
 export type ApiRequest = <T>(path: string, options?: RequestOptions) => Promise<T>;
 
 export async function request<T>(path: string, { method = 'GET', body, signal }: RequestOptions = {}, token?: string): Promise<T> {
@@ -128,6 +206,7 @@ export interface PlanTask {
 }
 
 export interface PlanRecord {
+  updatedAt: string;
   officialNodes: OfficialNode[];
   tasks: PlanTask[];
   assumptions: { weeklyHours?: number; unannouncedNodes: string[] };
@@ -163,14 +242,16 @@ export interface CourseFeed {
   binding: Binding;
   stale: boolean;
   notice: { code: string; retryAfterSeconds?: number } | null;
-  term: { id: string; name: string; weeks: number; startDate?: string; endDate?: string; current?: boolean } | null;
+  term: { id: string; name: string; startDate: string; endDate: string; weeks: number; current: boolean } | null;
   schedule: SyncedCourse[];
   completed: SyncedCourse[];
-  exams?: { id: string; name: string; term: string; lessons: Lesson[] }[];
   events?: { name: string; date: string; period: number; content?: string }[];
 }
 
 export interface GradeRecord {
+  instructor?: string;
+  gradeLabel?: string;
+  gradedOn?: string;
   id: string;
   courseId?: string;
   courseCode?: string;
@@ -189,4 +270,26 @@ export interface ScenarioRecord {
   courseIds: string[];
   expected: Record<string, number>;
   stale: boolean;
+}
+
+export interface ManualCourse {
+  id: string;
+  name: string;
+  term: string;
+  credits: number;
+  category: import('@hustorbit/rules').CourseCategory;
+  courseCode: string;
+}
+
+export type NotificationKind = 'favorite_deadline_soon' | 'deadline_changed' | 'recognition_changed' | 'task_due';
+
+export interface StudentNotification {
+  id: string;
+  eventId: string;
+  eventType: NotificationKind;
+  targetId: string;
+  title: string;
+  dueDate: string | null;
+  createdAt: string;
+  read: boolean;
 }

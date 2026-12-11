@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { animate, motion, useReducedMotion } from 'framer-motion';
 import { cn } from 'cn';
-import { AlertTriangle, Info, XCircle } from 'lucide-react';
+import { AlertTriangle, ChevronDown, Info, XCircle } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { shortDate } from '@/lib/format';
@@ -81,48 +81,34 @@ export function PageHeader({
   kicker,
   actions,
   accent,
-  variant = 'line',
 }: {
   title: string;
   description?: string;
   kicker?: string;
   actions?: ReactNode;
-  /** 页面级模块色：line 画 2px 底边，bar 换成标题左侧的竖条。 */
   accent?: PageAccent;
-  variant?: 'line' | 'bar';
 }) {
-  const reduce = useReducedMotion();
-  const showBar = Boolean(accent && variant === 'bar');
-
   return (
-    <div
-      className={cn(
-        'flex flex-wrap items-end justify-between gap-4 pb-8',
-        accent && variant === 'line' ? 'border-b-2 border-solid' : 'border-b border-line-strong',
-      )}
-      style={accent && variant === 'line' ? { borderBottomColor: PAGE_ACCENT_VAR[accent] } : undefined}
-    >
-      <div className="space-y-3">
-        {kicker ? <div className="meta-zh">{kicker}</div> : null}
-        <div className="flex items-start gap-4">
-          {showBar ? (
-            <motion.span
-              aria-hidden
-              initial={reduce ? false : { opacity: 0, scaleY: 0.6 }}
-              animate={{ opacity: 1, scaleY: 1 }}
-              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="mt-0.5 block h-12 w-2 shrink-0 origin-top sm:h-14 sm:w-2.5"
-              style={{ backgroundColor: accent ? PAGE_ACCENT_VAR[accent] : undefined }}
-            />
-          ) : null}
-          <div className="min-w-0 space-y-2">
-            <h1 className="h2" style={{ letterSpacing: 0 }}>{title}</h1>
-            {description ? <p className="body-text max-w-2xl text-ink-2">{description}</p> : null}
-          </div>
+    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+      <div className="flex min-w-0 items-stretch gap-3">
+        {accent ? <span aria-hidden className="w-1.5 shrink-0" style={{ backgroundColor: PAGE_ACCENT_VAR[accent] }} /> : null}
+        <div className="min-w-0 space-y-1">
+          {kicker ? <div className="meta-zh">{kicker}</div> : null}
+          <h1 className="h2">{title}</h1>
+          {description ? <p className="body-text max-w-2xl text-ink-2">{description}</p> : null}
         </div>
       </div>
-      {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
-    </div>
+      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+    </header>
+  );
+}
+
+export function DisclosureSummary({ children, className, ...props }: ComponentProps<'summary'>) {
+  return (
+    <summary className={cn('disclosure-summary text-sm', className)} {...props}>
+      <span className="min-w-0 wrap-anywhere">{children}</span>
+      <ChevronDown aria-hidden="true" className="disclosure-chevron size-4 shrink-0 text-ink-2" />
+    </summary>
   );
 }
 
@@ -145,8 +131,8 @@ export function SectionCard({
   contentClassName?: string;
 }) {
   return (
-    <Card className={cn('[--card-spacing:--spacing(6)] lg:[--card-spacing:--spacing(8)]', className)}>
-      <CardHeader className="gap-3">
+    <Card className={className} style={accent ? { borderTop: `2px solid ${ACCENT_VAR[accent]}` } : undefined}>
+      <CardHeader>
         <CardTitle className="h3 flex items-center gap-2">
           {accent ? <AccentGlyph accent={accent} /> : null}
           {title}
@@ -226,7 +212,7 @@ export function ScoreRing({
         textAnchor="middle"
         dominantBaseline="central"
         className="fill-foreground font-normal tabular"
-        fontSize={Math.round(size * 0.28)}
+        fontSize={Math.round(size * 0.3)}
       >
         {Math.round(clamped)}
       </text>
@@ -234,12 +220,12 @@ export function ScoreRing({
   );
 }
 
-export function EmptyState({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
+export function EmptyState({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 bg-card px-6 py-12 text-center">
-      <div className="text-base font-normal">{title}</div>
-      <div className="max-w-md text-sm text-muted-foreground">{description}</div>
-      {action}
+    <div className="flex flex-col items-center justify-center gap-2 border border-dashed border-line bg-card px-4 py-8 text-center">
+      <div className="text-base font-medium">{title}</div>
+      {description ? <div className="max-w-md text-sm text-muted-foreground">{description}</div> : null}
+      {action ? <div className="mt-2">{action}</div> : null}
     </div>
   );
 }
@@ -268,30 +254,6 @@ export function StateBanner({
         {action ? <div className="mt-2">{action}</div> : null}
       </AlertDescription>
     </Alert>
-  );
-}
-
-/** 「为什么是你」和「为什么是现在」两组理由。 */
-export function ReasonList({ whyYou, whyNow }: { whyYou: string[]; whyNow: string[] }) {
-  return (
-    <div className="grid gap-3 text-[14px] leading-[24px] sm:grid-cols-2">
-      <div className="border-l-2 border-brand pl-3">
-        <div className="meta-zh">为什么是你</div>
-        <ul className="mt-1.5 space-y-1 text-ink-2">
-          {whyYou.map((reason) => (
-            <li key={reason}>{reason}</li>
-          ))}
-        </ul>
-      </div>
-      <div className="border-l-2 border-line-strong pl-3">
-        <div className="meta-zh">为什么是现在</div>
-        <ul className="mt-1.5 space-y-1 text-ink-2">
-          {whyNow.map((reason) => (
-            <li key={reason}>{reason}</li>
-          ))}
-        </ul>
-      </div>
-    </div>
   );
 }
 

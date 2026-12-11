@@ -4,7 +4,7 @@ import { Link, Navigate } from 'react-router';
 import { useApp } from '@/app/store';
 import { KandinskyArt } from '@/components/KandinskyArt';
 import { Reveal } from '@/components/common';
-import { TrailHero } from '@/components/TrailHero';
+import { LandingHero } from '@/components/LandingHero';
 import { Button } from '@/components/ui/button';
 
 function MiniTimeline({ color }: { color: string }) {
@@ -159,7 +159,7 @@ export function LandingPage() {
   return (
     <div className="min-h-screen bg-paper text-ink">
       <ScrollRail />
-      <TrailHero />
+      <LandingHero />
 
       <main>
         <section id="blocks" className="mx-auto w-full max-w-[1200px] px-6 py-20 lg:px-10 lg:py-28">

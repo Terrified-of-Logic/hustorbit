@@ -1,0 +1,51 @@
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { cn } from 'cn';
+import type { ReactNode } from 'react';
+import { Link } from 'react-router';
+import { AccentGlyph, type Accent } from './common';
+import { TrailHero } from './TrailHero';
+
+export function DashboardHero({ title, context, children }: { title: string; context?: string; children?: ReactNode }) {
+  return (
+    <header className="dashboard-hero">
+      <TrailHero />
+      <div className="relative z-10 min-w-0">
+        <h1>{title}</h1>
+        {context ? <p className="mt-2 text-sm text-night-ink/85">{context}</p> : null}
+        {children ? <div className="mt-5 flex flex-wrap items-center gap-3">{children}</div> : null}
+      </div>
+    </header>
+  );
+}
+
+export function DashboardMetric({ label, value, to, accent }: { label: string; value: ReactNode; to: string; accent: Accent }) {
+  return (
+    <Link to={to} className="dashboard-metric" data-accent={accent}>
+      <div className="flex items-center gap-2 text-sm font-medium">
+        <AccentGlyph accent={accent} /> {label}
+        <ArrowUpRight aria-hidden className="ml-auto size-4 shrink-0 text-ink-2" />
+      </div>
+      <div className="mt-2 text-[30px] leading-tight font-medium tabular-nums">{value}</div>
+    </Link>
+  );
+}
+
+export function DashboardPanel({ title, accent = 'brand', action, children, className }: {
+  title: string; accent?: Accent; action?: ReactNode; children: ReactNode; className?: string;
+}) {
+  return (
+    <section className={cn('dashboard-panel', className)} data-accent={accent}>
+      <header className="dashboard-panel-header">
+        <h2 className="flex items-center gap-2 text-base font-semibold"><AccentGlyph accent={accent} />{title}</h2>
+        {action}
+      </header>
+      <div className="dashboard-panel-body">{children}</div>
+    </section>
+  );
+}
+
+export function DashboardLink({ to, children }: { to: string; children: ReactNode }) {
+  return <Link to={to} className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-brand-deep underline-offset-4 hover:underline">
+    {children}<ArrowRight aria-hidden className="size-3.5" />
+  </Link>;
+}

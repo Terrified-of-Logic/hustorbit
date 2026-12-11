@@ -68,12 +68,6 @@ describe('curriculumProgress', () => {
     expect(elective?.percent).toBe(100);
     expect(elective?.remaining).toBe(0);
   });
-
-  it('有总学分口径时按总学分计算，不按模块求和', () => {
-    const withTotal = curriculumProgress({ ...curriculum(), totalRequiredCredits: 60 }, courses);
-    expect(withTotal.required).toBe(60);
-    expect(withTotal.remaining).toBe(60 - withTotal.earned);
-  });
 });
 
 describe('suggestedCourses', () => {

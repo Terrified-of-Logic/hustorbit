@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from 'cn';
 import { Check, Circle, Copy, Plus, UserPlus, X } from 'lucide-react';
 import { useSearchParams } from 'react-router';
-import { INTERESTS, collegeName } from '@hustorbit/data';
+import { INTERESTS } from '@hustorbit/data';
 import { buildPrepTimeline, competitionStatus } from '@hustorbit/rules';
 import type { Competition, Interest } from '@hustorbit/rules';
-import { useApp, useData, useProfile } from '@/app/store';
-import { readJson, writeJson } from '@/app/storage';
+import { useApp, useData } from '@/app/store';
+import { describeError } from '@/app/api';
+import { useResource } from '@/app/resources';
 import { EmptyState, PageHeader, Reveal, StateBanner } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -17,20 +18,12 @@ import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { shortDate, uid } from '@/lib/format';
-import { SAMPLE_TEAMS } from './samples';
+import { shortDate } from '@/lib/format';
 import type { Team, TeamMember } from './types';
 
 const STATUS_LABEL = { open: '报名中', closing: '即将截止', upcoming: '未开放报名', unannounced: '待公布', closed: '已截止' } as const;
 
 const AVATAR_TONES = ['bg-ink text-paper'];
-
-const teamsKey = (accountId: string) => `teams:${accountId}`;
-
-/** 队伍跟着账号存在本地；没存过就用示例队伍。 */
-function loadTeams(accountId: string | null): Team[] {
-  return accountId ? readJson<Team[]>(teamsKey(accountId), SAMPLE_TEAMS) : SAMPLE_TEAMS;
-}
 
 function toneOf(nickname: string): string {
   let hash = 0;
@@ -41,7 +34,7 @@ function toneOf(nickname: string): string {
 function Avatar({ member }: { member: TeamMember }) {
   return (
     <span
-      title={`${member.nickname} · ${member.college} · ${member.grade}`}
+      title={member.nickname}
       className={cn('flex size-7 shrink-0 items-center justify-center text-xs font-medium', toneOf(member.nickname))}
     >
       {member.nickname.slice(0, 1)}
@@ -67,6 +60,7 @@ function MyTeamCard({
   onToggleTask,
   onRemoveTask,
   onLeave,
+  onDecide,
 }: {
   team: Team;
   competition: Competition | undefined;
@@ -77,14 +71,18 @@ function MyTeamCard({
   onToggleTask: (taskId: string) => void;
   onRemoveTask: (taskId: string) => void;
   onLeave: () => void;
+  onDecide: (id: string, accept: boolean) => void;
 }) {
   const [taskTitle, setTaskTitle] = useState('');
   const [assignee, setAssignee] = useState('none');
   const [copied, setCopied] = useState(false);
+  // 卡片默认只留一行摘要：之前五段内容全展开，加三个队要滚约 2000px 才看得到「招募中」。
+  const [expanded, setExpanded] = useState(false);
 
   const isOwner = team.ownerId === meId;
   const nodes = competition ? buildPrepTimeline(competition, today) : [];
   const done = nodes.filter((node) => team.checked[node.id]).length;
+  const openTasks = team.tasks.filter((task) => !task.done).length;
 
   const copy = () => {
     void navigator.clipboard?.writeText(team.id);
@@ -94,9 +92,9 @@ function MyTeamCard({
 
   return (
     <Card className="relative">
+      <span aria-hidden className="absolute inset-x-0 top-0 h-0.5 bg-competition" />
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2">
-          <span aria-hidden className="size-2 shrink-0 bg-team" />
           {team.name}
           {isOwner ? <Badge variant="secondary">我发起的</Badge> : null}
           {competition ? <Badge variant="outline">{STATUS_LABEL[competitionStatus(competition, today)]}</Badge> : null}
@@ -105,14 +103,19 @@ function MyTeamCard({
           {competition ? `${competition.name} · 报名截止 ${competition.registrationEnd}` : '比赛信息暂缺'}
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-5">
+      <CardContent className="space-y-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+          <span className="tabular">成员 {team.members.length} / {team.maxSize}</span>
+          <span className="text-muted-foreground">{team.neededRoles.length > 0 ? `还在找：${team.neededRoles.join('、')}` : '角色已齐'}</span>
+          {nodes.length ? <span className="tabular text-muted-foreground">节点 {done} / {nodes.length}</span> : null}
+          <span className="tabular text-muted-foreground">待办任务 {openTasks}</span>
+          {isOwner && team.applications?.length ? <span className="font-medium">待审申请 {team.applications.length}</span> : null}
+          <Button variant="ghost" size="sm" className="ml-auto" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+            {expanded ? '收起' : '展开'}
+          </Button>
+        </div>
+        {expanded ? <>
         <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-            <span>
-              成员 {team.members.length} / {team.maxSize}
-            </span>
-            <span>{team.neededRoles.length > 0 ? `还在找：${team.neededRoles.join('、')}` : '角色已齐'}</span>
-          </div>
           <ul className="grid gap-2 sm:grid-cols-2">
             {team.members.map((member) => (
               <li key={member.id} className="flex items-center gap-2 rounded-lg bg-muted/50 px-2.5 py-2">
@@ -123,14 +126,20 @@ function MyTeamCard({
                     {member.id === meId ? '（我）' : ''}
                     {member.role === '队长' ? ' · 队长' : ''}
                   </div>
-                  <div className="truncate text-xs text-muted-foreground">
-                    {member.college} · {member.grade}
-                  </div>
                 </div>
               </li>
             ))}
           </ul>
         </div>
+
+        {isOwner && team.applications?.length ? <div className="space-y-2">
+          <h3 className="text-sm font-medium">入队申请</h3>
+          <ul className="divide-y">{team.applications.map((item) => <li key={item.userId} className="flex flex-wrap items-center gap-2 py-2 text-sm">
+            <span className="min-w-0 flex-1 break-words">{item.nickname}</span>
+            <Button size="sm" variant="outline" onClick={() => onDecide(item.userId, false)}>拒绝</Button>
+            <Button size="sm" onClick={() => onDecide(item.userId, true)}>同意加入</Button>
+          </li>)}</ul>
+        </div> : null}
 
         {nodes.length > 0 ? (
           <div className="space-y-2">
@@ -151,7 +160,7 @@ function MyTeamCard({
                       role="checkbox"
                       aria-checked={checked}
                       onClick={() => onToggleNode(node.id)}
-                      className="flex w-full items-start gap-2 rounded-md px-1.5 py-1.5 text-left transition-colors hover:bg-muted"
+                      className="control-focus flex min-h-10 w-full cursor-pointer items-start gap-2 px-2 py-2 text-left transition-colors hover:bg-brand-soft"
                     >
                       {checked ? (
                         <Check className="mt-0.5 size-4 shrink-0 text-success" />
@@ -162,9 +171,7 @@ function MyTeamCard({
                         <span className={cn('text-sm', checked && 'text-muted-foreground line-through')}>{node.title}</span>
                         <span className="ml-2 text-xs text-muted-foreground tabular-nums">{shortDate(node.date)}</span>
                         {node.past ? (
-                          <Badge variant="outline" className="ml-2 text-[11px] leading-[16px] text-muted-foreground">
-                            已过期
-                          </Badge>
+                          <Badge variant="outline" className="ml-2 text-muted-foreground">已过期</Badge>
                         ) : null}
                         <span className="block text-xs text-muted-foreground">{node.note}</span>
                       </span>
@@ -183,22 +190,23 @@ function MyTeamCard({
           ) : (
             <ul className="space-y-1">
               {team.tasks.map((task) => (
-                <li key={task.id} className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-muted">
+                <li key={task.id} className="flex items-center gap-1 hover:bg-brand-soft">
+                  {/* 整行是勾选热区；之前只有 16×16 的图标可点，紧挨着删除键。 */}
                   <button
                     type="button"
                     role="checkbox"
                     aria-checked={task.done}
                     aria-label={`完成 ${task.title}`}
                     onClick={() => onToggleTask(task.id)}
-                    className="text-muted-foreground"
+                    className="control-focus flex min-h-10 min-w-0 flex-1 cursor-pointer items-center gap-2 px-2 text-left"
                   >
-                    {task.done ? <Check className="size-4 text-success" /> : <Circle className="size-4" />}
+                    {task.done ? <Check className="size-4 shrink-0 text-success" /> : <Circle className="size-4 shrink-0 text-muted-foreground" />}
+                    <span className={cn('min-w-0 flex-1 text-sm', task.done && 'text-muted-foreground line-through')}>{task.title}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      {team.members.find((member) => member.id === task.assigneeId)?.nickname ?? '未认领'}
+                    </span>
                   </button>
-                  <span className={cn('min-w-0 flex-1 text-sm', task.done && 'text-muted-foreground line-through')}>{task.title}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {team.members.find((member) => member.id === task.assigneeId)?.nickname ?? '未认领'}
-                  </span>
-                  <Button variant="ghost" size="icon-xs" aria-label={`删除任务 ${task.title}`} onClick={() => onRemoveTask(task.id)}>
+                  <Button variant="ghost" size="icon-sm" aria-label={`删除任务 ${task.title}`} onClick={() => onRemoveTask(task.id)}>
                     <X />
                   </Button>
                 </li>
@@ -217,7 +225,7 @@ function MyTeamCard({
           >
             <Input className="min-w-[160px] flex-1" value={taskTitle} placeholder="新任务" onChange={(event) => setTaskTitle(event.target.value)} />
             <Select value={assignee} onValueChange={setAssignee}>
-              <SelectTrigger className="w-28">
+              <SelectTrigger className="min-w-32 flex-1 sm:flex-none">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -229,7 +237,7 @@ function MyTeamCard({
                 ))}
               </SelectContent>
             </Select>
-            <Button type="submit" variant="outline" size="sm">
+            <Button type="submit" variant="outline">
               <Plus className="size-3.5" />
               添加
             </Button>
@@ -250,6 +258,7 @@ function MyTeamCard({
             {isOwner ? (team.members.length > 1 ? '退出并转让' : '解散队伍') : '退出队伍'}
           </Button>
         </div>
+        </> : null}
       </CardContent>
     </Card>
   );
@@ -266,7 +275,8 @@ function RecruitCard({
   today: string;
   onJoin: () => void;
 }) {
-  const full = team.members.length >= team.maxSize;
+  const memberCount = team.memberCount ?? team.members.length;
+  const full = memberCount >= team.maxSize;
   const owner = team.members.find((member) => member.id === team.ownerId);
   return (
     <Card className="flex h-full flex-col motion-safe:transition-transform motion-safe:duration-200 motion-safe:hover:-translate-y-0.5">
@@ -288,15 +298,17 @@ function RecruitCard({
         ) : null}
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <span>
-            {team.members.length} / {team.maxSize} 人
+            {memberCount} / {team.maxSize} 人
           </span>
           <span>·</span>
           <span>{team.neededRoles.length > 0 ? `缺 ${team.neededRoles.join('、')}` : '角色已齐'}</span>
         </div>
         <div className="mt-auto">
-          <Button size="sm" variant="outline" className="w-full" disabled={full} data-action="join" onClick={onJoin}>
-            {full ? '已满员' : '加入'}
-          </Button>
+          {full ? <p className="text-sm text-muted-foreground">已满员</p> : (
+            <Button size="sm" variant="outline" className="w-full" disabled={team.applicationStatus === 'pending'} data-action="join" onClick={onJoin}>
+              {team.applicationStatus === 'pending' ? '等待队长审核' : team.applicationStatus === 'rejected' ? '重新申请' : '申请加入'}
+            </Button>
+          )}
         </div>
       </CardContent>
     </Card>
@@ -426,128 +438,82 @@ function CreateTeamDialog({
 }
 
 export function TeamsPage() {
-  const { account } = useApp();
-  const { profile } = useProfile();
+  const { account, api } = useApp();
   const { competitions, today, error } = useData();
   const [searchParams, setSearchParams] = useSearchParams();
   const filterId = searchParams.get('competition');
-
-  const [teams, setTeams] = useState<Team[]>(() => loadTeams(account?.id ?? null));
+  const list = useResource<{ items: Team[] }>(api,
+    `/teams${filterId ? `?${new URLSearchParams({ competitionId: filterId })}` : ''}`, account?.id);
   const [createOpen, setCreateOpen] = useState(false);
   const [leaving, setLeaving] = useState<Team | null>(null);
   const [joinCode, setJoinCode] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
+  const [failure, setFailure] = useState('');
+  const lock = useRef(false);
 
-  useEffect(() => {
-    setTeams(loadTeams(account?.id ?? null));
-  }, [account?.id]);
-
-  const save = (next: Team[]) => {
-    setTeams(next);
-    if (account) writeJson(teamsKey(account.id), next);
-  };
-
-  const me = useMemo<TeamMember | null>(
-    () =>
-      account && profile
-        ? {
-            id: account.id,
-            nickname: account.nickname,
-            college: collegeName(profile.college),
-            grade: profile.grade,
-            interests: INTERESTS.filter((interest) => profile.interests.includes(interest)),
-            role: '队员',
-          }
-        : null,
-    [account, profile],
-  );
-
+  const teams = list.data?.items ?? [];
   const byId = useMemo(() => new Map(competitions.map((item) => [item.id, item])), [competitions]);
-  const isMine = (team: Team) => me !== null && team.members.some((member) => member.id === me.id);
-  const myTeams = teams.filter(isMine);
-  const recruiting = teams.filter((team) => !isMine(team) && (!filterId || team.competitionId === filterId));
+  const myTeams = teams.filter((team) => team.mine);
+  const recruiting = teams.filter((team) => !team.mine);
   const filterCompetition = filterId ? byId.get(filterId) : undefined;
+  const meID = account?.id ?? '';
 
-  const updateTeam = (id: string, patch: (team: Team) => Team) => {
-    save(teams.map((team) => (team.id === id ? patch(team) : team)));
-  };
+  async function mutate<T>(path: string, options: Parameters<typeof api>[1]): Promise<T | undefined> {
+    if (lock.current) return undefined;
+    lock.current = true;
+    setFailure('');
+    setNotice(null);
+    try {
+      const value = await api<T>(path, options);
+      list.reload();
+      return value;
+    } catch (cause) { setFailure(describeError(cause)); throw cause; }
+    finally { lock.current = false; }
+  }
 
   const join = (id: string) => {
-    if (!me) return;
-    const team = teams.find((item) => item.id === id.trim().toUpperCase());
-    if (!team) {
-      setNotice('邀请码无效');
-      return;
-    }
-    if (isMine(team)) {
-      setNotice('你已经在这支队伍里');
-      return;
-    }
-    if (team.members.length >= team.maxSize) {
-      setNotice('队伍已满员');
-      return;
-    }
-    updateTeam(team.id, (current) => ({ ...current, members: [...current.members, me] }));
-    setNotice(`已加入「${team.name}」`);
+    void mutate(`/teams/${encodeURIComponent(id.trim().toUpperCase())}/applications`, { method: 'POST' })
+      .then(() => setNotice('已提交申请，等待队长审核。'), () => undefined);
   };
 
   const leave = (team: Team) => {
-    if (!me) return;
-    const rest = team.members.filter((member) => member.id !== me.id);
-    if (rest.length === 0) {
-      save(teams.filter((item) => item.id !== team.id));
-      setNotice(`已解散「${team.name}」`);
-    } else {
-      const nextOwner = team.ownerId === me.id ? rest[0].id : team.ownerId;
-      updateTeam(team.id, (current) => ({
-        ...current,
-        ownerId: nextOwner,
-        members: rest.map((member) => ({ ...member, role: member.id === nextOwner ? '队长' : '队员' })),
-      }));
-      setNotice(`已退出「${team.name}」`);
-    }
-    setLeaving(null);
+    void mutate(`/teams/${encodeURIComponent(team.id)}/membership`, { method: 'DELETE' })
+      .then(() => { setLeaving(null); setNotice('已退出队伍'); }, () => setLeaving(null));
   };
 
   const create = (input: CreateInput) => {
-    if (!me) return;
-    const team: Team = {
-      id: `T-${uid().slice(0, 4).toUpperCase()}`,
-      ...input,
-      ownerId: me.id,
-      members: [{ ...me, role: '队长' }],
-      tasks: [],
-      checked: {},
-      createdAt: new Date().toISOString(),
-    };
-    save([team, ...teams]);
-    setCreateOpen(false);
-    setNotice(`已创建「${team.name}」，邀请码 ${team.id}`);
+    void mutate<{ id: string }>('/teams', { method: 'POST', body: input })
+      .then((result) => {
+        if (!result) return;
+        setCreateOpen(false);
+        setNotice(`已创建「${input.name}」，邀请码 ${result.id}`);
+      }, () => setCreateOpen(false));
   };
 
-  const leavingIsOwner = leaving !== null && me !== null && leaving.ownerId === me.id;
-  const leavingSole = leaving !== null && leaving.members.length === 1;
+  function changeTeam(id: string, path: string, options: Parameters<typeof api>[1]) {
+    void mutate(`/teams/${encodeURIComponent(id)}${path}`, options).catch(() => undefined);
+  }
 
+  const leavingIsOwner = leaving?.ownerId === meID;
+  const leavingSole = leaving?.members.length === 1;
   return (
     <div className="space-y-6">
       <PageHeader
         title="组队"
-        description="按比赛找人，共享备战时间线和任务"
         accent="team"
-        variant="bar"
         actions={
-          <Button data-action="create-team" onClick={() => setCreateOpen(true)}>
-            <Plus className="size-4" />
-            创建队伍
-          </Button>
+          <>
+            <Button variant="outline" onClick={list.reload}>刷新</Button>
+            <Button data-action="create-team" onClick={() => setCreateOpen(true)}>
+              <Plus className="size-4" />
+              创建队伍
+            </Button>
+          </>
         }
       />
 
-      <StateBanner
-        kind="info"
-        title="示例队伍"
-        description="其他队伍和队友为示例数据；你创建或加入的队伍保存在当前浏览器。"
-      />
+      {list.loading ? <p role="status" className="text-sm">正在读取队伍…</p> : null}
+      {failure || list.error ? <p role="alert" className="text-sm">{failure || list.error}</p> : null}
       {error ? <StateBanner kind="warning" title="竞赛数据加载失败" description="队伍照常显示，比赛名称和备战时间线暂缺" /> : null}
       {notice ? (
         <p className="text-sm text-muted-foreground" role="status">
@@ -558,7 +524,7 @@ export function TeamsPage() {
       <section className="space-y-3">
         <h2 className="text-base font-semibold">我的队伍</h2>
         {myTeams.length === 0 ? (
-          <EmptyState title="还没有加入队伍" description="从下方选择一支缺人的队伍，或自己创建一支" />
+          <EmptyState title="还没有加入队伍" description="申请加入招募中的队伍，或创建自己的队伍" />
         ) : (
           <div className="grid gap-4 xl:grid-cols-2">
             {myTeams.map((team, index) => (
@@ -567,22 +533,18 @@ export function TeamsPage() {
                   team={team}
                   competition={byId.get(team.competitionId)}
                   today={today}
-                  meId={me?.id ?? ''}
-                  onToggleNode={(nodeId) =>
-                    updateTeam(team.id, (current) => ({ ...current, checked: { ...current.checked, [nodeId]: !current.checked[nodeId] } }))
-                  }
-                  onAddTask={(title, assigneeId) =>
-                    updateTeam(team.id, (current) => ({ ...current, tasks: [...current.tasks, { id: uid(), title, assigneeId, done: false }] }))
-                  }
-                  onToggleTask={(taskId) =>
-                    updateTeam(team.id, (current) => ({
-                      ...current,
-                      tasks: current.tasks.map((task) => (task.id === taskId ? { ...task, done: !task.done } : task)),
-                    }))
-                  }
-                  onRemoveTask={(taskId) =>
-                    updateTeam(team.id, (current) => ({ ...current, tasks: current.tasks.filter((task) => task.id !== taskId) }))
-                  }
+                  meId={meID}
+                  onToggleNode={(nodeId) => changeTeam(team.id, `/nodes/${encodeURIComponent(nodeId)}`, {
+                    method: 'PUT', body: { done: !team.checked[nodeId] },
+                  })}
+                  onAddTask={(title, assigneeId) => changeTeam(team.id, '/tasks', { method: 'POST', body: { title, assigneeId } })}
+                  onToggleTask={(taskId) => changeTeam(team.id, `/tasks/${encodeURIComponent(taskId)}`, {
+                    method: 'PUT', body: { done: !team.tasks.find(({ id }) => id === taskId)?.done },
+                  })}
+                  onRemoveTask={(taskId) => changeTeam(team.id, `/tasks/${encodeURIComponent(taskId)}`, { method: 'DELETE' })}
+                  onDecide={(applicant, accept) => changeTeam(team.id, `/applications/${encodeURIComponent(applicant)}`, {
+                    method: 'PUT', body: { accept },
+                  })}
                   onLeave={() => setLeaving(team)}
                 />
               </Reveal>
@@ -595,17 +557,18 @@ export function TeamsPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-semibold">招募中</h2>
           <form
-            className="flex gap-2"
+            className="flex min-w-0 items-center gap-2"
             onSubmit={(event) => {
               event.preventDefault();
               if (joinCode.trim()) join(joinCode);
               setJoinCode('');
             }}
           >
-            <Input className="w-36" value={joinCode} placeholder="邀请码" onChange={(event) => setJoinCode(event.target.value)} />
-            <Button type="submit" variant="outline" size="sm">
+            <Label className="sr-only" htmlFor="join-code">队伍邀请码</Label>
+            <Input id="join-code" className="min-w-0 max-w-36" value={joinCode} placeholder="邀请码" onChange={(event) => setJoinCode(event.target.value)} />
+            <Button type="submit" variant="outline">
               <UserPlus className="size-3.5" />
-              加入
+              申请加入
             </Button>
           </form>
         </div>
@@ -628,7 +591,7 @@ export function TeamsPage() {
             }
           />
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="card-grid">
             {recruiting.map((team, index) => (
               <Reveal key={team.id} delay={Math.min(index, 5) * 0.03} className="h-full">
                 <RecruitCard team={team} competition={byId.get(team.competitionId)} today={today} onJoin={() => join(team.id)} />
@@ -655,7 +618,7 @@ export function TeamsPage() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{leavingSole ? '解散队伍？' : leavingIsOwner ? '退出并转让队长？' : '退出队伍？'}</DialogTitle>
+            <DialogTitle>{leaving ? `退出「${leaving.name}」？` : '退出队伍？'}</DialogTitle>
             <DialogDescription>
               {leavingSole
                 ? '队里只有你一个人，退出后队伍会被删除，共享时间线和任务一起清空。'
@@ -674,7 +637,7 @@ export function TeamsPage() {
                 if (leaving) leave(leaving);
               }}
             >
-              确认
+              {leavingSole ? '解散队伍' : leavingIsOwner ? '退出并转让' : '退出队伍'}
             </Button>
           </DialogFooter>
         </DialogContent>

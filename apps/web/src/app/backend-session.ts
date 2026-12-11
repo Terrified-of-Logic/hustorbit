@@ -25,13 +25,19 @@ export function useBackendSession() {
   const consentToken = useRef<string | null>(null);
   const [profileBusy, setProfileBusy] = useState(false);
 
-  const logout = useCallback(() => {
+  const clearSession = useCallback(() => {
     token.current = null;
     persistToken(null);
     setSession(null);
     setStartup({ status: 'ready' });
     setProfileBusy(false);
   }, []);
+
+  const logout = useCallback(() => {
+    const current = token.current;
+    if (current) void request('/auth/logout', { method: 'POST' }, current).catch(() => undefined);
+    clearSession();
+  }, [clearSession]);
 
   const restore = useCallback(async (signal?: AbortSignal) => {
     const current = token.current;
@@ -45,10 +51,10 @@ export function useBackendSession() {
       }
     } catch (error) {
       if (signal?.aborted || token.current !== current) return;
-      if (error instanceof ApiError && error.status === 401) logout();
+      if (error instanceof ApiError && error.status === 401) clearSession();
       else setStartup({ status: 'error', error: describeError(error) });
     }
-  }, [logout]);
+  }, [clearSession]);
 
   useEffect(() => {
     try { sessionStorage.removeItem('hustorbit.ai'); } catch { /* Storage may be disabled. */ }
@@ -75,13 +81,19 @@ export function useBackendSession() {
       return result;
     } catch (error) {
       if (error instanceof ApiError && token.current === current) {
-        if (error.status === 401) logout();
+        if (error.status === 401) clearSession();
         if (error.code === 'BINGYAN_KEY_EXPIRED') setSession((previous) => previous?.token === current
           ? { ...previous, me: { ...previous.me, binding: { ...previous.me.binding, status: 'expired' } } } : previous);
       }
       throw error;
     }
-  }, [logout]);
+  }, [clearSession]);
+
+  const refreshAccount = useCallback(async () => {
+    const current = token.current;
+    const me = await api<Me>('/me');
+    setSession((previous) => previous?.token === current ? { token: current!, me } : previous);
+  }, [api]);
 
   const writeProfile = useCallback(async (path: string, options: Parameters<ApiRequest>[1], wrapped = false) => {
     const current = token.current;
@@ -92,7 +104,8 @@ export function useBackendSession() {
       const profile = wrapped
         ? (await api<{ profile: ProfileRecord }>(path, options)).profile
         : await api<ProfileRecord>(path, options);
-      setSession((previous) => previous?.token === current ? { ...previous, me: { ...previous.me, profile } } : previous);
+      setSession((previous) => previous?.token === current && (profile.version ?? 0) >= (previous.me.profile?.version ?? 0)
+        ? { ...previous, me: { ...previous.me, profile } } : previous);
       return profile;
     } finally {
       if (mutationToken.current === current) mutationToken.current = null;
@@ -100,9 +113,28 @@ export function useBackendSession() {
     }
   }, [api]);
 
-  const saveProfile = (patch: Partial<ProfileInput>) => {
-    const { meta: _meta, ...stored } = session?.me.profile ?? {};
-    return writeProfile('/profile', { method: 'PUT', body: { interests: [], improveCourses: [], ...stored, ...patch } });
+  const syncProfile = useCallback((accountId: string, profile: ProfileRecord) => {
+    setSession((previous) => previous?.me.account.id === accountId && (profile.version ?? 0) > (previous.me.profile?.version ?? 0)
+      ? { ...previous, me: { ...previous.me, profile } } : previous);
+  }, []);
+
+  const saveProfile = async (patch: Partial<ProfileInput>) => {
+    const current = token.current;
+    const save = (profile?: ProfileRecord | null) => {
+      const { meta: _meta, version, ...stored } = profile ?? {};
+      return writeProfile('/profile', {
+        method: 'PUT', body: { interests: [], improveCourses: [], ...stored, ...patch, profileVersion: version },
+      });
+    };
+    try {
+      return await save(session?.me.profile);
+    } catch (error) {
+      if (!(error instanceof ApiError && error.code === 'PROFILE_CHANGED') || token.current !== current) throw error;
+      const me = await api<Me>('/me');
+      if (token.current !== current) throw error;
+      if (me.profile) syncProfile(me.account.id, me.profile);
+      return save(me.profile);
+    }
   };
 
   const revertPreference = (field: string) => writeProfile(`/profile/fields/${encodeURIComponent(field)}/revert`, { method: 'POST' }, true);
@@ -138,9 +170,5 @@ export function useBackendSession() {
     setSession((previous) => previous?.token === current ? { ...previous, me: { ...previous.me, personalization: enabled } } : previous);
   };
 
-  const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
-    await api<void>('/auth/password', { method: 'PUT', body: { currentPassword, newPassword } });
-  }, [api]);
-
-  return { setPersonalization, changePassword, updateBinding, revertPreference, session, startup, restore, authenticate, logout, api, saveProfile, confirmCandidate, setAIConsent, setExtractionConsent: (extractProfile: boolean) => setAIConsent({ extractProfile }), profileBusy };
+  return { refreshAccount, setPersonalization, updateBinding, revertPreference, session, startup, restore, authenticate, logout, api, saveProfile, syncProfile, confirmCandidate, setAIConsent, profileBusy };
 }

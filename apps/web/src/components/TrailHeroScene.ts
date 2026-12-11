@@ -115,10 +115,10 @@ interface Billboard {
 export function mountTrailScene(host: HTMLDivElement): () => void {
   const canvas = document.createElement('canvas');
   canvas.className = 'scene';
-  host.appendChild(canvas);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setClearAlpha(0);
+  host.appendChild(canvas);
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 100);
@@ -408,7 +408,11 @@ export function mountTrailScene(host: HTMLDivElement): () => void {
     billboards.push({ mesh, radius: gr * S, posAt, angle: phase0, dir, baseOmega: omega, phase, breathRate, omega });
   });
 
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // 挂在监听器上而不是读一次：系统设置改了要跟着停。
+  const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let reduce = motionQuery.matches;
+  const onMotionChange = (event: MediaQueryListEvent) => { reduce = event.matches; };
+  motionQuery.addEventListener('change', onMotionChange);
 
   function resize() {
     const w = canvas.clientWidth;
@@ -425,6 +429,7 @@ export function mountTrailScene(host: HTMLDivElement): () => void {
   }
 
   let disposed = false;
+  let visible = true;
   let raf = 0;
   let t = 0;
   let elapsed = 0;
@@ -463,12 +468,32 @@ export function mountTrailScene(host: HTMLDivElement): () => void {
   const HOVER_SECONDS = 0.6;
   let blend = 0;
 
+  function render() {
+    billboards.forEach((b, i) => {
+      b.mesh.position.copy(b.posAt(b.angle));
+      b.mesh.quaternion.copy(camera.quaternion);
+      if (i < MAX_CIRCLES) {
+        bandUniforms.uCircles.value[i].set(b.mesh.position.x, b.mesh.position.y, b.radius);
+      }
+    });
+    camera.position.x = Math.sin(t * 0.12) * 0.5;
+    camera.position.y = Math.cos(t * 0.09) * 0.3;
+    camera.lookAt(0.4, 0, 0);
+    renderer.render(scene, camera);
+  }
+
   function frame(now: number) {
     if (disposed) return;
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
-    if (!reduce) t += dt;
 
+    // 减少动态效果：静止一帧，不再每帧推进角度。之前只冻结了 t，圆仍然在转。
+    if (reduce) {
+      render();
+      return;
+    }
+
+    t += dt;
     elapsed += dt;
     const ramp = Math.min(Math.max((elapsed - START_HOLD) / RAMP, 0), 1);
     const ease = ramp * ramp * (3 - 2 * ramp);
@@ -476,35 +501,44 @@ export function mountTrailScene(host: HTMLDivElement): () => void {
     const step = dt / HOVER_SECONDS;
     blend += Math.sign(goal - blend) * Math.min(Math.abs(goal - blend), step);
 
-    billboards.forEach((b, i) => {
+    billboards.forEach((b) => {
       const breath = 1 + OMEGA_SWAY * Math.sin(t * b.breathRate + b.phase);
       const baseNow = b.baseOmega * breath;
       b.omega = baseNow + (HOVER_OMEGA * b.dir - baseNow) * blend;
       b.angle += b.omega * dt * ease;
-      b.mesh.position.copy(b.posAt(b.angle));
-      b.mesh.quaternion.copy(camera.quaternion);
-      if (i < MAX_CIRCLES) {
-        bandUniforms.uCircles.value[i].set(b.mesh.position.x, b.mesh.position.y, b.radius);
-      }
     });
 
-    camera.position.x = Math.sin(t * 0.12) * 0.5;
-    camera.position.y = Math.cos(t * 0.09) * 0.3;
-    camera.lookAt(0.4, 0, 0);
-
-    renderer.render(scene, camera);
+    render();
     raf = requestAnimationFrame(frame);
   }
+
+  // 滚出首屏就停：全屏 shader 每帧循环 48 个圆，离屏继续跑只会吃掉电池和滚动帧率。
+  const observer = new IntersectionObserver(([entry]) => {
+    const next = entry.isIntersecting;
+    if (next === visible) return;
+    visible = next;
+    if (visible && !reduce) {
+      last = performance.now();
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(frame);
+    } else {
+      cancelAnimationFrame(raf);
+    }
+  }, { threshold: 0 });
+  observer.observe(canvas);
 
   window.addEventListener('resize', resize);
   window.addEventListener('pointermove', onPointerMove);
   document.addEventListener('pointerleave', onPointerLeave);
   resize();
-  raf = requestAnimationFrame(frame);
+  render();
+  if (!reduce) raf = requestAnimationFrame(frame);
 
   return () => {
     disposed = true;
     cancelAnimationFrame(raf);
+    observer.disconnect();
+    motionQuery.removeEventListener('change', onMotionChange);
     window.removeEventListener('resize', resize);
     window.removeEventListener('pointermove', onPointerMove);
     document.removeEventListener('pointerleave', onPointerLeave);

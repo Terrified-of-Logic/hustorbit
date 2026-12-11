@@ -1,39 +1,38 @@
-import { useEffect, type ReactNode } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
+import { BrowserRouter, Navigate, Route, Routes, useSearchParams } from 'react-router';
+import type { ReactNode } from 'react';
 import { AcademicCatalogProvider } from '@/app/academic-data';
 import { AppProvider, DataProvider, useApp } from '@/app/store';
 import { AppShell } from '@/components/AppShell';
+import { SiteCanvas } from '@/components/SiteCanvas';
+import { PublicHeader } from '@/components/SiteHeader';
 import { Button } from '@/components/ui/button';
+import { RecommendationPage } from '@/modules/academic/Recommendation';
 import { AcademicPage } from '@/modules/academic';
 import { CompetitionsPage, PlanPage } from '@/modules/competitions';
 import { CoursesPage } from '@/modules/courses';
 import { TeamsPage } from '@/modules/teams';
+import { AdminPage } from '@/pages/Admin';
 import { AccountPage } from '@/pages/Account';
 import { AuthPage } from '@/pages/Auth';
 import { HomePage } from '@/pages/Home';
 import { LandingPage } from '@/pages/Landing';
+import { NotificationsPage } from '@/pages/Notifications';
 import { OnboardingPage } from '@/pages/Onboarding';
-
-function ScrollToTop() {
-  const { pathname } = useLocation();
-  useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-  }, [pathname]);
-  return null;
-}
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { account, sessionStatus, sessionError, restoreSession, logout } = useApp();
+  // 之前是一行左上角文字，弱网下像坏页；现在居中并给骨架。
   if (sessionStatus === 'loading') {
     return (
-      <main className="mx-auto max-w-md px-6 py-20">
+      <main className="mx-auto max-w-md space-y-4 px-6 py-24 text-center">
         <p role="status" className="body-text">正在恢复登录…</p>
+        <div aria-hidden className="mx-auto h-1 w-32 bg-paper-2" />
       </main>
     );
   }
   if (sessionStatus === 'error') {
     return (
-      <main className="mx-auto max-w-md space-y-4 px-6 py-20">
+      <main className="mx-auto max-w-md space-y-4 px-6 py-24">
         <p role="alert" className="text-[14px] leading-[24px] text-destructive-ink">{sessionError}</p>
         <div className="flex gap-2">
           <Button onClick={() => void restoreSession()}>重试</Button>
@@ -45,16 +44,31 @@ function RequireAuth({ children }: { children: ReactNode }) {
   return account ? children : <Navigate to="/auth" replace />;
 }
 
+function PublicLayout({ children }: { children: ReactNode }) {
+  return (
+    <SiteCanvas>
+      <PublicHeader />
+      <main className="site-width site-main">{children}</main>
+    </SiteCanvas>
+  );
+}
+
+function LegacyChatRoute() {
+  const [params] = useSearchParams();
+  const next = new URLSearchParams(params);
+  next.set('chat', '1');
+  return <Navigate to={`/app/home?${next}`} replace />;
+}
+
 export default function App() {
   return (
     <AppProvider>
       <AcademicCatalogProvider>
         <DataProvider>
           <BrowserRouter>
-            <ScrollToTop />
             <Routes>
               <Route path="/" element={<LandingPage />} />
-              <Route path="/competitions" element={<main className="mx-auto max-w-6xl px-4 py-8"><CompetitionsPage /></main>} />
+              <Route path="/competitions" element={<PublicLayout><CompetitionsPage /></PublicLayout>} />
               <Route path="/auth" element={<AuthPage />} />
               <Route
                 path="/onboarding"
@@ -74,11 +88,15 @@ export default function App() {
               >
                 <Route index element={<Navigate to="/app/home" replace />} />
                 <Route path="home" element={<HomePage />} />
+                <Route path="chat" element={<LegacyChatRoute />} />
                 <Route path="competitions" element={<CompetitionsPage />} />
                 <Route path="plan" element={<PlanPage />} />
                 <Route path="courses" element={<CoursesPage />} />
+                <Route path="recommendation" element={<RecommendationPage />} />
                 <Route path="academic" element={<AcademicPage />} />
                 <Route path="teams" element={<TeamsPage />} />
+                <Route path="notifications" element={<NotificationsPage />} />
+                <Route path="admin" element={<AdminPage />} />
                 <Route path="account" element={<AccountPage />} />
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />
