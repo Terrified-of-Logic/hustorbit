@@ -6,10 +6,10 @@ const ART = {
   red: '#E8503F',
   amber: '#EBB43F',
   blue: '#2F7A8C',
-  brown: '#8A6238',
+  brown: '#9C6730',
   ochre: '#E9A928',
-  ghost: '#A8A94A',
-  plumRed: '#8A4A3C',
+  ghost: '#BBBC41',
+  plumRed: '#9B4735',
   green: '#2C8A6A',
   orange: '#B98250',
   tealLight: '#4E9AA4',
@@ -25,8 +25,8 @@ type Disc = { x: number; y: number; r: number; fill: string; opacity?: number; o
 /** 大块半透明圆，从后往前叠；大黄本身不绕行，压着它的青绿圆也不绕行。 */
 const WASHES: Disc[] = [
   { x: 567, y: 423, r: 228, fill: '#F6E899', opacity: 0.75, orbit: false },
-  { x: 250, y: 332, r: 178, fill: '#CB965A', opacity: 0.75, orbit: true },
-  { x: 424, y: 366, r: 118, fill: '#2C564D', opacity: 0.7, orbit: false },
+  { x: 250, y: 332, r: 178, fill: '#DB9C54', opacity: 0.75, orbit: true },
+  { x: 424, y: 366, r: 118, fill: '#2A6256', opacity: 0.7, orbit: false },
 ];
 
 /** 实心小圆与散落的小点，全部绕大黄圆心转。 */
@@ -159,9 +159,9 @@ export function DarkCirclesArt({ className, seed = 'hustorbit' }: { className?: 
     >
       <defs>
         <filter id="disc-glow" x="-150%" y="-150%" width="400%" height="400%">
-          <feGaussianBlur stdDeviation="9" result="blur" />
+          <feGaussianBlur stdDeviation="7" result="blur" />
           <feComponentTransfer in="blur" result="halo">
-            <feFuncA type="linear" slope="0.55" />
+            <feFuncA type="linear" slope="0.38" />
           </feComponentTransfer>
           <feMerge>
             <feMergeNode in="halo" />
@@ -180,7 +180,7 @@ export function DarkCirclesArt({ className, seed = 'hustorbit' }: { className?: 
             r={orbits[index].radius}
             fill="none"
             stroke="#FFFFFF"
-            strokeOpacity="0.16"
+            strokeOpacity="0.1"
             strokeWidth="1.2"
           />
         ) : null,
