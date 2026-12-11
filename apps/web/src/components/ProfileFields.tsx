@@ -107,7 +107,7 @@ export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChan
 
       <fieldset className="space-y-1.5">
         <legend className="text-sm font-medium">兴趣</legend>
-        <div className="space-y-2">
+        <div className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
           {INTEREST_GROUPS.map((group) => (
             <div key={group.name} className="space-y-1">
               <p className="meta-zh">{group.name}</p>
