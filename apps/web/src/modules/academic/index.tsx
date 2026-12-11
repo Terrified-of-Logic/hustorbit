@@ -521,13 +521,7 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
       ) : null}
 
       {catalog.policies.data && !published ? <StateBanner kind="warning" title="学院口径待核实" description="当前按通用百分制口径估算。可在「推免认定」中核对届别和来源。" /> : null}
-      {view === 'analysis' ? <div className="academic-notes">
-        {published?.cohort && record?.targetCohort && published.cohort < record.targetCohort ?
-          <p className="meta-zh">{record.targetCohort} 届暂按 {published.cohort} 届口径估算，以本届正式细则为准。</p> : null}
-        {published?.includedModuleIds?.length ?
-          <p className="meta-zh">{details.data ? '按已匹配的培养方案识别专业课，未匹配的课程暂不计入加权。'
-            : '专业课加权需要匹配培养方案，当前可在「推免认定」中查看公式。'}</p> : null}
-      </div> : null}
+
       {published && !published.includedCategories.length ? <p className="meta-zh">站内按已有课程成绩估算学业加权，正式成绩以学院核定为准。</p> : null}
       {view === 'analysis' ? <SummaryMetrics model={model} target={target} onTarget={setTargetDraft} /> : null}
 
@@ -631,6 +625,14 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
           </SectionCard> : null}
         </div> : null}
       </div>
+
+      {view === 'analysis' ? <div className="academic-footer-notes">
+        {published?.cohort && record?.targetCohort && published.cohort < record.targetCohort ?
+          <p className="meta-zh">{record.targetCohort} 届暂按 {published.cohort} 届口径估算，以本届正式细则为准。</p> : null}
+        {published?.includedModuleIds?.length ?
+          <p className="meta-zh">{details.data ? '按已匹配的培养方案识别专业课，未匹配的课程暂不计入加权。'
+            : '专业课加权需要匹配培养方案，当前可在「推免认定」中查看公式。'}</p> : null}
+      </div> : null}
     </div>
   );
 }

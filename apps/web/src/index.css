@@ -1059,10 +1059,9 @@ html.landing-scroll::-webkit-scrollbar {
   margin-bottom: -16px;
 }
 
-.academic-notes {
+.academic-footer-notes {
   display: grid;
   gap: 4px;
-  margin-left: auto;
-  max-width: 38rem;
+  justify-items: end;
   text-align: right;
 }
