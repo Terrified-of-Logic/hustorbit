@@ -108,7 +108,7 @@ export function PageHeader({
 export function DisclosureSummary({ children, className, ...props }: ComponentProps<'summary'>) {
   return (
     <summary className={cn('disclosure-summary text-sm', className)} {...props}>
-      <span className="min-w-0 wrap-anywhere">{children}</span>
+      <span className="min-w-0 flex-1 wrap-anywhere">{children}</span>
       <ChevronDown aria-hidden="true" className="disclosure-chevron size-4 shrink-0 text-ink-2" />
     </summary>
   );

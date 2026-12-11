@@ -156,11 +156,11 @@ export function CoursesPage() {
           return <li key={course.id}>
             <details className="border border-line bg-paper open:border-course/40 [--disclosure-active:var(--course-soft)]">
               <DisclosureSummary className="min-h-12 px-3 text-base font-semibold">
-                <span className="flex min-w-0 items-baseline gap-3">
-                  {course.credits > 0 ? (
-                    <span className="shrink-0 text-[30px] leading-none font-medium tabular">{course.credits}分</span>
-                  ) : null}
+                <span className="flex w-full min-w-0 items-baseline justify-between gap-3">
                   <span className="min-w-0">{course.name}</span>
+                  {course.credits > 0 ? (
+                    <span className="shrink-0 text-[20px] leading-none font-normal tabular">{course.credits}分</span>
+                  ) : null}
                 </span>
               </DisclosureSummary>
               <div className="space-y-3 border-t border-line px-4 py-3">
