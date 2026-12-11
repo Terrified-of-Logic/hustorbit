@@ -67,14 +67,6 @@ function MiniGauge({ color }: { color: string }) {
 
 const BLOCKS = [
   {
-    title: '比赛',
-    question: '这学期还能报名哪些比赛？',
-    color: 'var(--competition)',
-    ink: 'var(--competition-ink)',
-    art: MiniTimeline,
-    points: ['按适合程度排序，每条说明为什么是你、为什么是现在', '报名起止、要求、级别', '生成备战时间线，一步步勾选进度'],
-  },
-  {
     title: '课程',
     question: '每门课对总加权拉动多少？',
     color: 'var(--course)',
@@ -89,6 +81,14 @@ const BLOCKS = [
     ink: 'var(--academic-ink)',
     art: MiniGauge,
     points: ['培养方案学分构成和完成进度', '测算加权与目标的差距、分析学院推免细则', '拖动预期分数，实时看总加权怎么变'],
+  },
+  {
+    title: '比赛',
+    question: '这学期还能报名哪些比赛？',
+    color: 'var(--competition)',
+    ink: 'var(--competition-ink)',
+    art: MiniTimeline,
+    points: ['按适合程度排序，每条说明为什么是你、为什么是现在', '报名起止、要求、级别', '生成备战时间线，一步步勾选进度'],
   },
 ];
 

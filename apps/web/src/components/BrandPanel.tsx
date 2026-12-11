@@ -25,12 +25,12 @@ export function BrandPanel() {
       >
         <div className="kicker text-brand-deep">HUSTORBIT / YOUR ORBIT</div>
         <h2 className="h2">每一个人学业的个性化分析</h2>
-        <p className="body-text text-ink-2">从一份画像推出你的比赛、课程、学业</p>
+        <p className="body-text text-ink-2">从一份画像推出你的课程、学业、比赛</p>
         <ul className="grid gap-2 border-t border-line-strong pt-4">
           {[
-            { label: '比赛', note: '还能报哪些', color: 'var(--competition)' },
             { label: '课程', note: '哪门拉动加权', color: 'var(--course)' },
             { label: '学业', note: '离目标差多少', color: 'var(--academic)' },
+            { label: '比赛', note: '还能报哪些', color: 'var(--competition)' },
           ].map((item) => (
             <li key={item.label} className="flex items-center gap-3">
               <span aria-hidden className="size-2" style={{ backgroundColor: item.color }} />
