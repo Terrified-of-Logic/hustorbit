@@ -615,7 +615,7 @@ input[type='checkbox']:focus-visible {
   right: 5%;
   height: 142%;
   aspect-ratio: 900 / 1052;
-  transform: translateY(-50%);
+  transform: translate(-30px, calc(-50% + 15px));
   opacity: 0.95;
   pointer-events: none;
 }

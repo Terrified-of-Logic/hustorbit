@@ -4,26 +4,26 @@ const ART = {
   olive: '#A87A46',
   yellow: '#D9C766',
   tealDeep: '#2C443F',
-  pinkRed: '#C0645A',
-  red: '#E0524C',
-  amber: '#E0B04E',
-  blue: '#2E5B6B',
-  brown: '#7A5F3E',
-  ochre: '#C98E2E',
-  ghost: '#8C8C4A',
-  plumRed: '#7C4A46',
-  green: '#2F6B5C',
-  orange: '#D08A4E',
-  tealLight: '#4E8C93',
+  pinkRed: '#C96A52',
+  red: '#E8503F',
+  amber: '#EBB43F',
+  blue: '#2F7A8C',
+  brown: '#8A6238',
+  ochre: '#E9A928',
+  ghost: '#A8A94A',
+  plumRed: '#8A4A3C',
+  green: '#2C8A6A',
+  orange: '#E39A3C',
+  tealLight: '#4E9AA4',
 };
 
 type Disc = { x: number; y: number; r: number; fill: string; opacity?: number };
 
 /** 大块半透明圆，从后往前叠。 */
 const WASHES: Disc[] = [
-  { x: 567, y: 423, r: 228, fill: '#E0CE62', opacity: 0.72 },
-  { x: 250, y: 332, r: 178, fill: '#96703E', opacity: 0.92 },
-  { x: 424, y: 366, r: 118, fill: '#2B4640', opacity: 0.85 },
+  { x: 567, y: 423, r: 228, fill: '#F2DE6A', opacity: 0.72 },
+  { x: 250, y: 332, r: 178, fill: '#C6874A', opacity: 0.92 },
+  { x: 424, y: 366, r: 118, fill: '#35675C', opacity: 0.85 },
 ];
 
 /** 实心小圆与散落的小点。 */
