@@ -135,7 +135,7 @@ location /api/ {
 
 - `src/data/competitions/` 收录 21 场有官方来源的赛事，导入后可在比赛页查看。
 - `src/data/academic/physics-pilot.json` 是物理学院 2026 级培养方案和 2027 届学业口径样本。
-- 完整内容数据在 [hustorbit-data](https://github.com/Terrified-of-Logic/hustorbit-data)，本项目只保留可运行的最小 demo。
+- 首次初始化完整目录时，在后端目录执行 `go run . import-academic <hustorbit-data 路径>/data/academic/bundle.json`，替代快速启动中的试点方案导入。目录按学院、专业和入学年份匹配，有多个班型时可在学业页选择。[hustorbit-data](https://github.com/Terrified-of-Logic/hustorbit-data)
 
 演示数据只用于功能展示，不代表学校官方最终结论。页面中的来源链接、页码和核验时间以原始文件为准。
 

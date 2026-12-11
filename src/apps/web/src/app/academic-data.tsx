@@ -78,10 +78,11 @@ interface Membership { courseId: string; moduleId: string }
 function useAcademicCatalogValue() {
   const { api, account, profileRecord, profile } = useApp();
   const scope = account?.id;
+  const curriculumScope = JSON.stringify([scope, profileRecord?.college, profileRecord?.major, profileRecord?.enrollmentYear]);
   const choices = useResource<{ items: CurriculumChoice[] }>(api, profileRecord
     ? `/curricula?${new URLSearchParams({
       college: profileRecord.college, major: profileRecord.major, enrollmentYear: String(profileRecord.enrollmentYear),
-    })}` : null, scope);
+    })}` : null, curriculumScope);
   const items = choices.data?.items ?? [];
   const selected = items.find((item) => item.selected) ?? (items.length === 1 ? items[0] : undefined);
   const details = useResource<CurriculumDetails>(api, selected ? `/curricula/${encodeURIComponent(selected.id)}` : null, scope);
@@ -166,7 +167,7 @@ export function matchCurriculum(
     const matched = byCode || (matches.length === 1 ? matches[0] : undefined);
     const confirmation = assigned?.get(courseMembershipID(record));
     const moduleCategory = confirmation ? modules?.get(confirmation) : undefined;
-    const useCredits = Boolean(matched && record.score === null && record.credits === 0 && record.status === 'in_progress');
+    const useCredits = Boolean(matched && !record.creditStatus && record.score === null && record.credits === 0 && record.status === 'in_progress');
     const keepCategory = record.categorySource === 'user' && !moduleCategory;
     return {
       ...record,

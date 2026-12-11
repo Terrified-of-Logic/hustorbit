@@ -98,12 +98,12 @@ export function CourseResources({ id, mode, onCredits }: {
   return <div className="space-y-4 text-sm">
     {credits.error ? <p role="alert">{credits.error} <Button size="sm" onClick={credits.reload}>重试</Button></p> : null}
     {credits.loading && !credits.data ? <p role="status">正在读取…</p> : null}
-    {credits.data?.candidates.length ? <ul className="space-y-2">{credits.data.candidates.map((item, index) => <li key={index} className="space-y-1 border border-line p-3">
+    {credits.data?.candidates?.length ? <ul className="space-y-2">{credits.data.candidates.map((item, index) => <li key={index} className="space-y-1 border border-line p-3">
       <p className="font-medium tabular">{item.value} 学分 · {CREDIT_SOURCES[item.source] ?? item.source}</p>
       <p className="text-muted-foreground">{item.basis}</p>
       {item.ambiguity ? <p className="text-warning-ink">待核实：{item.ambiguity}</p> : null}
-      <Button size="sm" variant="outline" disabled={busy} onClick={() => void confirm(item.value, item.source)}>采用这个学分</Button>
-    </li>)}</ul> : credits.data ? <p className="text-muted-foreground">没有候选学分，可以自己填。</p> : null}
+      {item.value >= 0.5 && item.value <= 10 ? <Button size="sm" variant="outline" disabled={busy} onClick={() => void confirm(item.value, item.source)}>采用这个学分</Button> : null}
+    </li>)}</ul> : credits.data ? <p className="text-muted-foreground">暂无候选学分，可按教务记录填写。</p> : null}
     <form className="space-y-2" onSubmit={(event) => { event.preventDefault(); void confirm(Number(value), 'user'); }}>
       <Label htmlFor="manual-credit" className="flex-col items-start">自填学分</Label>
       <div className="flex gap-2">

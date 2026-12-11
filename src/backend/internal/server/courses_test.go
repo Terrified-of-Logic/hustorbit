@@ -8,7 +8,40 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"hustorbit-backend/internal/academic"
+	"hustorbit-backend/internal/store"
 )
+
+func TestCreditResolutionAcrossApplicablePlans(t *testing.T) {
+	plan := func(code string, credit float64) academic.Curriculum {
+		return academic.Curriculum{Modules: []academic.Module{{Courses: []academic.Course{{
+			Code: code, Name: "大学体育（三）", Credits: credit,
+		}}}}}
+	}
+	ref := []store.CourseRef{{ID: "test-course", Name: "大学体育（三）"}}
+	for _, test := range []struct {
+		name, status string
+		plans        []academic.Curriculum
+	}{
+		{"same course and credits", "confirmed", []academic.Curriculum{plan("PHE0023", 0.4), plan("PHE0023", 0.4)}},
+		{"different course codes", "candidate", []academic.Curriculum{plan("PHE0023", 0.4), plan("PHE0043", 0.4)}},
+		{"different credits", "candidate", []academic.Curriculum{plan("PHE0023", 0.4), plan("PHE0023", 1.2)}},
+		{"one plan does not list the course", "candidate", []academic.Curriculum{plan("PHE0023", 0.4), {}}},
+		{"no sources", "missing", nil},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			data := creditContext{curricula: test.plans}
+			result := data.resolve(ref, nil)
+			if result.info.Status != test.status || result.candidates == nil {
+				t.Fatalf("expected %s and a candidate list, got %+v", test.status, result)
+			}
+			if test.status == "confirmed" && (result.info.Value == nil || *result.info.Value != 0.4) {
+				t.Fatalf("expected 0.4 credits, got %+v", result.info)
+			}
+		})
+	}
+}
 
 func TestCoursesResourcesAndCreditConfirmation(t *testing.T) {
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

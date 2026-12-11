@@ -55,8 +55,9 @@ function useAppValue() {
   const termId = term.accountId === accountId ? term.id : '';
   const binding = me?.binding;
   const bindingScope = JSON.stringify([accountId, binding?.updatedAt, binding?.keyMasked]);
+  const creditScope = JSON.stringify([bindingScope, profileRecord?.college, profileRecord?.major, profileRecord?.enrollmentYear]);
   const feed = useResource<CourseFeed>(api, binding?.status === 'connected'
-    ? `/courses${termId ? `?termId=${encodeURIComponent(termId)}` : ''}` : null, bindingScope);
+    ? `/courses${termId ? `?termId=${encodeURIComponent(termId)}` : ''}` : null, creditScope);
   const terms = useResource<{ terms: { id: string; name: string; current: boolean }[] }>(
     api, binding?.status === 'connected' ? '/bingyan/schedule/terms' : null, bindingScope);
   const grades = useResource<{ items: GradeRecord[] }>(api, accountId ? '/grades' : null, accountId);
