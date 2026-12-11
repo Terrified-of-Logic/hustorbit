@@ -688,14 +688,14 @@ input[type='checkbox']:focus-visible {
 
 .dashboard-columns {
   display: grid;
-  gap: 24px;
+  gap: 40px;
 }
 
 .dashboard-column {
   display: grid;
   align-content: start;
   min-width: 0;
-  gap: 24px;
+  gap: 32px;
 }
 
 .dashboard-panel-header {
@@ -1021,11 +1021,16 @@ html.landing-scroll::-webkit-scrollbar {
 .dashboard-squares {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  gap: 24px;
 }
 
 .dashboard-metric-square {
   aspect-ratio: 1;
+}
+
+.dashboard-metric-square > div:last-child {
+  font-size: 56px;
+  line-height: 1;
 }
 
 .dashboard-metric-square .dashboard-metric-label {
