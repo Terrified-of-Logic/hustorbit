@@ -17,6 +17,9 @@ const ART = {
 
 /** 大黄圆圆心：所有轨道都以它为圆心。 */
 const CENTER = { x: 567, y: 423 };
+/** 额外加几圈更外围的轨道（半径按 900×1052 画布坐标）。 */
+const EXTRA_RINGS = [700, 735, 770];
+
 /** 速度变化的缓动时长（秒）：初始启动和 hover 减速都用它。 */
 const RAMP_SECONDS = 4.5;
 
@@ -185,6 +188,19 @@ export function DarkCirclesArt({ className, seed = 'hustorbit' }: { className?: 
           />
         ) : null,
       )}
+
+      {EXTRA_RINGS.map((radius) => (
+        <circle
+          key={`extra-ring-${radius}`}
+          cx={CENTER.x}
+          cy={CENTER.y}
+          r={radius}
+          fill="none"
+          stroke="#FFFFFF"
+          strokeOpacity="0.08"
+          strokeWidth="1"
+        />
+      ))}
 
       {all.map((item, index) => disc(item, index))}
     </svg>
