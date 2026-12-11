@@ -4,7 +4,7 @@ const ART = {
   olive: '#A87A46',
   yellow: '#D9C766',
   tealDeep: '#2C443F',
-  pinkRed: '#8A3E2B',
+  pinkRed: '#B14F37',
   red: '#E8503F',
   amber: '#EBB43F',
   blue: '#2F7A8C',
@@ -28,7 +28,7 @@ const WASHES: Disc[] = [
 
 /** 实心小圆与散落的小点。 */
 const DISCS: Disc[] = [
-  { x: 201, y: 252, r: 48, fill: ART.pinkRed, opacity: 0.8 },
+  { x: 180, y: 262, r: 48, fill: ART.pinkRed, opacity: 0.8 },
   { x: 666, y: 104, r: 38, fill: ART.red, opacity: 0.95 },
   { x: 754, y: 251, r: 46, fill: ART.amber, opacity: 0.9 },
   { x: 754, y: 371, r: 60, fill: ART.blue, opacity: 0.85 },
