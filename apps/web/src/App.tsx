@@ -98,6 +98,7 @@ export default function App() {
                 <Route path="courses" element={<CoursesPage />} />
                 <Route path="recommendation" element={<RecommendationPage />} />
                 <Route path="academic" element={<AcademicPage />} />
+                <Route path="academic/curriculum" element={<AcademicPage view="curriculum" />} />
                 <Route path="teams" element={<TeamsPage />} />
                 <Route path="notifications" element={<NotificationsPage />} />
                 <Route path="admin" element={<AdminPage />} />

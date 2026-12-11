@@ -1043,3 +1043,27 @@ html.landing-scroll::-webkit-scrollbar {
   top: 16px;
   align-self: start;
 }
+
+/* ---- 学业页：标题与二级菜单同一行；提示靠右 ---- */
+.academic-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 16px;
+}
+
+.academic-header .subnav {
+  border-bottom: 0;
+  margin-bottom: -16px;
+}
+
+.academic-notes {
+  display: grid;
+  gap: 4px;
+  margin-left: auto;
+  max-width: 38rem;
+  text-align: right;
+}

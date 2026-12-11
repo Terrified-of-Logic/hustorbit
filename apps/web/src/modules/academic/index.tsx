@@ -26,7 +26,7 @@ import type {
   WeightedResult,
 } from '@hustorbit/rules';
 import { currentTerm, useApp, useBingyan, useProfile, useSettings } from '@/app/store';
-import { EmptyState, Metric, PageHeader, ScoreRing, SectionCard, StateBanner } from '@/components/common';
+import { EmptyState, Metric, ScoreRing, SectionCard, StateBanner } from '@/components/common';
 import { SubNav } from '@/components/SubNav';
 import { FieldSelect } from '@/components/FieldSelect';
 import { Button } from '@/components/ui/button';
@@ -416,7 +416,7 @@ function ElectiveRequirement({ group, byCode }: { group: ElectiveGroup; byCode: 
   </li>;
 }
 
-function AcademicContent({ profile }: { profile: Profile }) {
+function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; view?: 'analysis' | 'curriculum' }) {
   const { courses, status, feed, grades } = useBingyan();
   const { account, api, planningRevision } = useApp();
   const { record } = useProfile();
@@ -488,9 +488,12 @@ function AcademicContent({ profile }: { profile: Profile }) {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="学业" accent="academic"
-        actions={<Button asChild variant="outline" size="sm"><Link to="/app/recommendation">查看推免认定</Link></Button>} />
-      <SubNav group="academic" />
+      <header className="academic-header">
+        <h1 className="h2 flex items-center gap-3">
+          <span aria-hidden className="h-6 w-1.5" style={{ backgroundColor: 'var(--academic)' }} />学业
+        </h1>
+        <SubNav group="academic" />
+      </header>
 
       {status === 'expired' ? (
         <StateBanner
@@ -518,13 +521,15 @@ function AcademicContent({ profile }: { profile: Profile }) {
       ) : null}
 
       {catalog.policies.data && !published ? <StateBanner kind="warning" title="学院口径待核实" description="当前按通用百分制口径估算。可到推免认定页核对届别和来源。" /> : null}
-      {published?.cohort && record?.targetCohort && published.cohort < record.targetCohort ?
-        <p className="meta-zh">{record.targetCohort} 届暂按 {published.cohort} 届口径估算，以本届正式细则为准。</p> : null}
-      {published?.includedModuleIds?.length ?
-        <p className="meta-zh">{details.data ? '按已匹配的培养方案识别专业课，未匹配的课程暂不计入加权。'
-          : '专业课加权需要匹配培养方案，当前可在推免认定页查看公式。'}</p> : null}
+      {view === 'analysis' ? <div className="academic-notes">
+        {published?.cohort && record?.targetCohort && published.cohort < record.targetCohort ?
+          <p className="meta-zh">{record.targetCohort} 届暂按 {published.cohort} 届口径估算，以本届正式细则为准。</p> : null}
+        {published?.includedModuleIds?.length ?
+          <p className="meta-zh">{details.data ? '按已匹配的培养方案识别专业课，未匹配的课程暂不计入加权。'
+            : '专业课加权需要匹配培养方案，当前可在推免认定页查看公式。'}</p> : null}
+      </div> : null}
       {published && !published.includedCategories.length ? <p className="meta-zh">站内按已有课程成绩估算学业加权，正式成绩以学院核定为准。</p> : null}
-      <SummaryMetrics model={model} target={target} onTarget={setTargetDraft} />
+      {view === 'analysis' ? <SummaryMetrics model={model} target={target} onTarget={setTargetDraft} /> : null}
 
       {catalog.items.length > 1 ? <section aria-labelledby="curriculum-choice-heading" className="space-y-2 border border-line bg-card px-4 py-3">
         <div className="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(14rem,26rem)]">
@@ -547,7 +552,7 @@ function AcademicContent({ profile }: { profile: Profile }) {
         {choiceError ? <p role="alert" className="text-sm text-destructive-ink">{choiceError}</p> : null}
       </section> : null}
 
-      <div id="curriculum" className="grid scroll-mt-24 items-start gap-4 lg:grid-cols-2">
+      {view === 'curriculum' ? <div id="curriculum" className="grid scroll-mt-24 items-start gap-4 lg:grid-cols-2">
         {details.data ? <CurriculumCard model={model} /> :
           <SectionCard title="培养方案">
             {catalog.choices.loading || details.loading ? <p role="status">正在读取培养方案…</p> :
@@ -558,10 +563,10 @@ function AcademicContent({ profile }: { profile: Profile }) {
           const course = model.adjustable.find((item) => item.id === id);
           if (course) setExpected((current) => ({ ...current, [scenarioCourseID(course)]: value }));
         }} />
-      </div>
+      </div> : null}
 
-      <div className={details.data ? "grid items-start gap-4 lg:grid-cols-2" : "max-w-4xl"}>
-        {details.data ? <div className="min-w-0 space-y-4">
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        {view === 'curriculum' && details.data ? <div className="min-w-0 space-y-4">
           <SectionCard title="学分门槛与实践">
             <p className="text-sm">课内已修 {model.progress.earned} / {details.data.creditRequirements?.totalMinCredits ?? details.data.creditRequirements?.inClassMinCredits ?? model.progress.required} 学分</p>
             {details.data.modules.filter((module) => module.id.includes('practice') || module.name.includes('实践')).map((module) => {
@@ -580,7 +585,7 @@ function AcademicContent({ profile }: { profile: Profile }) {
               </ul>
             </SectionCard> : null}
         </div> : null}
-        <div className="min-w-0 space-y-4">
+        {view === 'analysis' ? <div className="min-w-0 space-y-4">
           <div id="scenarios" className="scroll-mt-18"><SectionCard title="推演场景">
             <form className="flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); void saveScenario(); }}>
               <Input aria-label="场景名称" className="min-w-32 flex-1" maxLength={50} required value={scenarioName}
@@ -624,14 +629,14 @@ function AcademicContent({ profile }: { profile: Profile }) {
               {clause.summary ? <p>{clause.summary}</p> : null}
             </li>)}</ul>
           </SectionCard> : null}
-        </div>
+        </div> : null}
       </div>
     </div>
   );
 }
 
-export function AcademicPage() {
+export function AcademicPage({ view = 'analysis' }: { view?: 'analysis' | 'curriculum' }) {
   const { profile } = useProfile();
   if (!profile) return null;
-  return <AcademicContent profile={profile} />;
+  return <AcademicContent profile={profile} view={view} />;
 }

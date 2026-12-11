@@ -11,7 +11,7 @@ const GROUPS: Record<'competitions' | 'academic', Item[]> = {
   ],
   academic: [
     { to: '/app/academic', label: '加权分析', end: true },
-    { to: '/app/academic#curriculum', label: '培养方案' },
+    { to: '/app/academic/curriculum', label: '培养方案' },
     { to: '/app/recommendation', label: '推免认定' },
   ],
 };

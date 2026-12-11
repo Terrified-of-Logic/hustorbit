@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Bell, BookOpen, CalendarCheck, GraduationCap, House, LogOut, MessageSquare, Trophy, User, Users } from 'lucide-react';
+import { Bell, BookOpen, GraduationCap, House, LogOut, MessageSquare, Trophy, User } from 'lucide-react';
 import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { AgentChatProvider } from '@/app/agent-chat';
 import { CandidatesProvider } from '@/app/ai-candidates';
@@ -22,8 +22,6 @@ const NAV = [
   { to: '/app/courses', label: '课程', icon: BookOpen },
   { to: '/app/academic', label: '学业', icon: GraduationCap },
   { to: '/app/competitions', label: '比赛', icon: Trophy },
-  { to: '/app/plan', label: '备战计划', icon: CalendarCheck },
-  { to: '/app/teams', label: '组队', icon: Users },
 ];
 
 export interface WorkspaceOutlet {
