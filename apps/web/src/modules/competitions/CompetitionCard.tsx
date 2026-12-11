@@ -32,13 +32,13 @@ export function CompetitionCard({ item, inPlan, muted = false, personalized, can
       )}
     >
       <CardHeader>
-        <CardTitle className="group-data-[size=sm]/card:text-base">{competition.name}</CardTitle>
+        <CardTitle className="text-lg leading-snug group-data-[size=sm]/card:text-lg">{competition.name}</CardTitle>
         <CardDescription className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <Badge variant={levelVariant(competition.level)}>{competition.level}</Badge>
           {meta ? <span className="min-w-0 wrap-anywhere">{meta}</span> : null}
         </CardDescription>
         {personalized && fit !== null ? <CardAction>
-          <ScoreRing value={fit} accent="competition" label={`适合度 ${fit} 分`} />
+          <ScoreRing value={fit} accent="competition" stroke={6} valueFontSize={20} label={`适合度 ${fit} 分`} />
         </CardAction> : null}
       </CardHeader>
       <CardContent className="mt-auto grid items-end gap-3 @min-[32rem]/competition:grid-cols-[minmax(0,1fr)_auto]">

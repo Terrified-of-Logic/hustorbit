@@ -182,12 +182,14 @@ export function ScoreRing({
   stroke = 4,
   accent = 'brand',
   label,
+  valueFontSize,
 }: {
   value: number;
   size?: number;
   stroke?: number;
   accent?: Accent;
   label?: string;
+  valueFontSize?: number;
 }) {
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -214,7 +216,7 @@ export function ScoreRing({
         textAnchor="middle"
         dominantBaseline="central"
         className="fill-foreground font-normal tabular"
-        fontSize={Math.round(size * 0.3)}
+        fontSize={valueFontSize ?? Math.round(size * 0.3)}
       >
         {Math.round(clamped)}
       </text>

@@ -870,11 +870,8 @@ html.landing-scroll::-webkit-scrollbar {
   }
 }
 
-/* 比赛卡片高度：可报名 +30%，即将报名 / 报名时间待公布 +15% */
-#open .competition-grid > * { min-height: 178px; }
-
-#upcoming .competition-grid > *,
-#unannounced .competition-grid > * { min-height: 171px; }
+/* 比赛卡片统一高度（178 × 1.2 ≈ 214） */
+.competition-grid > * { min-height: 214px; }
 
 /* ---- 顶带问候与上下文 ---- */
 .dashboard-hero h1 {
