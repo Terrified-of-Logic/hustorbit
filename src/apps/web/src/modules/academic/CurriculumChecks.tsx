@@ -1,21 +1,28 @@
 import { useState } from 'react';
-import type { CourseRecord } from '@hustorbit/rules';
+import { Link } from 'react-router';
 import { describeError } from '@/app/api';
-import { courseMembershipID, useAcademicCatalog } from '@/app/academic-data';
+import { courseMembershipID, matchCurriculum, useAcademicCatalog } from '@/app/academic-data';
 import { useResource } from '@/app/resources';
-import { useApp } from '@/app/store';
+import { useApp, useBingyan } from '@/app/store';
 import { DisclosureSummary, SectionCard } from '@/components/common';
 import { FieldSelect } from '@/components/FieldSelect';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-export function CurriculumMemberships({ courses }: { courses: CourseRecord[] }) {
-  const { details, memberships, assigned, assign } = useAcademicCatalog();
+export function CurriculumMemberships() {
+  const { details, curriculum, modules, memberships, assigned, assign } = useAcademicCatalog();
+  const { courses: records } = useBingyan();
+  const courses = matchCurriculum(records, curriculum, assigned, modules);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<string>();
   const pending = courses.filter((course) => !course.moduleId);
-  if (!details.data) return null;
+  if (!details.data) return <SectionCard title="课程归属">
+    {details.loading ? <p role="status">正在读取培养方案…</p> : <div className="space-y-2">
+      <p className="text-sm text-muted-foreground">{details.error ?? '需要匹配培养方案后才能调整课程所属模块。'}</p>
+      <Button asChild size="sm" variant="outline"><Link to="/app/academic">查看培养方案</Link></Button>
+    </div>}
+  </SectionCard>;
   return <SectionCard title="课程归属" description="核对待归属课程，也可更改已匹配的模块">
     {memberships.error || error ? <p role="alert">{error || memberships.error} <Button size="sm" onClick={memberships.reload}>重试</Button></p> : null}
     {courses.length > 0 ? <details className="space-y-2" open={pending.length > 0 || undefined}>

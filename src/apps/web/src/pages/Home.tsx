@@ -1,3 +1,4 @@
+import { Timetable } from '@/modules/courses/Timetable';
 import { useState } from 'react';
 import { CalendarDays, EyeOff, FileCheck2, Users } from 'lucide-react';
 import { Link, useOutletContext } from 'react-router';
@@ -180,7 +181,7 @@ export function HomePage() {
             </div> : null}
             {current.length ? <ul className="dashboard-list">{current.slice(0, 4).map((course) => <li key={course.id} className="dashboard-row">
               <span className="font-medium">{course.name}</span>
-              <span className="shrink-0 text-ink-2">{course.creditStatus && course.creditStatus !== 'confirmed' ? '待核学分' : `${course.credits} 学分`}</span>
+              <span className="shrink-0 text-ink-2">{course.credits ? `${course.credits} 学分` : '暂无匹配学分'}</span>
             </li>)}</ul> : null}
             {materials.length ? <div className="mt-4 border-t border-line/45 pt-3">
               <h3 className="mb-1 text-sm font-semibold">本学期资料</h3>
@@ -195,6 +196,7 @@ export function HomePage() {
           {status === 'connected' ? <CampusHot posts={home.data?.hot ?? []} /> : null}
         </div>
       </div>
+      <Timetable />
     </div>
   );
 }

@@ -34,7 +34,7 @@ import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { Slider } from '@/components/ui/slider';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { CurriculumMemberships, ExtracurricularCredits } from './CurriculumChecks';
+import { ExtracurricularCredits } from './CurriculumChecks';
 import { score, signed } from '@/lib/format';
 
 /** 课程清单里四种状态的小字颜色：已修绿、挂科红、在修琥珀、未修灰。 */
@@ -260,14 +260,12 @@ function WhatIfCard({
   model,
   target,
   onExpected,
-  onInclude,
 }: {
   model: AcademicModel;
   target: number;
   onExpected: (id: string, value: number) => void;
-  onInclude: (id: string, included: boolean) => void;
 }) {
-  const { policy, weighted, adjustable, uncounted, projected, required, expected } = model;
+  const { weighted, adjustable, uncounted, projected, required, expected } = model;
   const gap = projected.weighted === null ? null : projected.weighted - target;
   const inProgressCount = adjustable.length + uncounted.length;
 
@@ -292,7 +290,7 @@ function WhatIfCard({
       <SectionCard title="加权推演" accent="academic">
         <EmptyState
           title="暂无可推演课程"
-          description={`核对 ${inProgressCount} 门在修课的学分、类别和适用口径（${policy.collegeName}）`}
+          description={`${inProgressCount} 门在修课程暂未匹配到适用的学分或加权范围。`}
         />
       </SectionCard>
     );
@@ -315,48 +313,40 @@ function WhatIfCard({
           />
         </div>
 
-        <div className="space-y-3">
+        <ul className="divide-y border-y border-line/55">
           {adjustable.map((course) => {
-            const included = Object.hasOwn(expected, course.id);
             const value = expected[course.id] ?? estimateScore(course);
             return (
-              <div key={course.id} className="space-y-1.5">
-                <div className="flex items-baseline justify-between gap-3">
-                  <label className="flex min-w-0 items-baseline gap-2 text-sm">
-                    <input type="checkbox" className="size-4 shrink-0" checked={included}
-                      aria-label={`纳入推演：${course.name}`} onChange={(event) => onInclude(course.id, event.target.checked)} />
-                    <span>{course.name} <span className="text-xs text-muted-foreground">{course.credits} 学分</span></span>
-                  </label>
-                  <Input key={value} className="w-24" type="number" min={0} max={100} step="any" disabled={!included}
-                    aria-label={`${course.name} 预期分数值`} defaultValue={value}
-                    onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }}
-                    onBlur={(event) => {
-                      const input = event.currentTarget;
-                      if (input.value && input.validity.valid) onExpected(course.id, input.valueAsNumber);
-                      else input.value = String(value);
-                    }} />
+              <li key={course.id} className="grid grid-cols-[minmax(0,1fr)_4rem] items-center gap-x-3 gap-y-2 py-2.5 sm:grid-cols-[minmax(8rem,1fr)_minmax(5rem,0.8fr)_4rem]">
+                <div className="min-w-0 text-sm">
+                  <p className="font-medium wrap-anywhere">{course.name}</p>
+                  <p className="meta-zh">{course.credits} 学分</p>
                 </div>
-                <Slider
+                <Slider className="col-span-2 row-start-2 sm:col-span-1 sm:col-start-2 sm:row-start-1"
                   min={0}
                   max={100}
                   step={1}
-                  disabled={!included}
                   value={[value]}
                   onValueChange={([next]) => onExpected(course.id, next)}
                   aria-label={`${course.name} 预期分`}
                 />
-              </div>
+                <Input key={value} className="col-start-2 row-start-1 px-2 text-right tabular-nums sm:col-start-3" type="number" min={0} max={100} step="any"
+                  aria-label={`${course.name} 预期分数值`} defaultValue={value}
+                  onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }}
+                  onBlur={(event) => {
+                    const input = event.currentTarget;
+                    if (input.value && input.validity.valid) onExpected(course.id, input.valueAsNumber);
+                    else input.value = String(value);
+                  }} />
+              </li>
             );
           })}
+        </ul>
+
+        <div className="space-y-1.5">
+          <p className="text-sm">{requiredText(required, target)}</p>
+          <p className="meta-zh">未调整的课程使用默认预测分{uncounted.length ? ` · ${uncounted.length} 门在修课不在当前加权范围` : ''}</p>
         </div>
-
-        <p className="text-xs text-muted-foreground">默认值为保守估计</p>
-        {uncounted.length > 0 ? (
-          <p className="text-xs text-muted-foreground">{uncounted.map((course) => course.name).join('、')} 不计入加权</p>
-        ) : null}
-
-        <p className="border-t pt-3 text-sm">{requiredText(required, target)}</p>
-        <p className="text-sm">纳入推演的课程均为满分时的上限 {score(whatIf(model.counted, Object.fromEntries(Object.keys(expected).map((id) => [id, 100])), policy).weighted, model.precision)}</p>
       </div>
     </SectionCard>
   );
@@ -372,41 +362,34 @@ function WeightedAnalysisCard({ model }: { model: AcademicModel }) {
       accent="academic"
     >
       <div className="space-y-4">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1">
-            <div className="text-xs text-muted-foreground">公式</div>
-            <p className="text-sm">{policy.weighted.description}</p>
-            <p className="text-xs text-muted-foreground">{policy.weighted.note}</p>
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+          <div>
+            <dt className="text-xs text-muted-foreground">计入课程</dt>
+            <dd className="text-sm font-medium tabular-nums">{weighted.countedCourses} 门</dd>
           </div>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
-            <div>
-              <dt className="text-xs text-muted-foreground">计入课程</dt>
-              <dd className="text-sm font-medium tabular-nums">{weighted.countedCourses} 门</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">计入学分</dt>
-              <dd className="text-sm font-medium tabular-nums">{weighted.countedCredits} 学分</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">细则年份</dt>
-              <dd className="text-sm font-medium tabular-nums">{policy.year ? `${policy.year} 年` : '待核实'}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">来源</dt>
-              <dd className="text-sm">
-                {policy.sourceUrl ? <a
-                  href={policy.sourceUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-competition hover:underline"
-                >
-                  细则原文
-                  <ExternalLink className="size-3" />
-                </a> : '暂无细则'}
-              </dd>
-            </div>
-          </dl>
-        </div>
+          <div>
+            <dt className="text-xs text-muted-foreground">计入学分</dt>
+            <dd className="text-sm font-medium tabular-nums">{weighted.countedCredits} 学分</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted-foreground">细则年份</dt>
+            <dd className="text-sm font-medium tabular-nums">{policy.year ? `${policy.year} 年` : '待核实'}</dd>
+          </div>
+          <div>
+            <dt className="text-xs text-muted-foreground">来源</dt>
+            <dd className="text-sm">
+              {policy.sourceUrl ? <a
+                href={policy.sourceUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-competition hover:underline"
+              >
+                细则原文
+                <ExternalLink className="size-3" />
+              </a> : '暂无细则'}
+            </dd>
+          </div>
+        </dl>
         <p className="text-xs text-muted-foreground">
           仅统计已出分课程；在修 {adjustable.length} 门、{inProgressCredits} 学分出分后计入
         </p>
@@ -443,7 +426,6 @@ function AcademicContent({ profile }: { profile: Profile }) {
   const [targetDraft, setTargetDraft] = useState<number | null>(null);
   const target = targetDraft ?? profileTarget;
   const [expected, setExpected] = useState<Record<string, number>>({});
-  const [selectedCourses, setSelectedCourses] = useState<string[] | null>(null);
   const [scenarioName, setScenarioName] = useState('');
   const [scenarioId, setScenarioId] = useState('');
   const [scenarioMessage, setScenarioMessage] = useState('');
@@ -457,11 +439,8 @@ function AcademicContent({ profile }: { profile: Profile }) {
     const counted = policyRecords(matched, published, record?.enrollmentYear);
     const adjustable = countedCourses(counted, policy).filter((course) => course.status === 'in_progress');
     const adjustableIds = new Set(adjustable.map((course) => course.id));
-    const included = selectedCourses === null ? adjustable : adjustable.filter((course) =>
-      selectedCourses.includes(scenarioCourseID(course)) || selectedCourses.includes(course.id));
-    const includedIds = new Set(included.map((course) => course.id));
     const values = Object.fromEntries(
-      included.map((course) => [course.id, expected[scenarioCourseID(course)] ?? expected[course.id] ?? estimateScore(course)] as const),
+      adjustable.map((course) => [course.id, expected[scenarioCourseID(course)] ?? estimateScore(course)] as const),
     );
     const term = currentTerm();
     const semester = record ? Math.max(1, 2 * (Number(term.slice(0, 4)) - record.enrollmentYear) + Number(term[4])) : currentSemester(profile.grade);
@@ -476,17 +455,16 @@ function AcademicContent({ profile }: { profile: Profile }) {
       adjustable,
       uncounted: matched.filter((course) => course.status === 'in_progress' && !adjustableIds.has(course.id)),
       projected: whatIf(counted, values, policy),
-      required: requiredAverage(counted.filter((course) => course.status === 'completed' || includedIds.has(course.id)), target, policy),
+      required: requiredAverage(counted, target, policy),
       expected: values,
     };
-  }, [profile, record, matched, target, expected, selectedCourses, curriculum, policy, published, precision]);
+  }, [profile, record, matched, target, expected, curriculum, policy, published, precision]);
 
   async function saveScenario() {
     setSaving(true);
     setScenarioMessage('');
     try {
       const scenariosExpected = Object.fromEntries(model.adjustable
-        .filter((course) => Object.hasOwn(model.expected, course.id))
         .map((course) => [scenarioCourseID(course), model.expected[course.id]]));
       const item = await api<ScenarioRecord>(scenarioId ? `/scenarios/${encodeURIComponent(scenarioId)}` : '/scenarios', {
         method: scenarioId ? 'PUT' : 'POST',
@@ -505,7 +483,6 @@ function AcademicContent({ profile }: { profile: Profile }) {
     setScenarioName('');
     setScenarioMessage('');
     setExpected({});
-    setSelectedCourses(null);
   }
 
   return (
@@ -539,6 +516,12 @@ function AcademicContent({ profile }: { profile: Profile }) {
       ) : null}
 
       {catalog.policies.data && !published ? <StateBanner kind="warning" title="学院口径待核实" description="当前按通用百分制口径估算。可到推免认定页核对届别和来源。" /> : null}
+      {published?.cohort && record?.targetCohort && published.cohort < record.targetCohort ?
+        <p className="meta-zh">{record.targetCohort} 届暂按 {published.cohort} 届口径估算，以本届正式细则为准。</p> : null}
+      {published?.includedModuleIds?.length ?
+        <p className="meta-zh">{details.data ? '按已匹配的培养方案识别专业课，未匹配的课程暂不计入加权。'
+          : '专业课加权需要匹配培养方案，当前可在推免认定页查看公式。'}</p> : null}
+      {published && !published.includedCategories.length ? <p className="meta-zh">站内按已有课程成绩估算学业加权，正式成绩以学院核定为准。</p> : null}
       <SummaryMetrics model={model} target={target} onTarget={setTargetDraft} />
 
       {catalog.items.length > 1 ? <section aria-labelledby="curriculum-choice-heading" className="space-y-2 border border-line bg-card px-4 py-3">
@@ -572,11 +555,6 @@ function AcademicContent({ profile }: { profile: Profile }) {
         <WhatIfCard model={model} target={target} onExpected={(id, value) => {
           const course = model.adjustable.find((item) => item.id === id);
           if (course) setExpected((current) => ({ ...current, [scenarioCourseID(course)]: value }));
-        }} onInclude={(id, included) => {
-          const course = model.adjustable.find((item) => item.id === id);
-          if (!course) return;
-          const selected = model.adjustable.filter((item) => item.id !== id && Object.hasOwn(model.expected, item.id));
-          setSelectedCourses((included ? [...selected, course] : selected).map(scenarioCourseID));
         }} />
       </div>
 
@@ -589,7 +567,6 @@ function AcademicContent({ profile }: { profile: Profile }) {
               return <p key={module.id} className="mt-1 text-sm">{module.name} · 已修 {records.filter((course) => (course.score ?? 0) >= 60).reduce((sum, course) => sum + course.credits, 0)} / {module.requiredCredits} 学分</p>;
             })}
           </SectionCard>
-          <CurriculumMemberships courses={matched} />
           <ExtracurricularCredits />
 
           {(details.data.electiveGroups?.length || details.data.substitutions?.length || details.data.additionalRequirements?.length) ?
@@ -615,9 +592,12 @@ function AcademicContent({ profile }: { profile: Profile }) {
               <strong>{item.name}</strong>
               {item.stale ? <span className="text-warning-ink">成绩已变动，请核对后重新保存</span> : null}
               <Button size="sm" variant="outline" disabled={saving} onClick={() => {
-                setScenarioId(item.id); setScenarioName(item.name); setExpected(item.expected); setSelectedCourses(item.courseIds);
+                setScenarioId(item.id); setScenarioName(item.name); setExpected(item.expected);
                 const changed = item.courseIds.some((id) => !model.adjustable.some((course) => course.id === id || scenarioCourseID(course) === id));
-                setScenarioMessage(changed || (item.policyId || 'general') !== (published?.id ?? 'general') ? '课程或口径已变动，请核对当前推演' : '');
+                const added = model.adjustable.some((course) => !Object.hasOwn(item.expected, scenarioCourseID(course)));
+                setScenarioMessage(changed || (item.policyId || 'general') !== (published?.id ?? 'general')
+                  ? '课程或口径已变动，请查看当前推演'
+                  : added ? '原场景未设置的课程已使用默认预测分。' : '');
               }}>载入</Button>
               <Button size="sm" variant="ghost" disabled={saving} aria-label={`删除场景 ${item.name}`} onClick={async () => {
                 setSaving(true);

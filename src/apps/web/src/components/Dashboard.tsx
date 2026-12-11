@@ -5,9 +5,9 @@ import { Link } from 'react-router';
 import { AccentGlyph, type Accent } from './common';
 import { TrailHero } from './TrailHero';
 
-export function DashboardHero({ title, context, children, spacious = false }: { title: string; context?: string; children?: ReactNode; spacious?: boolean }) {
+export function DashboardHero({ title, context, children }: { title: string; context?: string; children?: ReactNode }) {
   return (
-    <header className={cn('dashboard-hero', spacious && 'dashboard-hero-spacious')}>
+    <header className="dashboard-hero">
       <TrailHero />
       <div className="relative z-10 min-w-0">
         <h1>{title}</h1>

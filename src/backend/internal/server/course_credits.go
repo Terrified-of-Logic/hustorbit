@@ -72,12 +72,12 @@ func (data creditContext) resolve(refs []store.CourseRef, fromCatalog *creditCan
 	}
 	result := creditResolution{info: creditInfo{Status: "missing"}, candidates: candidates}
 	switch {
+	case len(curriculumCandidates) == 1 && curriculumCandidates[0].Ambiguity == "":
+		result.info = confirmedCredit(curriculumCandidates[0].Value, "curriculum")
 	case len(gradeCandidates) == 1 && gradeCandidates[0].Ambiguity == "":
 		result.info = confirmedCredit(gradeCandidates[0].Value, "transcript")
 	case manuallyConfirmed:
 		result.info = confirmedCredit(confirmed.Value, confirmed.Source)
-	case len(gradeCandidates) == 0 && len(curriculumCandidates) == 1 && curriculumCandidates[0].Ambiguity == "":
-		result.info = confirmedCredit(curriculumCandidates[0].Value, "curriculum")
 	case len(candidates) != 0:
 		first := candidates[0]
 		result.info = creditInfo{Value: &first.Value, Source: first.Source, Status: "candidate"}
@@ -234,7 +234,7 @@ func confirmedCredit(value float64, source string) creditInfo {
 	return creditInfo{Value: &value, Source: source, Status: "confirmed"}
 }
 
-func validCredits(value float64) bool { return value >= 0.5 && value <= 10 }
+func validCredits(value float64) bool { return value > 0 && value <= 60 }
 
 func (a *api) courseAccess(c *gin.Context) (store.BingyanBinding, []store.CourseRef, bool) {
 	ctx := c.Request.Context()
@@ -279,8 +279,8 @@ func (a *api) confirmCourseCredits(c *gin.Context) {
 	if !readJSON(c, &input) {
 		return
 	}
-	if input.Value == nil || !validCredits(*input.Value) {
-		validationError(c, "value", "学分须在 0.5–10 之间")
+	if input.Value == nil || *input.Value < 0.5 || *input.Value > 10 {
+		validationError(c, "value", "学分须为 0.5–10")
 		return
 	}
 	switch input.Source {

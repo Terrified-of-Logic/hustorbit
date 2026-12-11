@@ -1,3 +1,4 @@
+import { CurriculumMemberships } from '@/modules/academic/CurriculumChecks';
 import { useEffect, useRef, useState } from 'react';
 import { LogOut } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router';
@@ -33,9 +34,9 @@ const REVERT_FIELDS = {
   target: '目标加权',
 } as const;
 
-type Tab = 'profile' | 'connect' | 'ai' | 'data';
+type Tab = 'profile' | 'connect' | 'courses' | 'ai' | 'data';
 
-const TAB_BY_HASH: Record<string, Tab> = { '#edit-profile': 'profile', '#ai-profile': 'ai' };
+const TAB_BY_HASH: Record<string, Tab> = { '#edit-profile': 'profile', '#ai-profile': 'ai', '#course-memberships': 'courses' };
 
 export function AccountPage() {
   const { account, api, logout, consent, setAIConsent, revertPreference, personalization, setPersonalization } = useApp();
@@ -86,6 +87,7 @@ export function AccountPage() {
         <TabsList className="w-full sm:w-fit">
           <TabsTrigger value="profile">画像</TabsTrigger>
           <TabsTrigger value="connect">连接</TabsTrigger>
+          <TabsTrigger value="courses">课程</TabsTrigger>
           <TabsTrigger value="ai">AI</TabsTrigger>
           <TabsTrigger value="data">数据</TabsTrigger>
         </TabsList>
@@ -224,6 +226,10 @@ export function AccountPage() {
               {keyError ? <p id="bingyan-key-error" role="alert" className="text-sm text-destructive">{keyError}</p> : null}
             </div>
           </SectionCard>
+        </TabsContent>
+
+        <TabsContent value="courses" className="max-w-4xl">
+          <div id="course-memberships" className="scroll-mt-20"><CurriculumMemberships /></div>
         </TabsContent>
 
         <TabsContent value="ai" className="workspace-split workspace-split-reverse">

@@ -4,7 +4,7 @@ import { courseLeverage, reviewPriority } from '@hustorbit/rules';
 import type { CourseCategory, CourseRecord, Difficulty } from '@hustorbit/rules';
 import { describeError } from '@/app/api';
 import { currentTerm, useBingyan, useProfile, useSettings } from '@/app/store';
-import { matchCurriculum, policyRecords, useAcademicCatalog } from '@/app/academic-data';
+import { findCurriculumCourse, matchCurriculum, policyRecords, useAcademicCatalog } from '@/app/academic-data';
 import { DisclosureSummary, EmptyState, PageHeader, SectionCard, StateBanner } from '@/components/common';
 import { FieldSelect } from '@/components/FieldSelect';
 import { Badge } from '@/components/ui/badge';
@@ -17,7 +17,7 @@ import { CREDIT_SOURCES, CourseResources } from './CourseResources';
 
 const CATEGORIES: CourseCategory[] = ['必修', '限选', '任选', '实践'];
 const DIFFICULTIES: Difficulty[] = ['吃力', '正常', '轻松'];
-const RESOURCE_LABEL = { evaluation: '课程评价', materials: '1037wiki 资料', credits: '学分核对' } as const;
+const RESOURCE_LABEL = { evaluation: '课程评价', materials: '1037wiki 资料' } as const;
 
 function CourseEditor({ course, onDone }: { course?: CourseRecord; onDone: () => void }) {
   const { addManualCourse, saveGrade } = useBingyan();
@@ -30,7 +30,9 @@ function CourseEditor({ course, onDone }: { course?: CourseRecord; onDone: () =>
   const [instructor, setInstructor] = useState(course?.instructor ?? '');
   const [gradedOn, setGradedOn] = useState(course?.gradedOn ?? '');
   const [gradeLabel, setGradeLabel] = useState(course?.gradeLabel ?? '');
-  const { published } = useAcademicCatalog();
+  const { published, curriculum } = useAcademicCatalog();
+  const matched = findCurriculumCourse(curriculum, name, code.trim());
+  const planCredits = matched?.credits || (course?.creditSource === 'curriculum' && course.name === name ? course.credits : undefined);
   const gradeLabels = Object.keys(published?.gradeScaleValues ?? {});
   const [retake, setRetake] = useState(course?.retake ?? false);
   const [busy, setBusy] = useState(false);
@@ -42,8 +44,8 @@ function CourseEditor({ course, onDone }: { course?: CourseRecord; onDone: () =>
     event.preventDefault();
     setBusy(true);
     setMessage('');
-    const input = { name, credits: Number(credits), category, score: score === '' ? null : Number(score), term,
-      courseCode: code, courseId: course?.syncedId ?? (course?.id.startsWith('manual-') ? course.id : undefined),
+    const input = { name, credits: planCredits ?? Number(credits), category, score: score === '' ? null : Number(score), term,
+      courseCode: matched?.code || code, courseId: course?.syncedId ?? (course?.id.startsWith('manual-') ? course.id : undefined),
       retake, instructor, gradedOn, gradeLabel };
     try {
       if (course?.gradeId) await saveGrade(input, course.gradeId);
@@ -54,7 +56,9 @@ function CourseEditor({ course, onDone }: { course?: CourseRecord; onDone: () =>
   }}>
     <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-2">
       <Label className="flex flex-col items-start sm:col-span-2">课程名<Input required maxLength={50} value={name} onChange={(event) => setName(event.target.value)} /></Label>
-      <Label className="flex flex-col items-start">学分<Input required type="number" min={0.5} max={10} step="any" value={credits} onChange={(event) => setCredits(event.target.value)} /></Label>
+      <Label className="flex flex-col items-start">{planCredits ? '学分（培养方案）' : '学分'}
+        <Input required type="number" min={0.01} max={60} step="any" readOnly={planCredits !== undefined}
+          value={planCredits ?? credits} onChange={(event) => setCredits(event.target.value)} /></Label>
       <Label className="flex flex-col items-start">成绩<Input required={Boolean(course) && !gradeLabel} disabled={Boolean(gradeLabel)} type="number" min={0} max={100} step="any" value={score} onChange={(event) => setScore(event.target.value)} placeholder={gradeLabel ? '已填等级成绩' : course ? '' : '留空表示在修'} /></Label>
       <Label className="flex flex-col items-start">学期<Input required pattern="[0-9]{4}[12]" value={term} onChange={(event) => setTerm(event.target.value)} title="四位学年起始年份加学期号，例如 20261" /></Label>
       <div className="space-y-1.5">
@@ -84,59 +88,24 @@ function CourseEditor({ course, onDone }: { course?: CourseRecord; onDone: () =>
   </form>;
 }
 
-function Timetable() {
-  const { feed, terms, termId, setTermId } = useBingyan();
-  const term = feed.data?.term;
-  const [selection, setSelection] = useState({ term: '', week: 1 });
-  const week = term?.id === selection.term ? selection.week : 1;
-  const lessons = (feed.data?.schedule ?? []).flatMap((course) => (course.lessons ?? [])
-    .filter((lesson) => lesson.weeks.includes(week)).map((lesson) => ({ course, lesson })))
-    .sort((a, b) => a.lesson.weekday - b.lesson.weekday || a.lesson.startPeriod - b.lesson.startPeriod);
-  const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
-  return <SectionCard title="同步课表" accent="course" actions={<Button size="sm" variant="outline" onClick={feed.reload}>刷新课表</Button>}>
-    <div className="flex flex-wrap gap-3 text-sm">
-      <FieldSelect className="w-auto min-w-32" label="同步学期" value={termId} onChange={setTermId}
-        options={[{ value: '', label: '当前学期' }, ...(terms.data?.terms ?? []).map((item) => ({ value: item.id, label: item.name }))]} />
-      {term ? <FieldSelect className="w-auto min-w-28" label="课表周次" value={String(week)}
-        onChange={(next) => setSelection({ term: term.id, week: Number(next) })}
-        options={Array.from({ length: term.weeks }, (_, index) => ({ value: String(index + 1), label: `第 ${index + 1} 周` }))} /> : null}
-    </div>
-    {feed.loading ? <p role="status" className="mt-2">正在同步课表…</p> : null}
-    {feed.error || terms.error ? <p role="alert" className="mt-2">{feed.error ?? terms.error}。可重新授权冰岩，或手动添加课程。</p> : null}
-    {feed.data?.notice ? <p role="status" className="mt-2">{feed.data.notice.code === 'BINGYAN_RATE_LIMITED' ? '冰岩请求受限，当前显示缓存数据。' : '冰岩暂不可用，当前显示缓存数据。'}</p> : null}
-    {feed.data && !term ? <p className="mt-2 text-sm">未同步当前学期。可切换学期，或在 Hustoday 同步后重试。</p> : null}
-    {term ? <div className="mt-3 grid gap-2 sm:grid-cols-2 md:grid-cols-4 2xl:grid-cols-7">
-      {weekdays.map((day, index) => <div key={day} className="space-y-2 border border-line p-2 text-sm">
-        <h3 className="font-medium">周{day}</h3>
-        {lessons.filter(({ lesson }) => lesson.weekday === index + 1).map(({ course, lesson }, row) => (
-          <div key={row} className="border-t border-line pt-1">
-            <p>{course.name} {course.custom ? '（自定义）' : ''}</p>
-            <p className="text-xs text-muted-foreground">{lesson.startPeriod}–{lesson.endPeriod} 节 {lesson.location} {lesson.teacher}</p>
-          </div>
-        ))}
-      </div>)}
-    </div> : null}
-  </SectionCard>;
-}
-
 type Editor = CourseRecord | 'new';
 
 export function CoursesPage() {
   const { target } = useSettings();
-  const { status, keyMasked, updatedAt, courses, connect, disconnect, bindingPending, removeManualCourse, setDifficulty, feed, grades, draftCourses } = useBingyan();
+  const { status, keyMasked, updatedAt, courses, connect, disconnect, bindingPending, removeManualCourse, setDifficulty, grades, draftCourses } = useBingyan();
   const { record } = useProfile();
   const { choices, details, items, selected, policy, curriculum, published, assigned, modules } = useAcademicCatalog();
   const [key, setKey] = useState('');
   const [error, setError] = useState('');
   const [gradeError, setGradeError] = useState('');
   const [editor, setEditor] = useState<Editor>();
-  const [resource, setResource] = useState<{ id: string; name: string; mode: 'evaluation' | 'materials' | 'credits' }>();
+  const [resource, setResource] = useState<{ id: string; name: string; mode: 'evaluation' | 'materials' }>();
   const displayCourses = matchCurriculum(courses, curriculum, assigned, modules);
   const eligibleCourses = policyRecords(displayCourses, published, record?.enrollmentYear);
   const leverage = courseLeverage(eligibleCourses, policy);
   const review = reviewPriority(eligibleCourses, policy, { target });
   const connected = status === 'connected';
-  const unresolved = courses.filter((course) => course.source === 'bingyan' && course.creditStatus !== 'confirmed').length;
+  const unresolved = displayCourses.filter((course) => course.source === 'bingyan' && !course.credits).length;
 
   const sheetTrigger = useRef<HTMLButtonElement>(null);
 
@@ -172,9 +141,9 @@ export function CoursesPage() {
         }}>添加课程</Button>}>
         {gradeError ? <p role="alert" className="text-sm text-destructive">{gradeError}</p> : null}
         {unresolved > 0 ? <div className="mb-2 flex flex-wrap items-center justify-between gap-2 bg-course-soft px-3 py-2 text-sm">
-          <span>{unresolved} 门学分需核对{choices.loading || details.loading ? ' · 正在读取培养方案'
+          <span>{unresolved} 门暂未匹配学分{choices.loading || details.loading ? ' · 正在读取培养方案'
             : choices.error || details.error ? ' · 培养方案读取失败'
-              : !items.length ? ' · 暂无适用培养方案' : !selected ? ' · 班型尚未确认' : ''}</span>
+              : !items.length ? ' · 暂无适用培养方案' : !selected ? ' · 选择班型后自动匹配' : ''}</span>
           {!selected && !choices.loading ? <Link to="/app/academic" className="shrink-0 font-medium underline underline-offset-4">查看培养方案</Link> : null}
         </div> : null}
         {displayCourses.length ? <ul className="space-y-2">{displayCourses.map((course) => {
@@ -193,7 +162,7 @@ export function CoursesPage() {
                 </div>
                 <p className="text-sm">
                   {course.credits ? `${course.credits} 学分${course.creditSource ? `（${CREDIT_SOURCES[course.creditSource] ?? course.creditSource}）` : ''}`
-                    : course.creditStatus === 'candidate' ? '有候选学分，待核对' : '暂无已确认学分'}
+                    : '暂无匹配学分'}
                   {course.status === 'in_progress' && leverage[course.id] > 0 ? ` · 每提高 1 分，总加权 ${signed(leverage[course.id] / 10)}` : ''}
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
@@ -203,7 +172,7 @@ export function CoursesPage() {
                   }}>
                     {course.score === null ? '录入成绩' : '编辑成绩'}
                   </Button>
-                  {syncedId && connected ? (['evaluation', 'materials', 'credits'] as const).map((mode) => (
+                  {syncedId && connected ? (['evaluation', 'materials'] as const).map((mode) => (
                     <Button key={mode} size="sm" variant="ghost" onClick={(event) => {
                       sheetTrigger.current = event.currentTarget;
                       setResource({ id: syncedId, name: course.name, mode });
@@ -249,8 +218,6 @@ export function CoursesPage() {
       </div>
     </div>
 
-    {connected ? <Timetable /> : null}
-
     <Sheet open={editor !== undefined} onOpenChange={(open) => { if (!open) setEditor(undefined); }}>
       <SheetContent side="right" onCloseAutoFocus={restoreSheetFocus} className="w-full! max-w-[480px]! gap-0 p-0">
         <SheetHeader className="shrink-0 border-b pr-14">
@@ -267,11 +234,10 @@ export function CoursesPage() {
       <SheetContent side="right" onCloseAutoFocus={restoreSheetFocus} className="w-full! max-w-[480px]! gap-0 p-0">
         <SheetHeader className="shrink-0 border-b pr-14">
           <SheetTitle>{resource ? `${resource.name} · ${RESOURCE_LABEL[resource.mode]}` : '课程资料'}</SheetTitle>
-          <SheetDescription className="sr-only">课程评价、资料与学分核对</SheetDescription>
+          <SheetDescription className="sr-only">课程评价与资料</SheetDescription>
         </SheetHeader>
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
-          {resource ? <CourseResources key={`${resource.id}:${resource.mode}`} id={resource.id} mode={resource.mode}
-            onCredits={feed.reload} /> : null}
+          {resource ? <CourseResources key={`${resource.id}:${resource.mode}`} id={resource.id} mode={resource.mode} /> : null}
         </div>
       </SheetContent>
     </Sheet>

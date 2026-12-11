@@ -44,12 +44,26 @@ export interface CurriculumDetails extends CurriculumChoice {
   additionalRequirements?: string[];
 }
 
+export interface PolicyClause {
+  section?: string;
+  sourceUrl?: string;
+  summary?: string;
+  page?: number;
+}
+
+interface RewardRule {
+  code: string;
+  name: string;
+  summary: string;
+}
+
 export interface PolicyRecord {
   id: string;
   college?: string;
   cohort?: number;
   status: string;
   includedCategories: CourseCategory[];
+  includedModuleIds?: string[];
   firstAcademicYears?: number;
   retake?: string;
   precision?: number;
@@ -58,7 +72,10 @@ export interface PolicyRecord {
   gradeScaleValues?: Record<string, number>;
   verifiedAt?: string;
   notes?: string[];
-  clauses: { section?: string; sourceUrl?: string; summary?: string }[];
+  clauses: PolicyClause[];
+  rewardSource?: PolicyClause;
+  rewardNotes?: string[];
+  rewardRules?: RewardRule[];
 }
 
 const categories: CourseCategory[] = ['必修', '限选', '任选', '实践'];
@@ -86,8 +103,9 @@ function useAcademicCatalogValue() {
   const items = choices.data?.items ?? [];
   const selected = items.find((item) => item.selected) ?? (items.length === 1 ? items[0] : undefined);
   const details = useResource<CurriculumDetails>(api, selected ? `/curricula/${encodeURIComponent(selected.id)}` : null, scope);
+  const policyScope = JSON.stringify([scope, profileRecord?.college, profileRecord?.targetCohort]);
   const policies = useResource<{ items: PolicyRecord[] }>(api, profileRecord
-    ? `/academic/policies?${new URLSearchParams({ college: profileRecord.college, cohort: String(profileRecord.targetCohort) })}` : null, scope);
+    ? `/academic/policies?${new URLSearchParams({ college: profileRecord.college, cohort: String(profileRecord.targetCohort) })}` : null, policyScope);
   const general = useResource<PolicyRecord>(api, scope ? '/academic/policies/general' : null, scope);
   const memberships = useResource<{ items: Membership[] }>(api, selected ? `/curricula/${encodeURIComponent(selected.id)}/memberships` : null, scope);
   const published = policies.data?.items.find((item) => item.status === 'published');
@@ -97,7 +115,8 @@ function useAcademicCatalogValue() {
     ...GENERAL_POLICY, college: profile?.college ?? '', collegeName: published.college ?? '学院口径',
     year: published.cohort ?? 0, sourceUrl: published.clauses.find((clause) => clause.sourceUrl)?.sourceUrl ?? '',
     crawledAt: published.verifiedAt ?? '',
-    weighted: { ...GENERAL_POLICY.weighted, includedCategories: published.includedCategories,
+    weighted: { ...GENERAL_POLICY.weighted,
+      includedCategories: published.includedCategories.length ? published.includedCategories : categories,
       note: [...(published.notes ?? []), published.retake].filter(Boolean).join(' ') },
   } : general.data ? {
     ...GENERAL_POLICY, weighted: { ...GENERAL_POLICY.weighted, includedCategories: general.data.includedCategories,
@@ -158,16 +177,24 @@ export function scenarioCourseID(record: CourseRecord) {
   return record.syncedId ? `${record.syncedId}:${record.term ?? ''}` : record.id;
 }
 
+export function findCurriculumCourse(curriculum: Curriculum, name: string, code?: string) {
+  if (code) {
+    const exact = curriculum.courses.find((course) => course.code === code);
+    if (exact) return exact;
+  }
+  const key = normalizedName(name);
+  const matches = curriculum.courses.filter((course) => normalizedName(course.name) === key);
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
 export function matchCurriculum(
   courses: CourseRecord[], curriculum: Curriculum, assigned?: Map<string, string>, modules?: Map<string, CourseCategory>,
 ): CourseRecord[] {
   return courses.map((record) => {
-    const byCode = record.code && curriculum.courses.find((course) => course.code === record.code);
-    const matches = record.code ? [] : curriculum.courses.filter((course) => normalizedName(course.name) === normalizedName(record.name));
-    const matched = byCode || (matches.length === 1 ? matches[0] : undefined);
+    const matched = findCurriculumCourse(curriculum, record.name, record.code);
     const confirmation = assigned?.get(courseMembershipID(record));
     const moduleCategory = confirmation ? modules?.get(confirmation) : undefined;
-    const useCredits = Boolean(matched && !record.creditStatus && record.score === null && record.credits === 0 && record.status === 'in_progress');
+    const useCredits = Boolean(matched && matched.credits > 0);
     const keepCategory = record.categorySource === 'user' && !moduleCategory;
     return {
       ...record,
@@ -178,6 +205,7 @@ export function matchCurriculum(
       moduleId: confirmation ?? (matched ? matched.moduleId : undefined),
       credits: useCredits && matched ? matched.credits : record.credits,
       creditSource: useCredits ? 'curriculum' : record.creditSource,
+      creditStatus: useCredits ? 'confirmed' : record.creditStatus,
     };
   });
 }
@@ -205,7 +233,9 @@ export function curriculumRecords(courses: CourseRecord[], curriculum: Curriculu
 
 export function policyRecords(courses: CourseRecord[], policy: PolicyRecord | undefined, enrollmentYear: number | undefined) {
   if (!policy) return courses;
+  const moduleIds = new Set(policy.includedModuleIds);
   const eligible = courses.filter((course) => {
+    if (moduleIds.size && (!course.moduleId || !moduleIds.has(course.moduleId))) return false;
     const validTerm = course.term && /^\d{4}[12]$/.test(course.term);
     const year = validTerm ? Number(course.term?.slice(0, 4)) : 0;
     if (policy.firstAcademicYears && enrollmentYear && (year < enrollmentYear || year >= enrollmentYear + policy.firstAcademicYears)) return false;

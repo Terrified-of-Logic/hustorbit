@@ -2242,7 +2242,7 @@ components:
         name: { type: string, maxLength: 50 }
         term: { type: string }
         score: { type: number, minimum: 0, maximum: 100 }
-        credits: { type: number, minimum: 0.5, maximum: 10 }
+        credits: { type: number, exclusiveMinimum: 0, maximum: 60 }
         courseCode: { type: string }
         instructor: { type: string, maxLength: 80 }
         gradeLabel: { type: string, description: 必须可按适用学院口径换算 }

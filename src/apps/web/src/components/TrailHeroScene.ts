@@ -115,10 +115,10 @@ interface Billboard {
 export function mountTrailScene(host: HTMLDivElement): () => void {
   const canvas = document.createElement('canvas');
   canvas.className = 'scene';
-  host.appendChild(canvas);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setClearAlpha(0);
+  host.appendChild(canvas);
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 100);

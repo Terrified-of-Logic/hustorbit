@@ -17,7 +17,7 @@ export function OnboardingPage() {
 
   return (
     <SiteCanvas className="grid lg:grid-cols-[1fr_1.1fr]">
-      <BrandPanel />
+      <BrandPanel caption="华科学业规划" />
       <div className="flex flex-col justify-center px-6 py-10 sm:px-12 lg:px-20">
         <div className="mx-auto w-full max-w-lg">
           <div className="mb-10 lg:hidden">

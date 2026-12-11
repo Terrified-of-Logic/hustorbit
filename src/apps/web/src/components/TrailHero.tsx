@@ -2,13 +2,16 @@ import { useEffect, useRef, useState } from 'react';
 import { KandinskyArt } from './KandinskyArt';
 import './TrailHero.css';
 
-export function TrailHero() {
+export function TrailHero({ variant = 'dashboard' }: { variant?: 'dashboard' | 'landing' }) {
   const host = useRef<HTMLDivElement>(null);
   const [animated, setAnimated] = useState(false);
+  const motionPreference = variant === 'landing'
+    ? '(prefers-reduced-motion: no-preference)'
+    : '(min-width: 640px) and (prefers-reduced-motion: no-preference)';
 
   useEffect(() => {
     const element = host.current;
-    if (!element || !window.matchMedia('(min-width: 640px) and (prefers-reduced-motion: no-preference)').matches) return;
+    if (!element || !window.matchMedia(motionPreference).matches) return;
     let cancelled = false;
     let dispose: (() => void) | undefined;
 
@@ -22,12 +25,12 @@ export function TrailHero() {
       cancelled = true;
       dispose?.();
     };
-  }, []);
+  }, [motionPreference]);
 
   return (
-    <div className="dashboard-orbit" aria-hidden="true">
-      {!animated ? <KandinskyArt className="dashboard-orbit-fallback" /> : null}
-      <div ref={host} className="dashboard-orbit-scene" />
+    <div className={variant === 'landing' ? 'landing-orbit' : 'dashboard-orbit'} aria-hidden="true">
+      {!animated ? <KandinskyArt className="trail-hero-fallback" /> : null}
+      <div ref={host} className="trail-hero-scene" />
     </div>
   );
 }
