@@ -621,6 +621,14 @@ input[type='checkbox']:focus-visible {
   overflow: visible;
 }
 
+.dashboard-hero-art > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
 .dashboard-shortcut {
   display: inline-flex;
   align-items: center;

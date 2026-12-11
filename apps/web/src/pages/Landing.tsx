@@ -93,9 +93,9 @@ const BLOCKS = [
 ];
 
 const STEPS = [
-  { title: '注册', description: '昵称加密码，不要邮箱，不要学号', color: 'var(--competition)' },
+  { title: '注册', description: '昵称加密码、无需学号信息', color: 'var(--competition)' },
   { title: '填写画像', description: '学院、年级、兴趣', color: 'var(--course)' },
-  { title: '看到结论', description: '比赛、课程、学业各一条结论，点开看细节，右侧可以提问', color: 'var(--academic)' },
+  { title: '看到结论', description: '并置你关注的所有学业信息，AI助力数据分析', color: 'var(--academic)' },
 ];
 
 /**
@@ -221,7 +221,6 @@ export function LandingPage() {
                   </Reveal>
                 ))}
               </div>
-              <p className="meta-zh mt-4">注册后填写画像即可使用</p>
             </div>
           </div>
         </section>

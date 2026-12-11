@@ -122,12 +122,19 @@ export function DarkCirclesArt({ className, seed = 'hustorbit' }: { className?: 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const host = svgRef.current?.closest('.dashboard-hero');
+    const host = svgRef.current?.closest('.dashboard-hero') as HTMLElement | null;
     let hovered = false;
     const enter = () => { hovered = true; };
     const leave = () => { hovered = false; };
     host?.addEventListener('mouseenter', enter);
     host?.addEventListener('mouseleave', leave);
+
+    // 顶带滚出视口或标签页隐藏时不做逐帧计算，避免无谓重绘
+    let inView = true;
+    const observer = host && typeof IntersectionObserver !== 'undefined'
+      ? new IntersectionObserver((entries) => { inView = entries[0]?.isIntersecting ?? true; }, { rootMargin: '120px' })
+      : null;
+    observer?.observe(host as HTMLElement);
 
     const angles = orbits.map(() => 0);
     let factor = 0;
@@ -137,7 +144,11 @@ export function DarkCirclesArt({ className, seed = 'hustorbit' }: { className?: 
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      // 指数缓动：启动 4.5s 缓入，hover 0.6s 减速到 7.5%
+      if (!inView || document.hidden) {
+        frame = requestAnimationFrame(tick);
+        return;
+      }
+      // 指数缓动：启动 4.5s 缓入，hover 0.6s 减速到 15%
       const target = hovered ? HOVER_FACTOR : 1;
       const seconds = hovered ? HOVER_SECONDS : START_SECONDS;
       factor += (target - factor) * (1 - Math.exp(-dt / (seconds / 4)));
@@ -158,86 +169,74 @@ export function DarkCirclesArt({ className, seed = 'hustorbit' }: { className?: 
     frame = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(frame);
+      observer?.disconnect();
       host?.removeEventListener('mouseenter', enter);
       host?.removeEventListener('mouseleave', leave);
     };
   }, [orbits]);
 
+  /** 用两层同心圆模拟泛光；比 feGaussianBlur 便宜，逐帧不糊容器。 */
+  function discShape(item: Disc) {
+    const alpha = item.opacity ?? 1;
+    return (
+      <g>
+        <circle cx={item.x} cy={item.y} r={item.r * 1.16} fill={item.fill} opacity={alpha * 0.1} />
+        <circle cx={item.x} cy={item.y} r={item.r * 1.07} fill={item.fill} opacity={alpha * 0.16} />
+        <circle cx={item.x} cy={item.y} r={item.r} fill={item.fill} opacity={alpha} />
+      </g>
+    );
+  }
+
   function disc(item: Disc, index: number) {
     const orbit = orbits[index];
-    const shape = (
-      <circle
-        cx={item.x}
-        cy={item.y}
-        r={item.r}
-        fill={item.fill}
-        opacity={item.opacity ?? 1}
-        filter="url(#disc-glow)"
-      />
-    );
-    if (!item.orbit) return <g key={`static-${index}`}>{shape}</g>;
+    if (!item.orbit) return <g key={`static-${index}`}>{discShape(item)}</g>;
     return (
       <g
         key={`orbit-${index}`}
         ref={(node) => { groups.current[index] = node; }}
         transform={`rotate(${((orbit.jitter * 180) / Math.PI).toFixed(3)} ${CENTER.x} ${CENTER.y})`}
       >
-        {shape}
+        {discShape(item)}
       </g>
     );
   }
 
   return (
-    <svg
-      ref={svgRef}
-      viewBox="0 0 900 1052"
-      aria-hidden="true"
-      className={className}
-      preserveAspectRatio="xMidYMid meet"
-    >
-      <defs>
-        <filter id="disc-glow" x="-150%" y="-150%" width="400%" height="400%">
-          <feGaussianBlur stdDeviation="6" result="blur" />
-          <feComponentTransfer in="blur" result="halo">
-            <feFuncA type="linear" slope="0.3" />
-          </feComponentTransfer>
-          <feMerge>
-            <feMergeNode in="halo" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-      </defs>
-
-      {/* 白色轨道：每个绕行圆一条，圆心都是大黄圆心 */}
-      {all.map((item, index) =>
-        item.orbit ? (
+    <div className={className} aria-hidden="true">
+      {/* 静态层：轨道只画一次，不跟着圆逐帧重绘 */}
+      <svg viewBox="0 0 900 1052" preserveAspectRatio="xMidYMid meet">
+        {all.map((item, index) =>
+          item.orbit ? (
+            <circle
+              key={`ring-${index}`}
+              cx={CENTER.x}
+              cy={CENTER.y}
+              r={orbits[index].radius}
+              fill="none"
+              stroke="#FFFFFF"
+              strokeOpacity="0.1"
+              strokeWidth="1.2"
+            />
+          ) : null,
+        )}
+        {EXTRA_RINGS.map((ring) => (
           <circle
-            key={`ring-${index}`}
+            key={`extra-ring-${ring.radius}`}
             cx={CENTER.x}
             cy={CENTER.y}
-            r={orbits[index].radius}
+            r={ring.radius}
             fill="none"
             stroke="#FFFFFF"
-            strokeOpacity="0.1"
-            strokeWidth="1.2"
+            strokeOpacity={ring.opacity}
+            strokeWidth="1"
           />
-        ) : null,
-      )}
+        ))}
+      </svg>
 
-      {EXTRA_RINGS.map((ring) => (
-        <circle
-          key={`extra-ring-${ring.radius}`}
-          cx={CENTER.x}
-          cy={CENTER.y}
-          r={ring.radius}
-          fill="none"
-          stroke="#FFFFFF"
-          strokeOpacity={ring.opacity}
-          strokeWidth="1"
-        />
-      ))}
-
-      {all.map((item, index) => disc(item, index))}
-    </svg>
+      {/* 动效层：只有圆在变，绘制范围比整幅轨道小得多 */}
+      <svg ref={svgRef} viewBox="0 0 900 1052" preserveAspectRatio="xMidYMid meet">
+        {all.map((item, index) => disc(item, index))}
+      </svg>
+    </div>
   );
 }
