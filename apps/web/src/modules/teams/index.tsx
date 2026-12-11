@@ -8,7 +8,8 @@ import type { Competition, Interest } from '@hustorbit/rules';
 import { useApp, useData } from '@/app/store';
 import { describeError } from '@/app/api';
 import { useResource } from '@/app/resources';
-import { EmptyState, PageHeader, Reveal, StateBanner } from '@/components/common';
+import { EmptyState, Reveal, StateBanner } from '@/components/common';
+import { SubNav } from '@/components/SubNav';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -498,19 +499,19 @@ export function TeamsPage() {
   const leavingSole = leaving?.members.length === 1;
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="组队"
-        accent="team"
-        actions={
-          <>
-            <Button variant="outline" onClick={list.reload}>刷新</Button>
-            <Button data-action="create-team" onClick={() => setCreateOpen(true)}>
-              <Plus className="size-4" />
-              创建队伍
-            </Button>
-          </>
-        }
-      />
+      <header className="titled-subnav-header">
+        <h1 className="h2 flex items-center gap-3">
+          <span aria-hidden className="h-6 w-1.5" style={{ backgroundColor: 'var(--competition)' }} />比赛
+        </h1>
+        <SubNav group="competitions" />
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <Button variant="outline" onClick={list.reload}>刷新</Button>
+          <Button data-action="create-team" onClick={() => setCreateOpen(true)}>
+            <Plus className="size-4" />
+            创建队伍
+          </Button>
+        </div>
+      </header>
 
       {list.loading ? <p role="status" className="text-sm">正在读取队伍…</p> : null}
       {failure || list.error ? <p role="alert" className="text-sm">{failure || list.error}</p> : null}
