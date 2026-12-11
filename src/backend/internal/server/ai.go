@@ -170,7 +170,7 @@ func (a *api) chat(c *gin.Context) {
 			SessionID    string `json:"sessionId"`
 			MessageID    string `json:"messageId"`
 			HistoryProof string `json:"historyProof"`
-		}{answer, drafts, agent.Model, input.SessionID, input.MessageID,
+		}{answer, drafts, a.agent.Model(), input.SessionID, input.MessageID,
 			hex.EncodeToString(a.signAIHistory(sessionID, input.Message, aiHistoryReply(answer.Text)))})
 	case errors.Is(err, errAIConsentChanged):
 		respondError(c, http.StatusConflict, "AI_CONSENT_CHANGED", "AI 授权已变更，请重试")

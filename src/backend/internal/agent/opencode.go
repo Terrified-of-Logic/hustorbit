@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	Model           = "deepseek-v4.1-flash"
+	DefaultModel    = "deepseek-v4.1-flash"
 	defaultEndpoint = "https://opencode.ai/inference/go/openai/v1/chat/completions"
 	Timeout         = 35 * time.Second
 )
@@ -46,23 +46,35 @@ func (e *upstreamError) Unwrap() error { return ErrUpstream }
 type Service struct {
 	endpoint string
 	key      string
+	model    string
 	client   http.Client
 	slots    chan struct{}
 }
 
-func New(key, endpoint string) (*Service, error) {
+// Model reports the model id sent to the provider.
+func (s *Service) Model() string {
+	if s == nil || s.model == "" {
+		return DefaultModel
+	}
+	return s.model
+}
+
+func New(key, endpoint, model string) (*Service, error) {
 	if key == "" {
 		return nil, nil
 	}
 	if endpoint == "" {
 		endpoint = defaultEndpoint
 	}
+	if model == "" {
+		model = DefaultModel
+	}
 	parsed, err := url.Parse(endpoint)
 	if err != nil || parsed.Hostname() == "" || parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" ||
 		(parsed.Scheme != "https" && !(parsed.Scheme == "http" && net.ParseIP(parsed.Hostname()).IsLoopback())) {
 		return nil, errors.New("AI endpoint must be an HTTPS URL or a loopback HTTP URL without credentials, query or fragment")
 	}
-	return &Service{endpoint: endpoint, key: key, slots: make(chan struct{}, 2), client: http.Client{
+	return &Service{endpoint: endpoint, key: key, model: model, slots: make(chan struct{}, 2), client: http.Client{
 		Timeout: Timeout,
 		CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
@@ -260,7 +272,7 @@ func (s *Service) complete(ctx context.Context, session string, messages []messa
 		MaxTokens      int              `json:"max_tokens"`
 		Thinking       json.RawMessage  `json:"thinking"`
 		ResponseFormat json.RawMessage  `json:"response_format,omitempty"`
-	}{Model, messages, tools, toolChoice, 1500, json.RawMessage(`{"type":"disabled"}`), format})
+	}{s.Model(), messages, tools, toolChoice, 1500, json.RawMessage(`{"type":"disabled"}`), format})
 	if err != nil {
 		return message{}, &upstreamError{stage: "encode request"}
 	}
