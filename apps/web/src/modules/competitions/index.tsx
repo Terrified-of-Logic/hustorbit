@@ -162,8 +162,8 @@ export function CompetitionsPage() {
         <div className="flex flex-col gap-3 xl:flex-row xl:items-start">
           <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2 xl:flex">
             <div className="relative min-w-0 sm:col-span-2 xl:min-w-40 xl:flex-1">
-              <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-2" />
-              <Input aria-label="搜索比赛" placeholder="搜索比赛、主办方或方向" className="pl-9" value={query} onChange={(event) => setQuery(event.target.value)} />
+              <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-ink-2" />
+              <Input aria-label="搜索比赛" placeholder="搜索比赛、主办方或方向" className="competition-search" value={query} onChange={(event) => setQuery(event.target.value)} />
             </div>
             <FieldSelect className="xl:w-auto xl:min-w-36" label="按学年筛选" value={selectedYear} onChange={setYear}
               options={yearOptions} />

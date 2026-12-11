@@ -1076,3 +1076,23 @@ html.landing-scroll::-webkit-scrollbar {
   justify-items: end;
   text-align: right;
 }
+
+/* ---- 赛事搜索框：更显眼 ---- */
+.competition-search {
+  height: 52px;
+  padding-left: 44px !important;
+  font-size: 16px;
+  background: #fffdf7;
+  border-color: color-mix(in srgb, var(--competition) 38%, var(--line));
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--competition) 8%, transparent);
+}
+
+.competition-search::placeholder {
+  color: color-mix(in srgb, var(--competition-ink) 55%, transparent);
+}
+
+.competition-search:focus-visible {
+  border-color: var(--competition);
+  outline: 2px solid color-mix(in srgb, var(--competition) 28%, transparent);
+  outline-offset: 0;
+}
