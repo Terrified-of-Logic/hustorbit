@@ -103,7 +103,7 @@ export function HomePage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-8">
       <DashboardHero
         title={`${greeting(new Date())}，${account?.nickname ?? '同学'}！`}
         seed={account?.nickname}

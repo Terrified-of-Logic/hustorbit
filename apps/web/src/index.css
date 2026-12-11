@@ -688,14 +688,14 @@ input[type='checkbox']:focus-visible {
 
 .dashboard-columns {
   display: grid;
-  gap: 16px;
+  gap: 24px;
 }
 
 .dashboard-column {
   display: grid;
   align-content: start;
   min-width: 0;
-  gap: 16px;
+  gap: 24px;
 }
 
 .dashboard-panel-header {
@@ -703,12 +703,12 @@ input[type='checkbox']:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 12px 16px;
+  padding: 16px 20px;
   border-bottom: 1px solid color-mix(in srgb, var(--line) 48%, var(--card));
   background: color-mix(in srgb, var(--panel-accent) 5%, #fffcf5);
 }
 
-.dashboard-panel-body { padding: 12px 16px; }
+.dashboard-panel-body { padding: 16px 20px; }
 
 .dashboard-list { margin-block: -4px; }
 
@@ -750,7 +750,7 @@ input[type='checkbox']:focus-visible {
   flex-direction: column;
 }
 
-.chat-panel .dashboard-panel-header { padding-block: 8px; }
+.chat-panel .dashboard-panel-header { padding-block: 16px; }
 
 .chat-dialog {
   width: min(944px, calc(100% - 32px));
@@ -1021,7 +1021,7 @@ html.landing-scroll::-webkit-scrollbar {
 .dashboard-squares {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 16px;
 }
 
 .dashboard-metric-square {
