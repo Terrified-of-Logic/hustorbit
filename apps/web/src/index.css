@@ -479,12 +479,12 @@ input[type='checkbox']:focus-visible {
 
 .site-art-orbit {
   position: absolute;
-  right: 50%;
-  bottom: 50%;
-  width: clamp(300px, 34vw, 620px);
+  right: max(-34vw, -460px);
+  bottom: -22vh;
+  width: clamp(560px, 86vw, 1440px);
   color: var(--ink);
-  opacity: 0.22;
-  transform: translate(50%, 50%);
+  opacity: 0.2;
+  transform: rotate(-16deg);
 }
 
 /* 登录页右栏：和工作区同源的背景，很多层平行椭圆藏在纸面里。 */
