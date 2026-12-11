@@ -3,12 +3,12 @@ import { cn } from 'cn';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { AccentGlyph, type Accent } from './common';
-import { TrailHero } from './TrailHero';
+import { DarkCirclesArt } from './DarkCirclesArt';
 
 export function DashboardHero({ title, context, children }: { title: string; context?: string; children?: ReactNode }) {
   return (
     <header className="dashboard-hero">
-      <TrailHero />
+      <DarkCirclesArt className="dashboard-hero-art" />
       <div className="relative z-10 min-w-0">
         <h1>{title}</h1>
         {context ? <p className="mt-2 text-sm text-night-ink/85">{context}</p> : null}

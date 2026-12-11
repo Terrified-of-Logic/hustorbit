@@ -609,6 +609,19 @@ input[type='checkbox']:focus-visible {
     linear-gradient(145deg, var(--night-2), #273758);
 }
 
+.dashboard-hero-art {
+  position: absolute;
+  top: 50%;
+  right: 5%;
+  height: 142%;
+  aspect-ratio: 900 / 1052;
+  transform: translateY(-50%);
+  opacity: 0.95;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse 46% 46% at 50% 50%, #000 55%, transparent 95%);
+  mask-image: radial-gradient(ellipse 46% 46% at 50% 50%, #000 55%, transparent 95%);
+}
+
 .dashboard-shortcut {
   display: inline-flex;
   align-items: center;
