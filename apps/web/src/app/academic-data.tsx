@@ -184,7 +184,23 @@ export function findCurriculumCourse(curriculum: Curriculum, name: string, code?
   }
   const key = normalizedName(name);
   const matches = curriculum.courses.filter((course) => normalizedName(course.name) === key);
-  return matches.length === 1 ? matches[0] : undefined;
+  if (matches.length === 1) return matches[0];
+  // 冰岩课表名常带（B）（上）（一）这类班型或学期后缀，去掉括号再比一次。
+  const looseKey = withoutBrackets(key);
+  const loose = curriculum.courses.filter((course) => withoutBrackets(normalizedName(course.name)) === looseKey);
+  if (loose.length === 1) return loose[0];
+  // 再退一步：一方完整包含另一方（如「微积分（B）」对「微积分」），只在唯一时采用。
+  const contained = curriculum.courses
+    .filter((course) => {
+      const other = normalizedName(course.name);
+      return key.length >= 3 && other.length >= 3 && (key.includes(other) || other.includes(key));
+    })
+    .sort((a, b) => normalizedName(b.name).length - normalizedName(a.name).length);
+  return contained.length === 1 ? contained[0] : undefined;
+}
+
+function withoutBrackets(value: string) {
+  return value.replace(/[（(][^）)]*[）)]/g, '');
 }
 
 export function matchCurriculum(

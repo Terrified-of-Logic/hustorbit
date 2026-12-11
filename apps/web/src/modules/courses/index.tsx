@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { courseLeverage, reviewPriority } from '@hustorbit/rules';
 import type { CourseCategory, CourseRecord, Difficulty } from '@hustorbit/rules';
@@ -100,7 +100,10 @@ export function CoursesPage() {
   const [gradeError, setGradeError] = useState('');
   const [editor, setEditor] = useState<Editor>();
   const [resource, setResource] = useState<{ id: string; name: string; mode: 'evaluation' | 'materials' }>();
-  const displayCourses = matchCurriculum(courses, curriculum, assigned, modules);
+  const displayCourses = useMemo(
+    () => matchCurriculum(courses, curriculum, assigned, modules).sort((a, b) => (b.credits || 0) - (a.credits || 0)),
+    [courses, curriculum, assigned, modules],
+  );
   const eligibleCourses = policyRecords(displayCourses, published, record?.enrollmentYear);
   const leverage = courseLeverage(eligibleCourses, policy);
   const review = reviewPriority(eligibleCourses, policy, { target });

@@ -285,6 +285,13 @@ function courseCategory(value?: string) {
   return categories.find((category) => category === value);
 }
 
+/** 冰岩课表把工训、考试也当成排课条目，名字带 [工训]/[考试] 前缀，还夹换行。 */
+const SCHEDULE_TAG = /^\s*\[([^\]]+)\]\s*([\s\S]*)$/;
+
+function cleanCourseName(value: string) {
+  return value.replace(/\s+/g, ' ').trim();
+}
+
 export function useBingyan() {
   const app = useApp();
   const { feed, grades, profileRecord, localData, draftCourses, preferences } = app;
@@ -295,17 +302,30 @@ export function useBingyan() {
       const term = item.term || data.term?.id;
       const match = item.type === 'me' ? '限选' : item.type === 'pe' ? '任选' : courseCategory(item.type);
       return {
-        id: `${item.id}:${term ?? ''}:${status}`, syncedId: item.id, name: item.name, code: '',
+        id: `${item.id}:${term ?? ''}:${status}`, syncedId: item.id, name: cleanCourseName(item.name), code: '',
         credits: item.credits.status === 'confirmed' ? item.credits.value ?? 0 : 0,
         creditStatus: item.credits.status, creditSource: item.credits.source,
         category: match ?? '任选', categoryKnown: Boolean(match), categorySource: match ? 'bingyan' : undefined, term, semester: termSemester(term, profileRecord?.enrollmentYear),
         status, score: null, instructor: item.teacher, source: 'bingyan',
       };
     };
-    return [
-      ...data.schedule.filter((course) => !course.custom).map((course) => toCourse(course, 'in_progress')),
-      ...data.completed.map((course) => toCourse(course, 'completed')),
-    ];
+    // 冰岩课表里的 [工训] 并成一条，[考试] 并进同名课程，剩下的才是课程本身。
+    const regular: CourseFeed['schedule'] = [];
+    const training: CourseFeed['schedule'] = [];
+    for (const item of data.schedule) {
+      if (item.custom) continue;
+      const tag = SCHEDULE_TAG.exec(item.name)?.[1].trim();
+      if (tag === '工训') training.push(item);
+      else if (tag !== '考试') regular.push(item);
+    }
+    const scheduled = regular.map((item) => toCourse(item, 'in_progress'));
+    const trainingCourse: CourseRecord[] = training.length ? [{
+      id: `by-training:${data.term?.id ?? ''}:in_progress`, name: '工训', code: '',
+      credits: 0, creditStatus: 'missing', category: '实践', categoryKnown: true, categorySource: 'bingyan',
+      term: training[0].term || data.term?.id, semester: termSemester(training[0].term || data.term?.id, profileRecord?.enrollmentYear),
+      status: 'in_progress', score: null, source: 'bingyan',
+    }] : [];
+    return [...scheduled, ...trainingCourse, ...data.completed.map((course) => toCourse(course, 'completed'))];
   }, [feed.data, profileRecord?.enrollmentYear]);
   const courses = useMemo(() => {
     const confirmed = (grades.data?.items ?? []).map((grade): CourseRecord => ({
