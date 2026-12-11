@@ -471,10 +471,8 @@ input[type='checkbox']:focus-visible {
 .site-art::before {
   position: absolute;
   inset: 0;
-  background: url('./assets/canvas-weave.png') repeat;
+  background: url('./assets/canvas-tone.png') repeat;
   background-size: 248px 248px;
-  opacity: 0.9;
-  mix-blend-mode: multiply;
   content: '';
 }
 
@@ -503,10 +501,8 @@ input[type='checkbox']:focus-visible {
 .auth-art::before {
   position: absolute;
   inset: 0;
-  background: url('./assets/canvas-weave.png') repeat;
+  background: url('./assets/canvas-tone.png') repeat;
   background-size: 248px 248px;
-  opacity: 0.9;
-  mix-blend-mode: multiply;
   content: '';
 }
 
@@ -522,8 +518,6 @@ input[type='checkbox']:focus-visible {
   inset: 0;
   background: url('./assets/canvas-weave.png') repeat;
   background-size: 248px 248px;
-  opacity: 0.9;
-  mix-blend-mode: multiply;
   pointer-events: none;
   content: '';
 }
