@@ -745,8 +745,8 @@ input[type='checkbox']:focus-visible {
 
 .chat-panel {
   display: flex;
-  min-height: 408px;
-  height: clamp(408px, 52.8dvh, 576px);
+  min-height: 470px;
+  height: clamp(470px, 60.7dvh, 662px);
   flex-direction: column;
 }
 
