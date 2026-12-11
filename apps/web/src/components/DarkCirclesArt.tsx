@@ -24,7 +24,7 @@ type Disc = { x: number; y: number; r: number; fill: string; opacity?: number; o
 
 /** 大块半透明圆，从后往前叠；大黄本身不绕行，压着它的青绿圆也不绕行。 */
 const WASHES: Disc[] = [
-  { x: 567, y: 423, r: 228, fill: '#F2DE6A', opacity: 0.58, orbit: false },
+  { x: 567, y: 423, r: 228, fill: '#F6E899', opacity: 0.58, orbit: false },
   { x: 250, y: 332, r: 178, fill: '#AF7841', opacity: 0.85, orbit: true },
   { x: 424, y: 366, r: 118, fill: '#2C564D', opacity: 0.7, orbit: false },
 ];
