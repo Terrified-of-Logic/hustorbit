@@ -44,6 +44,12 @@ function RequireAuth({ children }: { children: ReactNode }) {
   return account ? children : <Navigate to="/auth" replace />;
 }
 
+/** 没填画像就不算注册完成：先进 /onboarding，点「进入工作区」后才放行。 */
+function RequireProfile({ children }: { children: ReactNode }) {
+  const { profileRecord } = useApp();
+  return profileRecord ? children : <Navigate to="/onboarding" replace />;
+}
+
 function PublicLayout({ children }: { children: ReactNode }) {
   return (
     <SiteCanvas>
@@ -82,7 +88,9 @@ export default function App() {
                 path="/app"
                 element={
                   <RequireAuth>
-                    <AppShell />
+                    <RequireProfile>
+                      <AppShell />
+                    </RequireProfile>
                   </RequireAuth>
                 }
               >

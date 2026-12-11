@@ -182,7 +182,7 @@ export function AuthPage() {
             </div>
             {error ? <p role="alert" className="text-sm text-destructive-ink">{error}</p> : null}
             <Button type="submit" className="h-11 w-full" disabled={busy}>
-              {busy ? '正在连接…' : mode === 'login' ? '登录' : '注册并进入'}
+              {busy ? '正在连接…' : mode === 'login' ? '登录' : '注册'}
             </Button>
           </motion.form>
 
