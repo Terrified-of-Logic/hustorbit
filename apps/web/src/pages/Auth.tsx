@@ -101,7 +101,7 @@ export function AuthPage() {
       className="grid min-h-screen bg-paper lg:grid-cols-[1fr_1.1fr]"
     >
       <BrandPanel />
-      <div className="relative isolate flex flex-col justify-center overflow-hidden bg-[linear-gradient(145deg,#f6f0e6,#f1eee5_60%,#ece8df)] px-6 py-10 sm:px-12 lg:px-20">
+      <div className="site-canvas flex flex-col justify-center overflow-hidden px-6 py-10 sm:px-12 lg:px-20">
         <div aria-hidden="true" className="auth-art" />
         <div className="relative z-10 mx-auto w-full max-w-sm">
           <motion.div
