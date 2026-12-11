@@ -1,6 +1,5 @@
 /** 参考画作取样色：只做颜色事件，不进 :root，不参与语义。坐标沿用 900×1052 的画布比例。 */
 const ART = {
-  ground: '#23231F',
   halo: '#E9E2A0',
   olive: '#A87A46',
   yellow: '#D9C766',
@@ -48,7 +47,6 @@ const DISCS: Disc[] = [
 export function DarkCirclesArt({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 900 1052" aria-hidden="true" className={className} preserveAspectRatio="xMidYMid meet">
-      <rect width="900" height="1052" fill={ART.ground} />
       {WASHES.map((dot) => (
         <circle key={`w-${dot.x}-${dot.y}`} cx={dot.x} cy={dot.y} r={dot.r} fill={dot.fill} opacity={dot.opacity} />
       ))}
