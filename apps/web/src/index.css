@@ -870,8 +870,16 @@ html.landing-scroll::-webkit-scrollbar {
   }
 }
 
-/* 比赛卡片统一高度（178 × 1.2 ≈ 214） */
-.competition-grid > * { min-height: 214px; }
+/* 比赛卡片：统一高度 + 更松的呼吸 */
+.competition-grid > * { min-height: 240px; }
+
+.competition-grid [data-slot='card'][data-size='sm'] {
+  --card-spacing: 16px;
+}
+
+.competition-grid [data-slot='card-header'] {
+  gap: 8px;
+}
 
 /* ---- 顶带问候与上下文 ---- */
 .dashboard-hero h1 {

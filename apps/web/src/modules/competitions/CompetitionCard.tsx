@@ -32,7 +32,7 @@ export function CompetitionCard({ item, inPlan, muted = false, personalized, can
       )}
     >
       <CardHeader>
-        <CardTitle className="text-lg leading-snug group-data-[size=sm]/card:text-lg">{competition.name}</CardTitle>
+        <CardTitle className="text-[20px] leading-snug group-data-[size=sm]/card:text-[20px]">{competition.name}</CardTitle>
         <CardDescription className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <Badge variant={levelVariant(competition.level)}>{competition.level}</Badge>
           {meta ? <span className="min-w-0 wrap-anywhere">{meta}</span> : null}
@@ -41,7 +41,7 @@ export function CompetitionCard({ item, inPlan, muted = false, personalized, can
           <ScoreRing value={fit} accent="competition" stroke={6} valueFontSize={20} label={`适合度 ${fit} 分`} />
         </CardAction> : null}
       </CardHeader>
-      <CardContent className="mt-auto grid items-end gap-3 @min-[32rem]/competition:grid-cols-[minmax(0,1fr)_auto]">
+      <CardContent className="mt-auto grid items-end gap-4 @min-[32rem]/competition:grid-cols-[minmax(0,1fr)_auto]">
         <div className="min-w-0 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span className={cn('font-medium', countdownClass(status))}>{countdown(item)}</span>
