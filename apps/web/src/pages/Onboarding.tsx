@@ -18,18 +18,18 @@ export function OnboardingPage() {
   return (
     <SiteCanvas className="grid lg:grid-cols-[1fr_1.1fr]">
       <BrandPanel />
-      <div className="flex flex-col justify-center px-6 py-10 sm:px-12 lg:px-20">
-        <div className="mx-auto w-full max-w-lg">
-          <div className="mb-10 lg:hidden">
+      <div className="flex flex-col justify-center overflow-y-auto px-6 py-6 sm:px-10 lg:overflow-visible lg:px-16 lg:py-8">
+        <div className="mx-auto w-full max-w-2xl">
+          <div className="mb-6 lg:hidden">
             <Logo />
           </div>
-          <div className="border-t border-line-strong pt-6">
+          <div className="border-t border-line-strong pt-5">
             <h1 className="h2">填写画像</h1>
             {consent?.extractProfile && consent.autoApplyProfile ? (
               <p className="mt-2 text-sm text-ink-2">星伴AI会根据对话与个人数据整理你的学业偏好，可在设置中关闭</p>
             ) : null}
           </div>
-          <form className="mt-8" onSubmit={async (event) => {
+          <form className="mt-5" onSubmit={async (event) => {
             event.preventDefault();
             setError(null);
             try {
@@ -41,7 +41,7 @@ export function OnboardingPage() {
           }}>
             <ProfileFields value={draft} onChange={setDraft} />
             {error ? <p role="alert" className="mt-4 text-sm text-destructive-ink">{error}</p> : null}
-            <Button type="submit" disabled={busy || !profileDraftComplete(draft)} className="mt-8 h-11 w-full">
+            <Button type="submit" disabled={busy || !profileDraftComplete(draft)} className="mt-5 h-10 w-full">
               {busy ? '保存中…' : '进入工作区'}
             </Button>
             <Button type="button" variant="ghost" className="mt-2 w-full" onClick={() => { logout(); navigate('/auth', { replace: true }); }}>

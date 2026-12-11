@@ -15,11 +15,10 @@ export const COLLEGES: { id: CollegeId; name: string; majors: string[] }[] = [
 export const GRADES: Grade[] = ['大一', '大二', '大三', '大四'];
 
 export const INTEREST_GROUPS: { name: string; items: Interest[] }[] = [
-  { name: '编程与算法', items: ['算法', '编程竞赛', '人工智能', '网络安全', '数据库', '开源', '游戏开发', '图形学'] },
-  { name: '硬件与制造', items: ['硬件', '机器人', '嵌入式', '电子设计', '机械设计', '无人机', '3D打印', '智能制造'] },
-  { name: '数理与科研', items: ['数模', '数据分析', '数学竞赛', '物理竞赛', '统计', '仿真', '科研论文', '实验设计'] },
-  { name: '创新与表达', items: ['创业', '写作', '设计', '产品', '商业分析', '演讲', '外语', '视频'] },
-];
+  { name: '学科方向', items: ['算法', '人工智能', '数据分析', '统计', '数模', '物理竞赛', '数学竞赛', '科研论文'] },
+  { name: '工程方向', items: ['硬件', '机器人', '嵌入式', '电子设计', '机械设计', '3D打印', '无人机', '网络安全'] },
+  { name: '能力提升', items: ['写作', '演讲', '外语', '编程竞赛', '仿真', '实验设计', '文献阅读', '设计'] },
+  { name: '发展方向', items: ['推免', '考研', '出国深造', '就业', '科研', '创业', '产品', '项目管理'] },];
 
 export const INTERESTS: Interest[] = INTEREST_GROUPS.flatMap((group) => group.items);
 

@@ -68,8 +68,8 @@ export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChan
   }
 
   return (
-    <div className="space-y-5">
-      <div className="grid gap-4 sm:grid-cols-2">
+    <div className="space-y-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor={`${id}-college`}>学院 <span className="text-destructive">*</span></Label>
           <SearchSelect id={`${id}-college`} placeholder="搜索学院" value={value.college} options={colleges.map(({ name }) => name)}
@@ -107,16 +107,16 @@ export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChan
 
       <fieldset className="space-y-1.5">
         <legend className="text-sm font-medium">兴趣</legend>
-        <div className="space-y-3">
+        <div className="space-y-2">
           {INTEREST_GROUPS.map((group) => (
-            <div key={group.name} className="space-y-1.5">
+            <div key={group.name} className="space-y-1">
               <p className="meta-zh">{group.name}</p>
               <div className="flex flex-wrap gap-2">
                 {group.items.map((interest) => {
                   const selected = value.interests.includes(interest);
                   return (
                     <Button key={interest} type="button" size="sm" aria-pressed={selected} disabled={!selected && value.interests.length >= 8}
-                      variant="choice" className="h-auto min-h-8 max-w-full py-1 wrap-anywhere whitespace-normal" onClick={() => onChange({ ...value, interests: selected
+                      variant="choice" className="h-7 min-h-7 max-w-full px-2 py-0.5 text-[13px] leading-5 wrap-anywhere whitespace-normal" onClick={() => onChange({ ...value, interests: selected
                         ? value.interests.filter((item) => item !== interest) : [...value.interests, interest] })}>
                       {interest}
                     </Button>
@@ -140,7 +140,7 @@ export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChan
             </div>
           ) : null}
         </div>
-        <div className="flex max-w-lg gap-2">
+        <div className="flex items-center gap-2">
           <Input aria-label="自定义兴趣" placeholder="添加自定义兴趣" maxLength={100} value={customInterest}
             onChange={(event) => setCustomInterest(event.target.value)} onKeyDown={(event) => {
               if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
@@ -150,7 +150,7 @@ export function ProfileFields({ value, onChange }: { value: ProfileDraft; onChan
             }} />
           <Button type="button" variant="outline" onClick={addInterest} disabled={!canAddInterest}>添加</Button>
         </div>
-        <p className="text-sm text-ink-2">已选 {value.interests.length} / 8</p>
+        <span className="whitespace-nowrap text-xs text-ink-2">已选 {value.interests.length} / 8</span>
       </fieldset>
 
       <details className="space-y-3 border border-line p-3">
