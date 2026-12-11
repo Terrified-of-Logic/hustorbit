@@ -14,7 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { CompetitionCard } from './CompetitionCard';
 import { CompetitionDetail } from './CompetitionDetail';
 import { DeadlineOrbit } from './DeadlineOrbit';
-import { LEVELS, isOpen, type LevelFilter } from './labels';
+import { isOpen } from './labels';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { uid } from '@/lib/format';
@@ -36,7 +36,7 @@ export function CompetitionsPage() {
   const setQuery = (value: string) => setParams(value ? { q: value } : {}, { replace: true });
   const [team, setTeam] = useState('');
   const [recognition, setRecognition] = useState('');
-  const [level, setLevel] = useState<LevelFilter>('全部');
+  const [level, setLevel] = useState('');
   const [sort, setSort] = useState<'default' | 'time'>('default');
   const currentYear = academicYear(catalog.today);
   const [year, setYear] = useState(currentYear);
@@ -53,7 +53,7 @@ export function CompetitionsPage() {
   const criteria = new URLSearchParams();
   if (query.trim()) criteria.set('q', query.trim());
   if (team) criteria.set('teamMode', team);
-  if (level !== '全部' && level !== '未识别') criteria.set('level', level);
+  if (level && level !== '未识别') criteria.set('level', level);
   if (recognition) criteria.set('recognition', recognition);
   if (record) {
     criteria.set('college', record.college); criteria.set('major', record.major); criteria.set('cohort', String(record.targetCohort));
@@ -77,7 +77,7 @@ export function CompetitionsPage() {
   const keyword = query.trim().toLowerCase();
   const knownLevels = new Set(['国际级', '国家级', '省级', '校级']);
   const visible = ranked.filter(({ competition }) => {
-    const levelOk = level === '全部'
+    const levelOk = !level
       || (level === '未识别' ? !knownLevels.has(competition.level) : competition.level === level);
     const teamOk = !team || (competition.teamModeKnown && competition.teamMode === team);
     const keywordOk = !keyword || [competition.name, competition.organizer, competition.category, ...competition.tags]
@@ -147,12 +147,14 @@ export function CompetitionsPage() {
             <FieldSelect className="xl:w-auto xl:min-w-36" label="按学年筛选" value={selectedYear} onChange={setYear}
               options={yearOptions} />
             <FieldSelect className="xl:w-auto xl:min-w-28" label="按组队方式筛选" value={team} onChange={setTeam}
-              options={[{ value: '', label: '全部' }, { value: 'solo', label: '个人' }, { value: 'team', label: '组队' }]} />
+              options={[{ value: '', label: '全部组队' }, { value: 'solo', label: '个人' }, { value: 'team', label: '组队' }]} />
+            <FieldSelect className="xl:w-auto xl:min-w-28" label="按级别筛选" value={level} onChange={setLevel}
+              options={[{ value: '', label: '全部级别' }, { value: '国际级', label: '国际级' }, { value: '国家级', label: '国家级' },
+                { value: '省级', label: '省级' }, { value: '校级', label: '校级' }, { value: '未识别', label: '未识别' }]} />
             {account ? <FieldSelect className="xl:w-auto xl:min-w-32" label="按学院认定筛选" value={recognition} onChange={setRecognition}
               options={[{ value: '', label: '全部认定状态' }, { value: 'listed', label: '规则列明' }, { value: 'applicable', label: '满足条件可申请' },
                 { value: 'excluded', label: '规则明确排除' }, { value: 'unverified', label: '待核实' }]} /> : null}
           </div>
-          <LevelFilterBar value={level} onChange={setLevel} />
           <div role="group" aria-label="排序方式" className="flex shrink-0 items-center gap-1">
             <Button variant="choice" aria-pressed={sort === 'default'} onClick={() => setSort('default')}>默认排序</Button>
             <Button variant="choice" aria-pressed={sort === 'time'} onClick={() => setSort('time')}>时间排序</Button>
@@ -182,7 +184,7 @@ export function CompetitionsPage() {
         <EmptyState
           title="没有符合条件的比赛"
           action={
-            <Button size="sm" variant="outline" onClick={() => { setLevel('全部'); setQuery(''); setTeam(''); setRecognition(''); setYear(currentYear); setSort('default'); setPage({ criteria: '', cursor: '' }); }}>
+            <Button size="sm" variant="outline" onClick={() => { setLevel(''); setQuery(''); setTeam(''); setRecognition(''); setYear(currentYear); setSort('default'); setPage({ criteria: '', cursor: '' }); }}>
               显示全部
             </Button>
           }
@@ -395,23 +397,6 @@ function PlanItem({ competition, onRemove }: { competition: Competition; onRemov
         </div>
       </div> : null}
     </SectionCard></div>
-  );
-}
-
-function LevelFilterBar({ value, onChange }: { value: LevelFilter; onChange: (next: LevelFilter) => void }) {
-  return (
-    <div role="group" aria-label="按级别筛选" className="flex shrink-0 flex-wrap items-center gap-1">
-      {LEVELS.map((option) => (
-        <Button
-          key={option}
-          variant="choice"
-          aria-pressed={value === option}
-          onClick={() => onChange(option)}
-        >
-          {option}
-        </Button>
-      ))}
-    </div>
   );
 }
 
