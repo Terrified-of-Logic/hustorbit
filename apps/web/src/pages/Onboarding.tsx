@@ -17,7 +17,7 @@ export function OnboardingPage() {
 
   return (
     <SiteCanvas className="grid lg:grid-cols-[1fr_1.1fr]">
-      <BrandPanel caption="华科学业规划" />
+      <BrandPanel />
       <div className="flex flex-col justify-center px-6 py-10 sm:px-12 lg:px-20">
         <div className="mx-auto w-full max-w-lg">
           <div className="mb-10 lg:hidden">
@@ -25,9 +25,8 @@ export function OnboardingPage() {
           </div>
           <div className="border-t border-line-strong pt-6">
             <h1 className="h2">填写画像</h1>
-            <p className="mt-2 text-sm text-ink-2">带 * 的字段必填。</p>
             {consent?.extractProfile && consent.autoApplyProfile ? (
-              <p className="mt-2 text-sm text-ink-2">星伴会整理对话中的学业偏好，可在个人设置关闭或撤回。</p>
+              <p className="mt-2 text-sm text-ink-2">星伴AI会根据对话与个人数据整理你的学业偏好，可在设置中关闭</p>
             ) : null}
           </div>
           <form className="mt-8" onSubmit={async (event) => {

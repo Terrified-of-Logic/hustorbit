@@ -3,7 +3,7 @@ import { KandinskyArt } from '@/components/KandinskyArt';
 import { Logo } from '@/components/Logo';
 
 /** 登录左侧的品牌面板：亮纸 + 康定斯基构成，小屏隐藏。 */
-export function BrandPanel({ caption }: { caption?: string }) {
+export function BrandPanel() {
   const reduce = useReducedMotion();
 
   return (
@@ -23,9 +23,9 @@ export function BrandPanel({ caption }: { caption?: string }) {
         transition={{ duration: 0.2, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
         className="relative z-10 max-w-md space-y-4"
       >
-        <div className="kicker text-brand-deep">HUSTORBIT / ORBIT</div>
-        <h2 className="h2">填好画像，结论就出来</h2>
-        <p className="body-text text-ink-2">比赛、课程、学业共用一份画像，每条结论都附来源</p>
+        <div className="kicker text-brand-deep">HUSTORBIT / YOUR ORBIT</div>
+        <h2 className="h2">每一个人学业的个性化分析</h2>
+        <p className="body-text text-ink-2">从一份画像推出你的比赛、课程、学业</p>
         <ul className="grid gap-2 border-t border-line-strong pt-4">
           {[
             { label: '比赛', note: '还能报哪些', color: 'var(--competition)' },
@@ -40,14 +40,6 @@ export function BrandPanel({ caption }: { caption?: string }) {
           ))}
         </ul>
       </motion.div>
-      <motion.p
-        initial={reduce ? false : { opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.2, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
-        className="meta-zh relative z-10"
-      >
-        {caption ?? '演示版 · 页面数据均为示例'}
-      </motion.p>
     </div>
   );
 }
