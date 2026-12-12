@@ -21,7 +21,7 @@
 
 .trail-hero .hero {
   position: relative;
-  min-height: 100vh;
+  min-height: 100dvh;
   overflow: hidden;
 }
 
@@ -79,7 +79,7 @@
 .trail-hero .grid {
   position: relative;
   z-index: 4;
-  min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   grid-template-rows: auto 1fr;
   padding: 32px var(--inset-r) 32px var(--inset);
@@ -229,39 +229,6 @@
   transform: rotate(45deg);
 }
 
-.trail-hero .bottom {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  width: 100%;
-  max-width: none;
-  margin-top: 40px;
-  border-top: 1px solid rgba(232, 226, 214, 0.16);
-  padding-top: 12px;
-}
-
-.trail-hero .bottom div {
-  /* type-exempt: 概念稿底部 12/14 */
-  font-family: var(--font-sans, sans-serif);
-  font-size: 12px;
-  line-height: 1.5;
-  letter-spacing: 0;
-  text-transform: none;
-  color: rgba(232, 226, 214, 0.5);
-}
-
-.trail-hero .bottom b {
-  display: block;
-  color: var(--ink);
-  font-weight: 500;
-  font-size: 14px;
-  margin-bottom: 4px;
-  font-variant-numeric: tabular-nums;
-}
-
-.trail-hero .bottom .k {
-  color: #b08d57;
-}
-
 @media (min-width: 1480px) {
   .trail-hero .lede {
     max-width: max(580px, min(660px, calc(46vw - var(--inset))));
@@ -288,23 +255,18 @@
     width: 26px;
   }
 
-  .trail-hero .bottom {
-    margin-top: 108px;
-  }
-
-  .trail-hero .bottom b {
-    font-size: 20px;
-  }
-
-  .trail-hero .bottom div {
-    font-size: 14px;
-  }
 }
 
-@media (max-width: 860px) {
+@media (width < 64rem) {
   .trail-hero .grid {
-    padding: 24px;
+    padding: clamp(16px, 5vw, 24px);
+    grid-template-columns: minmax(0, 1fr);
+    background: linear-gradient(transparent 40%, rgb(9 11 19 / 85%));
   }
+
+  .trail-hero .top { gap: 8px; }
+  .trail-hero .brand-mark { width: 64px; height: 64px; }
+  .trail-hero .top .author { font-size: 14px; }
 
   .trail-hero .top .brand-lockup,
   .trail-hero .top .author {
@@ -312,7 +274,7 @@
   }
 
   .trail-hero .top .rule {
-    min-width: 24px;
+    min-width: 0;
   }
 
   .trail-hero .mid {
@@ -322,7 +284,8 @@
 
   .trail-hero .lede {
     display: block;
-    max-width: none;
+    width: 100%;
+    max-width: 420px;
   }
 
   .trail-hero .lede h1 {
@@ -337,14 +300,13 @@
     margin-bottom: 0;
   }
 
-  .trail-hero .bottom {
-    grid-template-columns: 1fr;
-    margin-top: 32px;
-  }
+}
 
-  .trail-hero .bottom div:nth-child(n + 2) {
-    display: none;
-  }
+@media (width < 64rem) and (max-height: 480px) {
+  .trail-hero .grid { padding-block: 12px; }
+  .trail-hero .mid { padding-bottom: 0; }
+  .trail-hero .lede { max-width: 320px; }
+  .trail-hero .lede-body { margin-top: 12px; }
 }
 
 /* 第一次进入首屏：文字按层级依次浮起，图形和 canvas 不动。 */
@@ -372,8 +334,7 @@
 
 .trail-hero[data-intro='true'] .top,
 .trail-hero[data-intro='true'] .lede h1,
-.trail-hero[data-intro='true'] .lede .cta,
-.trail-hero[data-intro='true'] .bottom > div {
+.trail-hero[data-intro='true'] .lede .cta {
   animation: hero-intro-in 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -387,18 +348,6 @@
 
 .trail-hero[data-intro='true'] .lede .cta {
   animation-delay: 260ms;
-}
-
-.trail-hero[data-intro='true'] .bottom > div:nth-child(1) {
-  animation-delay: 320ms;
-}
-
-.trail-hero[data-intro='true'] .bottom > div:nth-child(2) {
-  animation-delay: 360ms;
-}
-
-.trail-hero[data-intro='true'] .bottom > div:nth-child(3) {
-  animation-delay: 400ms;
 }
 
 .trail-hero[data-leaving='true'] .grid {
@@ -424,8 +373,7 @@
 @media (prefers-reduced-motion: reduce) {
   .trail-hero[data-intro='true'] .top,
   .trail-hero[data-intro='true'] .lede h1,
-  .trail-hero[data-intro='true'] .lede .cta,
-  .trail-hero[data-intro='true'] .bottom > div {
+  .trail-hero[data-intro='true'] .lede .cta {
     animation: none;
   }
 
