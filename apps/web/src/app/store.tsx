@@ -6,7 +6,7 @@ import { readJson, removeJson, writeJson } from './storage';
 import { ApiError, describeError, request, type CourseFeed, type GradeRecord, type ManualCourse } from './api';
 import { useBackendSession } from './backend-session';
 import { competitionFromAPI, type PublishedCompetition } from './competition-data';
-import { useResource } from './resources';
+import { useResource, clearResourceCache } from './resources';
 
 export interface ManualCourseInput {
   name: string;
@@ -25,9 +25,11 @@ export interface ManualCourseInput {
 interface LocalData {
   manualCourses: CourseRecord[];
   difficulty: Record<string, Difficulty>;
+  /** 在修课程的本人预估分，键是课程 id，值 0..100 */
+  expected: Record<string, number>;
 }
 
-const EMPTY: LocalData = { manualCourses: [], difficulty: {} };
+const EMPTY: LocalData = { manualCourses: [], difficulty: {}, expected: {} };
 const dataKey = (accountId: string) => `data:${accountId}`;
 
 function loadLocalData(accountId: string | null): LocalData {
@@ -36,10 +38,18 @@ function loadLocalData(accountId: string | null): LocalData {
 
 function useAppValue() {
   const backend = useBackendSession();
-  const { api, updateBinding } = backend;
+  const { api, updateBinding, logout: endSession } = backend;
   const me = backend.session?.me;
   const account = me?.account ?? null;
   const accountId = account?.id ?? null;
+  // 缓存 key 虽然带了账号，切换账号时仍整体清空一次，避免上一个账号的列表借缓存出现在新账号页面。
+  // 用 ref 记住上一次的 id，只在真正变化时清，避免每次渲染都清缓存。
+  const cachedAccountId = useRef<string | null>(accountId);
+  useEffect(() => {
+    if (cachedAccountId.current === accountId) return;
+    cachedAccountId.current = accountId;
+    clearResourceCache();
+  }, [accountId]);
   const profileRecord = me?.profile ?? null;
   const recommendationScope = accountId ? `${accountId}:${profileRecord?.version ?? 0}:${Boolean(me?.personalization)}` : null;
   const [local, setLocal] = useState<{ accountId: string | null; data: LocalData }>({ accountId: null, data: EMPTY });
@@ -141,6 +151,16 @@ function useAppValue() {
     preferences.reload();
   }
 
+  /** 预估分暂时存在本机（按账号隔离）；后端要持久化时换成接口即可。 */
+  function setExpectedScore(id: string, score?: number) {
+    updateLocal((current) => {
+      const expected = { ...current.expected };
+      if (score === undefined || Number.isNaN(score)) delete expected[id];
+      else expected[id] = Math.max(0, Math.min(100, Math.round(score)));
+      return { ...current, expected };
+    });
+  }
+
   const manualItems = draftCourses.data?.items;
   const remoteDifficulty = preferences.data?.difficulty;
   useEffect(() => {
@@ -170,6 +190,7 @@ function useAppValue() {
       } catch { /* Keep any data that has not been saved. */ }
       if (active && (written.size || syncedDifficulty.size)) {
         updateLocal((current) => ({
+          ...current,
           manualCourses: current.manualCourses.filter((course) => !written.has(course.id)),
           difficulty: Object.fromEntries(Object.entries(current.difficulty).filter(([id]) => !syncedDifficulty.has(id))),
         }));
@@ -217,6 +238,12 @@ function useAppValue() {
     }
   }
 
+  /** 退出登录先清资源缓存再清会话：退出后旧账号数据不会再被任何页面先读出来。 */
+  const logout = useCallback(async () => {
+    clearResourceCache();
+    await endSession();
+  }, [endSession]);
+
   return {
     account, profileRecord, profile, target, recommendationScope, api, localData, grades, feed, termId, terms,
     roles: me?.roles ?? [], draftCourses, preferences, refreshWorkspace, workspaceRevision, chatRevision, planningRevision,
@@ -224,6 +251,7 @@ function useAppValue() {
     bindingPending, connectBingyan: setBinding,
     setTermId: (id: string) => setTerm({ accountId: accountId ?? '', id }),
     setDifficulty,
+    setExpectedScore,
     addManualCourse, removeManualCourse, saveGrade,
     favorites, favoriteItems, toggleFavorite, favoriteError: favoriteFailure?.accountId === accountId ? favoriteFailure?.message : undefined,
     sessionStatus: backend.startup.status,
@@ -231,7 +259,7 @@ function useAppValue() {
     restoreSession: backend.restore,
     refreshAccount: backend.refreshAccount,
     authenticate: backend.authenticate,
-    logout: backend.logout,
+    logout,
     profileBusy: backend.profileBusy,
     saveProfile: backend.saveProfile,
     syncProfile: backend.syncProfile,
@@ -292,6 +320,22 @@ function cleanCourseName(value: string) {
   return value.replace(/\s+/g, ' ').trim();
 }
 
+function courseNameKey(value: string) {
+  return value.normalize('NFKC').replace(/\s/g, '').toLowerCase();
+}
+
+/** 冰岩只给「第几周、星期几」，考试日期按学期起始日推出来，和它自己的按天课表口径一致。 */
+function termDate(startDate: string | undefined, week: number, weekday: number) {
+  if (!startDate) return undefined;
+  const parts = startDate.split('-').map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return undefined;
+  const start = Date.UTC(parts[0], parts[1] - 1, parts[2]);
+  const startWeekday = ((new Date(start).getUTCDay() + 6) % 7) + 1;
+  const date = new Date(start + ((week - 1) * 7 + (weekday - startWeekday)) * 86_400_000);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
+}
+
 export function useBingyan() {
   const app = useApp();
   const { feed, grades, profileRecord, localData, draftCourses, preferences } = app;
@@ -305,6 +349,7 @@ export function useBingyan() {
         id: `${item.id}:${term ?? ''}:${status}`, syncedId: item.id, name: cleanCourseName(item.name), code: '',
         credits: item.credits.status === 'confirmed' ? item.credits.value ?? 0 : 0,
         creditStatus: item.credits.status, creditSource: item.credits.source,
+        creditCandidate: item.credits.status === 'candidate' && item.credits.source === 'catalog' ? item.credits.value ?? undefined : undefined,
         category: match ?? '任选', categoryKnown: Boolean(match), categorySource: match ? 'bingyan' : undefined, term, semester: termSemester(term, profileRecord?.enrollmentYear),
         status, score: null, instructor: item.teacher, source: 'bingyan',
       };
@@ -312,13 +357,24 @@ export function useBingyan() {
     // 冰岩课表里的 [工训] 并成一条，[考试] 并进同名课程，剩下的才是课程本身。
     const regular: CourseFeed['schedule'] = [];
     const training: CourseFeed['schedule'] = [];
+    const examDates = new Map<string, string>();
     for (const item of data.schedule) {
       if (item.custom) continue;
-      const tag = SCHEDULE_TAG.exec(item.name)?.[1].trim();
+      const tagged = SCHEDULE_TAG.exec(item.name);
+      const tag = tagged?.[1].trim();
       if (tag === '工训') training.push(item);
-      else if (tag !== '考试') regular.push(item);
+      else if (tag === '考试') {
+        // 上游只给周次和星期几，考试日期按学期起始日换算。
+        const lesson = item.lessons?.[0];
+        const at = lesson?.weeks?.length ? termDate(data.term?.startDate, lesson.weeks[0], lesson.weekday) : undefined;
+        if (at && tagged) examDates.set(courseNameKey(cleanCourseName(tagged[2])), at);
+      } else regular.push(item);
     }
-    const scheduled = regular.map((item) => toCourse(item, 'in_progress'));
+    const scheduled = regular.map((item) => {
+      const course = toCourse(item, 'in_progress');
+      const examAt = examDates.get(courseNameKey(course.name));
+      return examAt ? { ...course, examAt } : course;
+    });
     const trainingCourse: CourseRecord[] = training.length ? [{
       id: `by-training:${data.term?.id ?? ''}:in_progress`, name: '工训', code: '',
       credits: 0, creditStatus: 'missing', category: '实践', categoryKnown: true, categorySource: 'bingyan',
@@ -343,7 +399,9 @@ export function useBingyan() {
     }));
     const old = localData.manualCourses.filter((course) => !drafts.some(({ id }) => id === course.id));
     return [...synced, ...confirmed, ...drafts, ...old].map((course) => ({
-      ...course, difficulty: preferences.data?.difficulty[course.id] ?? localData.difficulty[course.id] ?? course.difficulty,
+      ...course,
+      difficulty: preferences.data?.difficulty[course.id] ?? localData.difficulty[course.id] ?? course.difficulty,
+      expectedScore: localData.expected[course.id] ?? course.expectedScore,
     }));
   }, [grades.data, syncedCourses, localData, draftCourses.data, preferences.data, profileRecord?.enrollmentYear]);
   return {
@@ -351,7 +409,13 @@ export function useBingyan() {
     bingyanCourses: syncedCourses, manualCourses: courses.filter((course) => course.source === 'manual'), courses,
     connect: (key: string) => app.connectBingyan(key), disconnect: () => app.connectBingyan(),
     bindingPending: app.bindingPending, addManualCourse: app.addManualCourse, saveGrade: app.saveGrade,
-    removeManualCourse: app.removeManualCourse, setDifficulty: app.setDifficulty,
+    removeManualCourse: app.removeManualCourse, setDifficulty: app.setDifficulty, setExpectedScore: app.setExpectedScore,
+    async confirmCatalogCredits(courseId: string, value: number) {
+      await app.api(`/courses/${encodeURIComponent(courseId)}/credits/confirm`, {
+        method: 'POST', body: { source: 'catalog', value },
+      });
+      feed.reload();
+    },
     feed, grades, draftCourses, terms: app.terms, termId: app.termId, setTermId: app.setTermId,
   };
 }

@@ -33,9 +33,20 @@ export function CompetitionsPage() {
   const [params, setParams] = useSearchParams();
   const query = params.get('q') ?? '';
   const requestedDetail = params.get('detail');
-  const setQuery = (value: string) => setParams(value ? { q: value } : {}, { replace: true });
+  const view = account && params.get('view') !== 'all' ? 'recognized' : 'all';
+  const setQuery = (value: string) => setParams((previous) => {
+    const next = new URLSearchParams(previous);
+    if (value) next.set('q', value);
+    else next.delete('q');
+    return next;
+  }, { replace: true });
+  const setView = (value: string) => setParams((previous) => {
+    const next = new URLSearchParams(previous);
+    if (value === 'all') next.set('view', value);
+    else next.delete('view');
+    return next;
+  });
   const [team, setTeam] = useState('');
-  const [recognition, setRecognition] = useState('');
   const [level, setLevel] = useState('');
   const [sort, setSort] = useState<'default' | 'time'>('default');
   const currentYear = academicYear(catalog.today);
@@ -49,59 +60,59 @@ export function CompetitionsPage() {
       return { value: `${from}-${from + 1}`, label: `${from}-${from + 1} 学年` };
     });
   })();
-  const criteria = new URLSearchParams();
+  const criteria = new URLSearchParams({ view });
   if (query.trim()) criteria.set('q', query.trim());
   if (team) criteria.set('teamMode', team);
   if (level && level !== '未识别') criteria.set('level', level);
-  if (recognition) criteria.set('recognition', recognition);
   if (record) {
     criteria.set('college', record.college); criteria.set('major', record.major); criteria.set('cohort', String(record.targetCohort));
   }
   const criteriaKey = criteria.toString();
-  const list = useResource<CompetitionList>(api, account ? `/competitions?${criteriaKey}` : null, recommendationScope);
+  const list = useResource<CompetitionList>(api, account ? `/competitions?${criteriaKey}` : null, JSON.stringify([recommendationScope, criteriaKey]));
+  const currentList = list.stale ? undefined : list.data;
   // 一次加载所有分页，页面不做翻页
-  const [extraGroups, setExtraGroups] = useState<CompetitionList['groups']>([]);
+  const [extra, setExtra] = useState<{ first: CompetitionList; groups: CompetitionList['groups'] }>();
+  const extraGroups = extra?.first === currentList ? extra?.groups : undefined;
   useEffect(() => {
-    const first = list.data;
-    if (!account || !first?.nextCursor) { setExtraGroups([]); return; }
-    let cancelled = false;
+    const first = currentList;
+    if (!account || !first?.nextCursor) return;
+    const controller = new AbortController();
     (async () => {
       const groups: CompetitionList['groups'] = [];
       let cursor = first.nextCursor;
       try {
-        while (cursor && !cancelled) {
+        while (cursor && !controller.signal.aborted) {
           const params = new URLSearchParams(criteriaKey);
           params.set('cursor', cursor);
-          const page = await api<CompetitionList>(`/competitions?${params.toString()}`);
+          const page = await api<CompetitionList>(`/competitions?${params.toString()}`, { signal: controller.signal });
           groups.push(...page.groups);
           cursor = page.nextCursor;
         }
-        if (!cancelled) setExtraGroups(groups);
+        if (!controller.signal.aborted) setExtra({ first, groups });
       } catch {
         /* 拉取失败时保留第一页 */
       }
     })();
-    return () => { cancelled = true; };
-  }, [api, account, criteriaKey, list.data]);
-  const today = list.data?.asOf ?? catalog.today;
+    return () => controller.abort();
+  }, [api, account, criteriaKey, currentList]);
+  const today = currentList?.asOf ?? catalog.today;
   const loading = account ? list.loading : catalog.loading;
   const error = account ? list.error : catalog.error;
   const reload = account ? list.reload : catalog.reload;
   // 排序、资格和理由都由服务端给出；公开浏览时只有目录字段。
   const ranked = useMemo<RankedCompetition[]>(() => {
     if (!account) return catalog.competitions.map((competition) => presentCompetition(competition, today));
-    return [...(list.data?.groups ?? []), ...extraGroups].flatMap(({ items }) =>
+    return [...(currentList?.groups ?? []), ...(extraGroups ?? [])].flatMap(({ items }) =>
       items.map((item) => presentCompetition(competitionFromAPI(item), today, rankingFromAPI(item))));
-  }, [account, list.data, extraGroups, catalog.competitions, today]);
+  }, [account, currentList, extraGroups, catalog.competitions, today]);
   const crawledAt = ranked.reduce((date, item) => item.competition.crawledAt > date ? item.competition.crawledAt : date, '');
-  const openTotal = ranked.filter(isOpen).length;
   const keyword = query.trim().toLowerCase();
   const knownLevels = new Set(['国际级', '国家级', '省级', '校级']);
   const visible = ranked.filter(({ competition }) => {
     const levelOk = !level
       || (level === '未识别' ? !knownLevels.has(competition.level) : competition.level === level);
     const teamOk = !team || (competition.teamModeKnown && competition.teamMode === team);
-    const keywordOk = !keyword || [competition.name, competition.organizer, competition.category, ...competition.tags]
+    const keywordOk = account || !keyword || [competition.name, competition.organizer, competition.category, ...competition.tags]
       .some((value) => value.toLowerCase().includes(keyword));
     const yearOf = academicYear(competition.registrationEnd || competition.registrationStart);
     const yearOk = yearOf ? yearOf === selectedYear : year === currentYear;
@@ -165,6 +176,8 @@ export function CompetitionsPage() {
               <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-ink-2" />
               <Input aria-label="搜索比赛" placeholder="搜索比赛、主办方或方向" className="competition-search" value={query} onChange={(event) => setQuery(event.target.value)} />
             </div>
+            {account ? <FieldSelect className="xl:w-auto xl:min-w-36" label="赛事范围" value={view} onChange={setView}
+              options={[{ value: 'recognized', label: '本专业加分相关' }, { value: 'all', label: '全部比赛' }]} /> : null}
             <FieldSelect className="xl:w-auto xl:min-w-36" label="按学年筛选" value={selectedYear} onChange={setYear}
               options={yearOptions} />
             <FieldSelect className="xl:w-auto xl:min-w-28" label="按组队方式筛选" value={team} onChange={setTeam}
@@ -172,16 +185,13 @@ export function CompetitionsPage() {
             <FieldSelect className="xl:w-auto xl:min-w-28" label="按级别筛选" value={level} onChange={setLevel}
               options={[{ value: '', label: '全部级别' }, { value: '国际级', label: '国际级' }, { value: '国家级', label: '国家级' },
                 { value: '省级', label: '省级' }, { value: '校级', label: '校级' }, { value: '未识别', label: '未识别' }]} />
-            {account ? <FieldSelect className="xl:w-auto xl:min-w-32" label="按学院认定筛选" value={recognition} onChange={setRecognition}
-              options={[{ value: '', label: '全部认定状态' }, { value: 'listed', label: '规则列明' }, { value: 'applicable', label: '满足条件可申请' },
-                { value: 'excluded', label: '规则明确排除' }, { value: 'unverified', label: '待核实' }]} /> : null}
           </div>
           <div role="group" aria-label="排序方式" className="flex shrink-0 items-center gap-1">
             <Button variant="choice" aria-pressed={sort === 'default'} onClick={() => setSort('default')}>默认排序</Button>
             <Button variant="choice" aria-pressed={sort === 'time'} onClick={() => setSort('time')}>时间排序</Button>
           </div>
         </div>
-        {loading || error || !crawledAt ? null : <DataFreshness crawledAt={crawledAt} total={ranked.length} open={openTotal} />}
+        {loading || error || !crawledAt ? null : <DataFreshness crawledAt={crawledAt} total={ranked.length} />}
       </div>
 
       {loading ? <ListSkeleton /> : null}
@@ -203,9 +213,13 @@ export function CompetitionsPage() {
 
       {!loading && !error && visible.length === 0 ? (
         <EmptyState
-          title="没有符合条件的比赛"
+          title={view === 'recognized' ? '暂无符合条件的加分赛事' : '没有符合条件的比赛'}
+          description={view === 'recognized' ? (record
+            ? '按培养归属和推免届别匹配已公开的加分细则。'
+            : '请先在设置中填写学院、专业和推免届别。') : undefined}
           action={
-            <Button size="sm" variant="outline" onClick={() => { setLevel(''); setQuery(''); setTeam(''); setRecognition(''); setYear(currentYear); setSort('default'); }}>
+            <Button size="sm" variant="outline" onClick={() => { setLevel(''); setTeam(''); setYear(currentYear); setSort('default');
+              setParams(account ? { view: 'all' } : {}, { replace: true }); }}>
               显示全部
             </Button>
           }

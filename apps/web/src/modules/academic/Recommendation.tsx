@@ -20,34 +20,56 @@ interface RecommendationData {
 }
 
 function PolicyClauses({ items }: { items: PolicyClause[] }) {
-  return <ul className="space-y-3 text-sm">
+  return <ul className="space-y-4 text-base">
     {items.map((clause, index) => <li key={index}>
       {clause.sourceUrl ? <a className="font-medium underline underline-offset-4" href={clause.sourceUrl} target="_blank" rel="noreferrer">
         {clause.section ?? '官方条款'}{clause.page ? ` · 第 ${clause.page} 页` : ''}
-      </a> : clause.section}
-      <p>{clause.summary}</p>
+      </a> : <span className="font-medium">{clause.section}</span>}
+      <p className="mt-1 leading-7 text-ink-2">{clause.summary}</p>
     </li>)}
   </ul>;
 }
 
+const CLAUSE_NUMBER = /^(?:[一二三四五六七八九十百]+[、，,.]\s*)+/;
+
+const SCORE_PATTERN = /(\d+(?:\.\d+)?(?:\s*[、,，和与及]\s*\d+(?:\.\d+)?)*\s*分)/g;
+
+/** 细则里的分值写在摘要正文里，这里把「N 分」单独拎出来强调。 */
+function RuleSummary({ text }: { text: string }) {
+  return <p className="mt-1 text-sm leading-6 text-ink-2">
+    {text.split(SCORE_PATTERN).map((part, index) => index % 2 === 1
+      ? <span key={index} className="text-base font-medium" style={{ color: 'var(--competition)' }}>{part}</span>
+      : part)}
+  </p>;
+}
+
 function PolicyRewards({ policy }: { policy: PolicyRecord }) {
   const [query, setQuery] = useState('');
-  const rules = policy.rewardRules ?? [];
+  const cspClause = policy.clauses?.find((clause) => /CSP/i.test(clause.section ?? ''));
+  // CSP 也是普通加分条目，排在 A 类前面
+  const cspEntry = cspClause ? {
+    code: 'CSP',
+    name: (cspClause.section ?? 'CSP 成绩').replace(CLAUSE_NUMBER, '').trim() || 'CSP 成绩',
+    summary: cspClause.summary ?? '',
+  } : null;
+  const rules = cspEntry ? [cspEntry, ...(policy.rewardRules ?? [])] : (policy.rewardRules ?? []);
   const key = query.normalize('NFKC').trim().toLowerCase();
   const visible = rules.filter(({ name, code }) => `${code} ${name}`.normalize('NFKC').toLowerCase().includes(key));
-  return <div className="space-y-3 text-sm">
-    {policy.rewardSource?.sourceUrl ? <a className="font-medium underline underline-offset-4" href={policy.rewardSource.sourceUrl} target="_blank" rel="noreferrer">
+  return <div className="space-y-6 text-base">
+    {policy.rewardSource?.sourceUrl ? <a className="text-base font-medium underline underline-offset-4" href={policy.rewardSource.sourceUrl} target="_blank" rel="noreferrer">
       {policy.rewardSource.section ?? '奖励加分细则'}
     </a> : null}
-    {policy.rewardNotes?.length ? <ul className="space-y-1 text-ink-2">
+    {policy.rewardNotes?.length ? <ul className="space-y-3 text-base leading-7 text-ink-2">
       {policy.rewardNotes.map((note) => <li key={note}>{note}</li>)}
     </ul> : null}
+    {rules.length > 8 ? <Input type="search" aria-label="搜索加分项目" placeholder="输入赛事名称或项目编号"
+      className="h-12 border-line-strong bg-paper px-3 text-base" value={query}
+      onChange={(event) => setQuery(event.target.value)} /> : null}
     {rules.length ? <>
-      {rules.length > 8 ? <Input type="search" aria-label="搜索加分项目" placeholder="输入赛事名称或项目编号" value={query} onChange={(event) => setQuery(event.target.value)} /> : null}
-      {visible.length ? <ul aria-label="奖励加分条目" className="max-h-[min(60dvh,40rem)] divide-y overflow-y-auto pr-2">
-        {visible.map((rule) => <li key={rule.code} className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 py-2">
-          <span className="meta-zh mt-0.5">{rule.code}</span>
-          <div><h3 className="font-semibold">{rule.name}</h3><p className="text-ink-2">{rule.summary}</p></div>
+      {visible.length ? <ul aria-label="奖励加分条目" className="max-h-[min(62dvh,44rem)] divide-y overflow-y-auto pr-2">
+        {visible.map((rule) => <li key={rule.code} className="grid grid-cols-[5rem_minmax(0,1fr)] items-start gap-x-5 py-5">
+          <span className="text-[24px] leading-8 font-medium tabular text-ink">{rule.code}</span>
+          <div><h3 className="text-base font-medium">{rule.name}</h3><RuleSummary text={rule.summary} /></div>
         </li>)}
       </ul> : <p role="status">未找到符合条件的加分项目。</p>}
     </> : null}
@@ -64,7 +86,8 @@ export function RecommendationPage() {
   const rec = useResource<RecommendationData>(api, cohort ? `/recommendation?${new URLSearchParams({ cohort })}` : null, scope);
   const published = rec.data?.policies.find((policy) => policy.status === 'published');
   const reference = published?.cohort && published.cohort < Number(cohort);
-  const hasRewards = published && (published.rewardSource || published.rewardNotes?.length || published.rewardRules?.length);
+  const hasRewards = Boolean(published && (published.rewardSource || published.rewardNotes?.length || published.rewardRules?.length
+    || published.clauses?.some((clause) => /CSP/i.test(clause.section ?? ''))));
   return <div className="space-y-6">
     <header className="titled-subnav-header">
       <h1 className="h2 flex items-center gap-3">
@@ -72,31 +95,31 @@ export function RecommendationPage() {
       </h1>
       <SubNav group="academic" />
     </header>
-    <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); setSelected(year || cohort); }}>
-      <Label className="flex flex-col items-start">查询届别<Input type="number" min={1900} max={9999} required value={year || cohort} onChange={(event) => setYear(event.target.value)} /></Label>
-      <Button>查询规则</Button>
-    </form>
+    <section className="border border-line bg-card px-4 py-4">
+      <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => { event.preventDefault(); setSelected(year || cohort); }}>
+        <Label className="flex flex-col items-start gap-1.5">查询届别
+          <Input className="w-36" type="number" min={1900} max={9999} required value={year || cohort}
+            onChange={(event) => setYear(event.target.value)} />
+        </Label>
+        <Button>查询规则</Button>
+      </form>
+    </section>
     {rec.loading ? <p role="status">正在查询推免认定…</p> : null}
     {rec.error ? <p role="alert">{rec.error} <Button size="sm" onClick={rec.reload}>重试</Button></p> : null}
     {rec.data ? <>
       {reference ? <p className="meta-zh">{rec.data.cohort} 届暂参照 {published?.cohort} 届细则，以本届正式公告为准。</p> : null}
-      <div className="workspace-split workspace-split-reverse">
-        <SectionCard title={reference ? `${published?.cohort} 届学业口径 · 历史参考` : `${rec.data.cohort} 届学业口径`}>
-          {published ? <PolicyClauses items={published.clauses} /> : <p className="text-sm">该届学业口径待核实。可在学业页查看通用估算。</p>}
-        </SectionCard>
-        <SectionCard title="竞赛与奖励加分">
-          {hasRewards ? <PolicyRewards key={published.id} policy={published} /> : null}
-          {rec.data.items.length ? <RecognitionRules names items={rec.data.items} /> : null}
-          {!hasRewards && !rec.data.items.length ? <p className="text-sm">暂无适用的认定条款，具体加分请以学院公告为准。</p> : null}
-        </SectionCard>
-      </div>
-      {rec.data.historicalPolicies?.length ? <SectionCard title="往届规则">
-        <div className="space-y-2">
+      <SectionCard title="竞赛与奖励加分" accent="academic" headerClassName="mb-2">
+        {hasRewards && published ? <PolicyRewards key={published.id} policy={published} /> : null}
+        {rec.data.items.length ? <RecognitionRules names items={rec.data.items} /> : null}
+        {!hasRewards && !rec.data.items.length ? <p className="text-sm">暂无适用的认定条款，具体加分请以学院公告为准。</p> : null}
+      </SectionCard>
+      {rec.data.historicalPolicies?.length ? <SectionCard title="往届规则" accent="academic">
+        <div className="space-y-3">
           {rec.data.historicalPolicies.map((policy) => <details className="border border-line" key={policy.id}>
             <DisclosureSummary>{policy.cohort} 届历史参考</DisclosureSummary>
-            <div className="space-y-4 border-t border-line p-3">
+            <div className="space-y-5 border-t border-line p-4">
               <PolicyClauses items={policy.clauses} />
-              {policy.rewardSource || policy.rewardNotes?.length || policy.rewardRules?.length ? <PolicyRewards policy={policy} /> : null}
+              <PolicyRewards policy={policy} />
             </div>
           </details>)}
         </div>

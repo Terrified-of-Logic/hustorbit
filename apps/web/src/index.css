@@ -111,6 +111,8 @@
   --motion-fast: 120ms;
   --motion-base: 180ms;
   --motion-enter: 360ms;
+  /* 交互反馈：按钮、导航、会话条、列表行的 hover / 按下统一 160ms（motion.md 的 140–180ms 区间） */
+  --motion-interact: 160ms;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* 纸面：主纸是暖奶油，次级纸用《Composition VIII》的灰绿白做冷暖对照 */
@@ -319,7 +321,13 @@
     color: var(--ink-2);
     font-weight: 600;
     white-space: nowrap;
-    transition: background-color var(--motion-fast), color var(--motion-fast);
+    /* 导航链接的底色、文字和 active 描边过渡与按钮保持同一节奏 */
+    transition:
+      background-color var(--motion-interact) var(--ease-out),
+      border-color var(--motion-interact) var(--ease-out),
+      box-shadow var(--motion-interact) var(--ease-out),
+      color var(--motion-interact) var(--ease-out),
+      transform var(--motion-interact) var(--ease-out);
   }
 
   .site-nav-link:hover { background-color: var(--paper); color: var(--ink); }
@@ -655,6 +663,18 @@ input[type='checkbox']:focus-visible {
   transform: translateY(20px);
 }
 
+.dashboard-hero-eyebrow {
+  display: flex;
+  gap: 16px;
+  position: absolute;
+  z-index: 10;
+  top: clamp(20px, 3vw, 32px);
+  left: clamp(20px, 4vw, 48px);
+  color: color-mix(in srgb, var(--night-ink) 62%, transparent);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
 .dashboard-hero h1 {
   font-size: clamp(30px, 4.2vw, 56px);
   font-weight: 540;
@@ -677,6 +697,8 @@ input[type='checkbox']:focus-visible {
 }
 
 [data-accent='competition'] { --panel-accent: var(--competition); }
+[data-accent='home'] { --panel-accent: var(--home); }
+[data-accent='star'] { --panel-accent: var(--warning); }
 [data-accent='course'] { --panel-accent: var(--course); }
 [data-accent='academic'] { --panel-accent: var(--academic); }
 
@@ -717,6 +739,29 @@ input[type='checkbox']:focus-visible {
 
 .dashboard-panel-body { padding: 16px 20px; }
 
+/* 首页综合成绩卡：和右侧三个方块同一行，拉伸等高，数字底部对齐 */
+.dashboard-top {
+  display: grid;
+  gap: 32px;
+}
+
+.dashboard-panel-stretch {
+  display: flex;
+  flex-direction: column;
+}
+
+.dashboard-panel-stretch .dashboard-panel-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 12px 20px;
+}
+
+@media (min-width: 860px) {
+  .dashboard-top { grid-template-columns: minmax(0, 1.58fr) minmax(0, 1fr); }
+}
+
 .dashboard-list { margin-block: -4px; }
 
 .dashboard-list > li + li {
@@ -732,6 +777,10 @@ input[type='checkbox']:focus-visible {
   padding-block: 8px;
   font-size: 14px;
   line-height: 24px;
+  transition:
+    background-color var(--motion-interact) var(--ease-out),
+    border-color var(--motion-interact) var(--ease-out),
+    color var(--motion-interact) var(--ease-out);
 }
 
 .dashboard-progress {
@@ -906,20 +955,24 @@ html.landing-scroll::-webkit-scrollbar {
 .subnav {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 12px;
   border-bottom: 1px solid var(--line);
 }
 
 .subnav-item {
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
-  padding: 0 14px;
+  min-height: 44px;
+  padding: 0 18px;
   color: var(--ink-2);
-  font-size: 14px;
+  font-size: 16px;
   text-decoration: none;
   border-bottom: 2px solid transparent;
   margin-bottom: -1px;
+  transition:
+    background-color var(--motion-interact) var(--ease-out),
+    border-color var(--motion-interact) var(--ease-out),
+    color var(--motion-interact) var(--ease-out);
 }
 
 .subnav-item:hover,
@@ -934,21 +987,55 @@ html.landing-scroll::-webkit-scrollbar {
 }
 
 /* ---- 星伴独立页 ---- */
+/* 星伴页整页锁定：滚轮和触摸只作用在对话记录里，文档本身不滚。 */
+html.chat-locked,
+html.chat-locked body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* 星伴是全站唯一豁免：不跟内容最大宽度，铺满屏幕。 */
+.chat-bleed {
+  /* 星伴页固定在一屏内：不出现浏览器滚动条，滚动只发生在对话记录里 */
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  height: calc(100dvh - 65px);
+  max-height: calc(100dvh - 65px);
+  overflow: hidden;
+  padding-block: clamp(16px, 2vw, 28px) 20px;
+  padding-inline: 0 var(--site-gutter);
+}
+
+.chat-bleed > div {
+  flex: 1;
+  min-height: 0;
+}
+
 .chat-workspace {
   display: grid;
   gap: 20px;
-  grid-template-columns: 232px minmax(0, 1fr);
-  align-items: start;
-  min-height: calc(100dvh - 190px);
+  grid-template-columns: 260px minmax(0, 1fr);
+  align-items: stretch;
+  height: 100%;
+  min-height: 0;
 }
 
 .chat-sidebar {
   display: none;
   flex-direction: column;
-  gap: 6px;
-  border: 1px solid color-mix(in srgb, var(--line) 64%, var(--paper));
+  gap: 2px;
+  align-self: stretch;
+  height: auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 14px 12px;
+  border: 1px solid color-mix(in srgb, var(--line) 70%, var(--paper));
+  border-radius: 18px;
   background: #fffcf5;
-  padding: 14px;
 }
 
 .chat-sidebar-current {
@@ -970,21 +1057,260 @@ html.landing-scroll::-webkit-scrollbar {
 }
 
 .chat-sidebar-footer {
+  display: grid;
+  gap: 8px;
   margin-top: auto;
-  padding-top: 14px;
+  padding-top: 12px;
   border-top: 1px solid var(--line);
+}
+
+/* 星伴独立页：参考对话产品的会话栏与输入卡 */
+.chat-new-chat {
+  width: 100%;
+  height: 44px;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.chat-sidebar-section {
+  display: grid;
+  gap: 4px;
+  margin-top: 22px;
+}
+
+.chat-sidebar-label {
+  padding: 10px 10px 4px;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.chat-sidebar-item {
+  overflow: hidden;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition:
+    background-color var(--motion-interact) var(--ease-out),
+    border-color var(--motion-interact) var(--ease-out),
+    color var(--motion-interact) var(--ease-out),
+    transform var(--motion-interact) var(--ease-out);
+}
+
+.chat-sidebar-item:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.chat-sidebar-item-active,
+.chat-sidebar-item-active:hover {
+  background: color-mix(in srgb, var(--competition) 9%, var(--card));
+  color: var(--ink);
+}
+
+.chat-sidebar-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  padding: 6px 8px;
+  border-radius: 8px;
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    background-color var(--motion-interact) var(--ease-out),
+    border-color var(--motion-interact) var(--ease-out),
+    color var(--motion-interact) var(--ease-out),
+    transform var(--motion-interact) var(--ease-out);
+}
+
+.chat-sidebar-footer {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.chat-sidebar-user:hover {
+  background: var(--paper-2);
+}
+
+.chat-sidebar-avatar {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  place-items: center;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 13px;
+}
+
+.chat-page-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.chat-composer-page {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 8px;
+  border: 1px solid color-mix(in srgb, var(--line) 70%, var(--ink));
+  border-radius: 20px;
+  background: #fffefb;
+}
+
+/* 编辑态：卡片略大、留白更多，按钮排在右下 */
+.chat-composer-page.is-editing {
+  padding: 14px 16px 12px;
+  border-radius: 22px;
+}
+
+/* 输入框聚焦不要出现蓝色描边 */
+.chat-composer-page textarea:focus,
+.chat-composer-page textarea:focus-visible {
+  outline: none;
+  border: 0;
+  box-shadow: none;
+}
+
+.chat-composer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.chat-round {
+  border-radius: 999px;
+}
+
+.chat-disclaimer {
+  text-align: center;
+  color: var(--ink-3);
+  font-size: 12px;
+  line-height: 20px;
 }
 
 .chat-main {
   min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
+  overflow: hidden;
 }
 
 .chat-panel-page {
-  height: calc(100dvh - 300px);
-  min-height: 460px;
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  /* 独立页整体是一张圆角矩形卡片 */
+  border: 1px solid color-mix(in srgb, var(--line) 70%, var(--paper));
+  border-radius: 18px;
+  background: #fffcf5;
+  overflow: hidden;
+}
+
+/* 全宽摆开之后，正文与输入区收在一条可读宽度里，两侧留白 */
+.chat-panel-page .chat-panel-content {
+  padding-inline: clamp(16px, 3vw, 32px);
+}
+
+.chat-panel-page form {
+  width: 100%;
+  max-width: 920px;
+  margin-inline: auto;
+}
+
+.chat-panel-page .chat-transcript > * {
+  width: 100%;
+  max-width: 920px;
+  margin-inline: auto;
+}
+
+
+/* 用户提问：右侧圆角气泡 */
+.chat-user-bubble {
+  max-width: min(680px, 92%);
+  padding: 10px 14px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--competition) 9%, #fffcf5);
+  color: var(--ink);
+  line-height: 1.7;
+}
+
+/* 会话条目行：悬停/激活时露出管理按钮 */
+.chat-sidebar-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.chat-sidebar-item {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chat-sidebar-row.is-active .chat-sidebar-item {
+  background: color-mix(in srgb, var(--competition) 9%, var(--card));
+  color: var(--ink);
+}
+
+.chat-sidebar-row:hover .chat-sidebar-item {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.chat-sidebar-row.is-active:hover .chat-sidebar-item {
+  background: color-mix(in srgb, var(--competition) 13%, var(--card));
+}
+
+.chat-sidebar-more {
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+
+.chat-sidebar-row:hover .chat-sidebar-more,
+.chat-sidebar-row.is-active .chat-sidebar-more,
+.chat-sidebar-more:focus-visible {
+  opacity: 1;
+}
+
+
+@media (max-width: 760px) {
+  .chat-bleed {
+    height: calc(100dvh - 64px - var(--mobile-nav-inset));
+    max-height: calc(100dvh - 64px - var(--mobile-nav-inset));
+    padding-inline: 12px;
+  }
+
+  .chat-main {
+    padding-left: 0;
+    padding-top: 12px;
+  }
+
+  .chat-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chat-panel-page {
+    min-height: 0;
+  }
 }
 
 /* ---- 首页星伴入口卡片 ---- */
@@ -1023,10 +1349,12 @@ html.landing-scroll::-webkit-scrollbar {
   }
 }
 
-@media (max-width: 760px) {
-  .chat-workspace {
-    grid-template-columns: minmax(0, 1fr);
-  }
+/* 星伴页整页锁定：滚轮和触摸只作用在对话记录里，文档本身不滚。 */
+html.chat-locked,
+html.chat-locked body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 /* ---- 工作台右侧：三个正方形指标（横向排列） ---- */
@@ -1038,12 +1366,15 @@ html.landing-scroll::-webkit-scrollbar {
 
 .dashboard-metric-square {
   aspect-ratio: 1;
+  padding-inline: 10px;
 }
 
 .dashboard-metric-square > div:last-child {
-  font-size: 64px;
+  font-size: clamp(28px, 3vw, 44px);
   line-height: 1;
-  transform: translateY(15px);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  transform: translate(5px, 20px);
 }
 
 .dashboard-metric-square .dashboard-metric-label {
@@ -1096,4 +1427,115 @@ html.landing-scroll::-webkit-scrollbar {
   border-color: var(--competition);
   outline: 2px solid color-mix(in srgb, var(--competition) 28%, transparent);
   outline-offset: 0;
+}
+
+/* ---- 滚动条统一：直角、窄、暖墨滑块；与卡片同纸色。
+   只用 ::-webkit-scrollbar 自绘；一旦声明 scrollbar-width/color，
+   新版 Chrome 会忽略自绘样式，退回带箭头的系统滚动条。 ---- */
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--ink) 26%, var(--paper));
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--ink) 42%, var(--paper));
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+
+/* 星伴页滚动条：参考对话产品，6px 圆角浅灰，不抢视线。
+   不要写 scrollbar-width / scrollbar-color：新版 Chrome 一旦设了标准属性，
+   ::-webkit-scrollbar 就会被忽略，反而退回带箭头的系统滚动条。 */
+.chat-sidebar::-webkit-scrollbar,
+.chat-transcript::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.chat-sidebar::-webkit-scrollbar-button,
+.chat-transcript::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.chat-sidebar::-webkit-scrollbar-track,
+.chat-transcript::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.chat-sidebar::-webkit-scrollbar-thumb,
+.chat-transcript::-webkit-scrollbar-thumb {
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
+.chat-sidebar::-webkit-scrollbar-thumb:hover,
+.chat-transcript::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--ink) 34%, transparent);
+}
+
+/* ---------- 交互动效：按钮按下、卡片 hover 抬升 ---------- */
+/* 按钮与可点元素统一 160ms；只过渡颜色和 transform，不改尺寸、颜色值。 */
+.control-button,
+[data-slot='button'] {
+  transition:
+    background-color var(--motion-interact) var(--ease-out),
+    border-color var(--motion-interact) var(--ease-out),
+    color var(--motion-interact) var(--ease-out),
+    transform var(--motion-interact) var(--ease-out);
+}
+
+/* 按下 1px：只给可用态，禁用态不动 */
+.control-button:active:not(:disabled),
+[data-slot='button']:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* hover 抬升只给卡片；星伴面板本身是可滚动交互面，不整块抬升 */
+.dashboard-panel:not(.chat-panel),
+.chat-teaser,
+.dashboard-metric,
+.dashboard-metric-square {
+  transition:
+    background-color var(--motion-interact) var(--ease-out),
+    border-color var(--motion-interact) var(--ease-out),
+    color var(--motion-interact) var(--ease-out),
+    transform var(--motion-interact) var(--ease-out);
+}
+
+.dashboard-panel:not(.chat-panel):hover,
+.chat-teaser:hover,
+.dashboard-metric:hover,
+.dashboard-metric-square:hover {
+  transform: translateY(-1px);
+}
+
+/* reduced motion：位移类反馈直接归零；过渡时长仍由文件里的全局 reduce 规则压到瞬时。 */
+@media (prefers-reduced-motion: reduce) {
+  .control-button:active:not(:disabled),
+  [data-slot='button']:active:not(:disabled),
+  .dashboard-panel:not(.chat-panel):hover,
+  .chat-teaser:hover,
+  .dashboard-metric:hover,
+  .dashboard-metric-square:hover {
+    transform: none;
+  }
 }

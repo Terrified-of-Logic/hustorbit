@@ -37,6 +37,7 @@ export interface Profile {
 
 export interface Competition {
   recognized?: boolean;
+  recognitionReference?: boolean;
   id: string;
   name: string;
   level: CompetitionLevel;
@@ -103,11 +104,17 @@ export interface CourseRecord {
   gradeId?: string;
   retake?: boolean;
   categoryKnown?: boolean;
+  extracurricular?: boolean;
+  creditCandidate?: number;
   creditStatus?: 'missing' | 'candidate' | 'confirmed';
   creditSource?: string;
   evaluationUrl?: string;
   /** 1037wiki 对应页面，不是搜索页 */
   wikiUrl?: string;
+  /** 考试日期（由课表里的 [考试] 条目按学期起始周推算），ISO 日期 */
+  examAt?: string;
+  /** 本人预估分（在修课程没出成绩时用于复习规划），0..100 */
+  expectedScore?: number;
   difficulty?: Difficulty;
   source: 'bingyan' | 'manual';
 }
@@ -132,4 +139,5 @@ export interface Curriculum {
   crawledAt: string;
   categories: { name: CourseCategory; requiredCredits: number }[];
   courses: CurriculumCourse[];
+  extracurricularCourses?: { name: string; credits: number }[];
 }

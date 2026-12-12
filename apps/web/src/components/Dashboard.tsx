@@ -5,10 +5,11 @@ import { Link } from 'react-router';
 import { AccentGlyph, type Accent } from './common';
 import { DarkCirclesArt } from './DarkCirclesArt';
 
-export function DashboardHero({ title, context, children, seed }: { title: string; context?: string[]; children?: ReactNode; seed?: string }) {
+export function DashboardHero({ eyebrow, title, context, children, seed }: { eyebrow?: ReactNode; title: string; context?: string[]; children?: ReactNode; seed?: string }) {
   return (
     <header className="dashboard-hero">
       <DarkCirclesArt className="dashboard-hero-art" seed={seed} />
+      {eyebrow ? <p className="dashboard-hero-eyebrow">{eyebrow}</p> : null}
       <div className="dashboard-hero-copy relative z-10 min-w-0">
         <h1>{title}</h1>
         {context?.length ? <p className="dashboard-hero-context">{context.map((item) => <span key={item}>{item}</span>)}</p> : null}
@@ -32,13 +33,16 @@ export function DashboardMetric({ label, value, to, accent, square = false }: {
   );
 }
 
-export function DashboardPanel({ title, accent = 'brand', action, children, className }: {
-  title: string; accent?: Accent; action?: ReactNode; children: ReactNode; className?: string;
+export function DashboardPanel({ title, accent = 'brand', icon, action, children, className }: {
+  title: string; accent?: Accent | 'home' | 'star'; icon?: ReactNode; action?: ReactNode; children: ReactNode; className?: string;
 }) {
+  const plain = accent === 'home' || accent === 'star';
   return (
     <section className={cn('dashboard-panel', className)} data-accent={accent}>
       <header className="dashboard-panel-header">
-        <h2 className="flex items-center gap-2 text-base font-semibold"><AccentGlyph accent={accent} />{title}</h2>
+        <h2 className="flex items-center gap-2 text-base font-semibold">
+          {icon ?? (plain ? null : <AccentGlyph accent={accent as Accent} />)}{title}
+        </h2>
         {action}
       </header>
       <div className="dashboard-panel-body">{children}</div>

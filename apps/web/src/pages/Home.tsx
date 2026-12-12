@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { EyeOff } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
-import { presentCompetition, weightedScore, type CourseRecord } from '@hustorbit/rules';
+import { bonusTotal, compositeScore, presentCompetition, weightedScore, type CourseRecord } from '@hustorbit/rules';
 import { matchCurriculum, policyRecords, useAcademicCatalog } from '@/app/academic-data';
 import { describeError } from '@/app/api';
 import { useResource } from '@/app/resources';
 import { useApp, useBingyan, useData, useProfile } from '@/app/store';
+import { readParticipated } from '@/app/participated';
 import { ChatPanel } from '@/components/ChatPanel';
 import { DashboardHero, DashboardLink, DashboardMetric, DashboardPanel } from '@/components/Dashboard';
 import { StateBanner } from '@/components/common';
@@ -32,13 +33,14 @@ function greeting(now: Date) {
   if (hour < 18) return '下午好';
   return '晚上好';
 }
-const workday = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', weekday: 'long', timeZone: 'Asia/Shanghai' });
+const workday = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Asia/Shanghai' });
+const weekdayName = new Intl.DateTimeFormat('zh-CN', { weekday: 'long', timeZone: 'Asia/Shanghai' });
 
 function AcademicProgress({ progress, loading, courses }: { progress: HomeData['progress']; loading: boolean; courses: CourseRecord[] }) {
   const { target, profileRecord } = useApp();
   const { choices, items, details, policy, published, curriculum, assigned, modules, precision } = useAcademicCatalog();
   const counted = policyRecords(matchCurriculum(courses, curriculum, assigned, modules), published, profileRecord?.enrollmentYear);
-  const { weighted } = weightedScore(counted, policy);
+  const { weighted, countedCourses, countedCredits } = weightedScore(counted, policy);
 
   return (
     <DashboardPanel title="学业进度" accent="academic" action={<DashboardLink to="/app/academic">查看</DashboardLink>}>
@@ -56,10 +58,15 @@ function AcademicProgress({ progress, loading, courses }: { progress: HomeData['
           : details.data ? '暂无学分进度' : items.length > 1 ? '选择班型后查看进度' : '暂无适用培养方案'}
       </p>}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/45 pt-3 text-sm">
-        <span className="flex flex-wrap gap-x-3 tabular-nums">
-          <span>当前加权 <strong className="text-academic">{score(weighted, precision)}</strong></span>
-          <span>目标 <strong className="text-academic">{target}</strong></span>
-        </span>
+        <div className="space-y-1 tabular-nums">
+          <p className="flex flex-wrap gap-x-3">
+            <span>已录入成绩加权 <strong className="text-academic">{score(weighted, precision)}</strong></span>
+            <span>目标 <strong className="text-academic">{target}</strong></span>
+          </p>
+          <p className="text-xs text-ink-2">
+            {weighted === null ? '暂无可计入的成绩' : `计入 ${countedCourses} 门 · ${credit.format(countedCredits)} 学分`}
+          </p>
+        </div>
         <DashboardLink to="/app/academic">推演加权</DashboardLink>
       </div>
     </DashboardPanel>
@@ -78,7 +85,14 @@ export function HomePage() {
   const cards = home.data?.cards ?? [];
   const competitions = cards.filter((card) => card.type === 'competition');
   const materials = cards.filter((card) => card.type === 'material');
-  const current = courses.filter((course) => course.status === 'in_progress');
+  const { policy, published, curriculum, assigned, modules, precision } = useAcademicCatalog();
+  const matched = matchCurriculum(courses, curriculum, assigned, modules);
+  const current = matched.filter((course) => course.status === 'in_progress');
+  const bonusItems = readParticipated(account?.id);
+  const bonus = bonusTotal(bonusItems);
+  const counted = policyRecords(matched, published, record?.enrollmentYear);
+  const weighted = weightedScore(counted, policy);
+  const composite = compositeScore(weighted.weighted, bonus);
   const courseLoading = feed.loading || draftCourses.loading;
   const courseError = feed.error ?? draftCourses.error;
   const open = catalog.competitions.filter((item) => isOpen(presentCompetition(item, catalog.today))).length;
@@ -105,14 +119,42 @@ export function HomePage() {
   return (
     <div className="space-y-10">
       <DashboardHero
-        title={`${greeting(new Date())}，${account?.nickname ?? '同学'}！`}
+        eyebrow={<>
+          <span>{workday.format(new Date())}</span>
+          <span>{weekdayName.format(new Date())}</span>
+        </>}
+        title={`${greeting(new Date())}，${account?.nickname ?? '同学'}`}
         seed={account?.nickname}
-        context={[workday.format(new Date()), ...context.split(' · ')].filter(Boolean)}
+        context={context.split(' · ').filter(Boolean)}
       />
 
       {home.error ? <StateBanner kind="error" title="工作台读取失败" description={home.error}
         action={<Button size="sm" onClick={home.reload}>重试</Button>} /> : null}
       {error ? <p role="alert" className="text-sm text-destructive-ink">{error}</p> : null}
+
+      <div className="dashboard-top">
+        <DashboardPanel title="推免综合成绩" accent="home" className="dashboard-panel-stretch"
+          icon={<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className="shrink-0">
+            <path d="M5 0.2 6.35 3.55 9.9 3.8 7.15 6.1 8 9.55 5 7.7 2 9.55 2.85 6.1 0.1 3.8 3.65 3.55 Z"
+              fill="var(--home)" />
+          </svg>}
+          action={<DashboardLink to="/app/academic">加权分析</DashboardLink>}>
+          {composite ? <p className="flex flex-wrap items-baseline justify-center gap-x-2 gap-y-1 text-[clamp(24px,2.5vw,36px)] leading-none tabular-nums">
+            <span>{score(weighted.weighted, precision)}</span>
+            <span className="text-ink-2">× 0.9</span>
+            <span className="text-ink-2">+</span>
+            <span style={{ color: 'var(--competition)' }}>{composite.bonus}</span>
+            <span className="text-ink-2">=</span>
+            <span className="text-[clamp(30px,3vw,44px)] font-semibold">{composite.total.toFixed(2)}</span>
+          </p> : <p className="text-sm text-ink-2">有了已出分课程后计算</p>}
+        </DashboardPanel>
+
+        <div className="dashboard-squares" aria-label="工作台概览" role="group">
+            <DashboardMetric square label="在修课程" value={courseLoading || courseError ? '—' : current.length} to="/app/courses" accent="course" />
+            <DashboardMetric square label="已修学分" value={home.data?.progress ? credit.format(home.data.progress.earned) : '—'} to="/app/academic" accent="academic" />
+            <DashboardMetric square label="可报名" value={catalog.loading || catalog.error ? '—' : open} to="/app/competitions#open" accent="competition" />
+        </div>
+      </div>
 
       <div className="dashboard-columns">
         <div className="dashboard-column">
@@ -120,11 +162,6 @@ export function HomePage() {
         </div>
 
         <div className="dashboard-column">
-          <div className="dashboard-squares" aria-label="工作台概览" role="group">
-            <DashboardMetric square label="在修课程" value={courseLoading || courseError ? '—' : current.length} to="/app/courses" accent="course" />
-            <DashboardMetric square label="已修学分" value={home.data?.progress ? credit.format(home.data.progress.earned) : '—'} to="/app/academic" accent="academic" />
-            <DashboardMetric square label="可报名" value={catalog.loading || catalog.error ? '—' : open} to="/app/competitions#open" accent="competition" />
-          </div>
 
           <DashboardPanel title="在修课程" accent="course" action={<DashboardLink to="/app/courses">全部课程</DashboardLink>}>
             {courseError ? <p role="alert" className="text-sm text-destructive-ink">{courseError}</p> : null}
@@ -135,7 +172,7 @@ export function HomePage() {
             </div> : null}
             {current.length ? <ul className="dashboard-list">{current.slice(0, 4).map((course) => <li key={course.id} className="dashboard-row">
               <span className="font-medium">{course.name}</span>
-              <span className="shrink-0 text-ink-2">{course.credits ? `${course.credits} 学分` : '暂无匹配学分'}</span>
+              <span className="shrink-0 text-ink-2">{course.credits ? `${course.credits} 学分` : course.creditCandidate !== undefined ? `参考 ${course.creditCandidate} 学分` : '暂无匹配学分'}</span>
             </li>)}</ul> : null}
             {materials.length ? <div className="mt-4 border-t border-line/45 pt-3">
               <h3 className="mb-1 text-sm font-semibold">本学期资料</h3>
@@ -150,9 +187,9 @@ export function HomePage() {
           <AcademicProgress progress={home.data?.progress} loading={home.loading && !home.data} courses={courses} />
 
           <DashboardPanel title={home.data?.personalized ? '推荐比赛' : '可报名比赛'} accent="competition"
-            action={<DashboardLink to="/app/competitions">全部比赛</DashboardLink>}>
+            action={<DashboardLink to="/app/competitions?view=all">全部比赛</DashboardLink>}>
             {home.loading && !home.data ? <p role="status" className="text-sm text-ink-2">正在读取比赛…</p> : null}
-            {home.data && !competitions.length ? <p className="text-sm text-ink-2">暂无可报名推荐</p> : null}
+            {home.data && !competitions.length ? <p className="text-sm text-ink-2">暂无可报名的加分相关赛事</p> : null}
             {competitions.length ? <ul className="dashboard-list">{competitions.map((card) => (
               <li key={card.id} className="dashboard-row">
                 <div className="min-w-0">

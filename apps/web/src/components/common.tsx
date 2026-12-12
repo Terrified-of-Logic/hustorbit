@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
 import { animate, motion, useReducedMotion } from 'framer-motion';
 import { cn } from 'cn';
 import { AlertTriangle, ChevronDown, Info, XCircle } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { shortDate } from '@/lib/format';
 
@@ -16,13 +18,15 @@ const ACCENT_VAR: Record<Accent, string> = {
 };
 
 /** 页面级色边：组队并入比赛后沿用比赛色，通知才用朱红。 */
-type PageAccent = Accent | 'team' | 'star' | 'notice';
+type PageAccent = Accent | 'team' | 'star' | 'notice' | 'brown';
 
 const PAGE_ACCENT_VAR: Record<PageAccent, string> = {
   ...ACCENT_VAR,
   team: 'var(--competition)',
   star: 'var(--warning)',
   notice: 'var(--notice)',
+  // 康定斯基画作里的棕，给不属于任何模块的页面（个人设置）用
+  brown: '#96683A',
 };
 
 /** 形状跟着语义走：比赛三角、课程方、学业圆。 */
@@ -116,7 +120,11 @@ export function DisclosureSummary({ children, className, ...props }: ComponentPr
 
 export function SectionCard({
   title,
+  titleClassName,
+  titleStyle,
   description,
+  descriptionClassName,
+  headerClassName,
   actions,
   children,
   className,
@@ -124,7 +132,11 @@ export function SectionCard({
   accent,
 }: {
   title: string;
+  titleClassName?: string;
+  titleStyle?: CSSProperties;
   description?: string;
+  descriptionClassName?: string;
+  headerClassName?: string;
   actions?: ReactNode;
   /** 传了就画一个小形状，颜色和形状都跟着模块走。 */
   accent?: Accent;
@@ -134,12 +146,12 @@ export function SectionCard({
 }) {
   return (
     <Card className={className} style={accent ? { borderTop: `2px solid ${ACCENT_VAR[accent]}` } : undefined}>
-      <CardHeader>
-        <CardTitle className="h3 flex items-center gap-2">
+      <CardHeader className={headerClassName}>
+        <CardTitle style={{ fontSize: 20, lineHeight: '28px', ...titleStyle }} className={cn('h3 flex items-center gap-2', titleClassName)}>
           {accent ? <AccentGlyph accent={accent} /> : null}
           {title}
         </CardTitle>
-        {description ? <CardDescription className="body-text text-ink-2">{description}</CardDescription> : null}
+        {description ? <CardDescription className={cn('body-text text-ink-2', descriptionClassName)}>{description}</CardDescription> : null}
         {actions ? <CardAction>{actions}</CardAction> : null}
       </CardHeader>
       <CardContent className={contentClassName}>{children}</CardContent>
@@ -183,6 +195,7 @@ export function ScoreRing({
   accent = 'brand',
   label,
   valueFontSize,
+  suffix = '',
 }: {
   value: number;
   size?: number;
@@ -190,6 +203,7 @@ export function ScoreRing({
   accent?: Accent;
   label?: string;
   valueFontSize?: number;
+  suffix?: string;
 }) {
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -218,7 +232,7 @@ export function ScoreRing({
         className="fill-foreground font-normal tabular"
         fontSize={valueFontSize ?? Math.round(size * 0.3)}
       >
-        {Math.round(clamped)}
+        {Math.round(clamped)}{suffix}
       </text>
     </svg>
   );
@@ -262,12 +276,37 @@ export function StateBanner({
 }
 
 /** 数据截至日期和收录量，任何展示竞赛数据的页面都要带上。 */
-export function DataFreshness({ crawledAt, total, open }: { crawledAt: string; total: number; open?: number }) {
+export function DataFreshness({ crawledAt, total }: { crawledAt: string; total: number }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <span className="meta-zh tabular">数据截至 {shortDate(crawledAt)}</span>
       <span className="meta-zh tabular">已收录 {total} 场</span>
-      {open === undefined ? null : <span className="meta-zh tabular">{open} 场可报名</span>}
     </div>
+  );
+}
+
+/** 破坏性操作统一走这里：一定先确认，再执行。 */
+export function ConfirmDialog({ open, title, description, confirmLabel = '删除', busy = false, onConfirm, onCancel }: {
+  open: boolean;
+  title: string;
+  description?: string;
+  confirmLabel?: string;
+  busy?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={(next) => { if (!next) onCancel(); }}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          {description ? <DialogDescription>{description}</DialogDescription> : null}
+        </DialogHeader>
+        <div className="flex justify-end gap-2">
+          <Button variant="outline" onClick={onCancel} disabled={busy}>取消</Button>
+          <Button variant="destructive" onClick={onConfirm} disabled={busy}>{confirmLabel}</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
