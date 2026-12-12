@@ -9,6 +9,7 @@ import { ConfirmDialog, SectionCard } from '@/components/common';
 import { SubNav } from '@/components/SubNav';
 import { FieldSelect } from '@/components/FieldSelect';
 import { useApp, useData } from '@/app/store';
+import { useDesktop } from '@/app/desktop';
 import {
   participatedFromCompetition, participatedId, readParticipated, writeParticipated,
   type ParticipatedCompetition,
@@ -79,6 +80,7 @@ function ParticipatedForm({ initial, onSave, onClose }: {
   onClose: () => void;
 }) {
   const isNew = !initial;
+  const desktop = useDesktop();
   const catalog = useData();
   const [draft, setDraft] = useState<ParticipatedCompetition>(() => initial ?? blankRecord());
   const [libraryId, setLibraryId] = useState<string | undefined>(() =>
@@ -107,7 +109,7 @@ function ParticipatedForm({ initial, onSave, onClose }: {
         const snapshot = competition
           ? participatedFromCompetition(competition as typeof competition & { edition?: number }, draft.award.trim())
           : draft;
-        return { ...snapshot, id: libraryId, addedAt: initial?.addedAt ?? snapshot.addedAt };
+        return { ...snapshot, id: libraryId, bonus: draft.bonus, recognitionConfirmed: draft.recognitionConfirmed, addedAt: initial?.addedAt ?? snapshot.addedAt };
       })()
       : {
         ...draft,
@@ -121,7 +123,7 @@ function ParticipatedForm({ initial, onSave, onClose }: {
   }
 
   return <div className="space-y-4">
-    <fieldset disabled={locked} className="space-y-4">
+    <div className="space-y-4">
       <div className="space-y-1.5">
         <Label htmlFor="pc-name">比赛名称</Label>
         {locked ? <div className="flex items-center gap-2">
@@ -131,7 +133,7 @@ function ParticipatedForm({ initial, onSave, onClose }: {
         </div> : <CompetitionPicker value={draft.name} onInput={(text) => patch({ name: text })}
           onPick={pick} onClear={() => setLibraryId(undefined)} />}
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <fieldset disabled={locked} className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="pc-level">级别</Label>
           <FieldSelect id="pc-level" label="级别" value={draft.level}
@@ -170,8 +172,8 @@ function ParticipatedForm({ initial, onSave, onClose }: {
           <Input className="mt-1.5" value={draft.entryUrl ?? ''} placeholder="https://"
             onChange={(event) => patch({ entryUrl: event.target.value })} />
         </Label>
-      </div>
-    </fieldset>
+      </fieldset>
+    </div>
     <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_9rem]">
       <Label className="flex flex-col items-start">获奖情况
         <Input className="mt-1.5" value={draft.award} maxLength={80} placeholder="如 国家级一等奖 / 省级二等奖 / 未获奖"
@@ -183,6 +185,10 @@ function ParticipatedForm({ initial, onSave, onClose }: {
           onChange={(event) => patch({ bonus: event.target.value === '' ? undefined : Number(event.target.value) })} />
       </Label>
     </div>
+    {desktop ? <label className="flex items-center gap-2 text-sm">
+      <input type="checkbox" checked={draft.recognitionConfirmed === true} onChange={(event) => patch({ recognitionConfirmed: event.target.checked })} />
+      已收到学院认定结果（个人记录）
+    </label> : null}
     <div className="mobile-form-footer flex items-center justify-end gap-2">
       <Button type="button" variant="outline" onClick={onClose}>取消</Button>
       <Button type="button" disabled={!draft.name.trim()} onClick={submit}>{initial ? '保存' : '添加'}</Button>
@@ -192,6 +198,7 @@ function ParticipatedForm({ initial, onSave, onClose }: {
 
 /** 比赛 → 我参加的比赛：备战计划模块 + 参加过的比赛（记录赛事字段和获奖情况）。 */
 export function JoinedCompetitionsPage() {
+  const desktop = useDesktop();
   const { account } = useApp();
   const [history, setHistory] = useState<ParticipatedCompetition[]>(() => readParticipated(account?.id));
   const [editor, setEditor] = useState<{ mode: 'add' } | { mode: 'edit'; id: string } | null>(null);
@@ -222,7 +229,7 @@ export function JoinedCompetitionsPage() {
         <SubNav group="competitions" />
       </header>
 
-      <Card style={{ borderTop: '2px solid var(--competition)' }}>
+      {!desktop ? <Card style={{ borderTop: '2px solid var(--competition)' }}>
         <CardContent className="flex flex-wrap items-baseline justify-between gap-2 sm:items-end sm:gap-6">
           <div>
             <div className="meta-zh max-sm:inline">合计加分</div>
@@ -233,14 +240,17 @@ export function JoinedCompetitionsPage() {
           </div>
           <p className="text-sm text-ink-2">来自 {history.length} 项参加记录</p>
         </CardContent>
-      </Card>
+      </Card> : <div className="flex justify-end text-sm">
+        <a href="#participated" className="font-medium text-competition-ink underline underline-offset-4">参赛记录 {history.length} 项 · 自填加分 {bonus} 分</a>
+      </div>}
 
       <section className="space-y-3">
         <PlanSection />
       </section>
 
-      <SectionCard title="参加过的比赛" accent="competition"
-        description={history.length ? `共 ${history.length} 项 · 仅保存在本浏览器` : '记录参加经历与加分，仅保存在本浏览器'}
+      <div id="participated" className="scroll-mt-20">
+      <SectionCard title={desktop ? '参赛记录' : '参加过的比赛'} accent="competition"
+        description={history.length ? `${history.length} 项 · 仅本浏览器` : '仅保存在本浏览器'}
         actions={
         <Button size="sm" className="gap-1.5" onClick={() => setEditor({ mode: 'add' })}>
           <Plus aria-hidden className="size-4" />添加比赛
@@ -256,6 +266,7 @@ export function JoinedCompetitionsPage() {
                   <p className="mt-2 text-sm">
                     <span className="text-ink-2">获奖情况：</span>
                     {item.award || <span className="text-ink-2">未填写</span>}
+                    {desktop ? <span className="ml-2 text-ink-2">· {item.recognitionConfirmed ? '学院已认定（自填）' : '未确认学院认定'}</span> : null}
                     {item.bonus ? <span className="ml-2" style={{ color: 'var(--competition)' }}>· 加分 {item.bonus} 分</span> : null}
                   </p>
                 </div>
@@ -279,6 +290,7 @@ export function JoinedCompetitionsPage() {
           </ul> : <p className="text-base text-ink-2">还没有记录参加过的比赛</p>}
         </div>
       </SectionCard>
+      </div>
 
       <ConfirmDialog open={pendingDelete !== null}
         title={`删除「${pendingDelete?.name ?? ''}」`}
@@ -290,7 +302,7 @@ export function JoinedCompetitionsPage() {
         <SheetContent side="right" className="w-full! max-w-[520px]! gap-0 p-0">
           <SheetHeader className="shrink-0 border-b pr-14">
             <SheetTitle>{editor?.mode === 'edit' ? '编辑参加过的比赛' : '添加参加过的比赛'}</SheetTitle>
-            <SheetDescription>赛事信息来自赛事库时不可修改，获奖情况随时可以补</SheetDescription>
+            <SheetDescription className="sr-only">比赛、获奖与加分记录</SheetDescription>
           </SheetHeader>
           <div className="min-h-0 flex-1 overflow-y-auto p-4">
             {editor ? <ParticipatedForm key={editing?.id ?? 'add'} initial={editing}

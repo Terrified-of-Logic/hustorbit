@@ -17,7 +17,7 @@ function daysTo(deadline: string, today: string) {
  * 之前的「截止星座」把天数编码成角度、半径再编码成准备时间，84 天以上的比赛全落在同一坐标，
  * 只标前 3 个名字；用户要的是「哪周、几场、什么时候截止」，列表直接给。
  */
-export function DeadlineOrbit({ items, today }: { items: PlanEntry[]; today: string }) {
+export function DeadlineOrbit({ items, today, reveal }: { items: PlanEntry[]; today: string; reveal?: (id: string) => void }) {
   const live = items
     .filter((item) => !item.closed && item.competition.registrationEnd)
     .map((item) => ({ ...item, days: daysTo(item.competition.registrationEnd, today) }))
@@ -33,7 +33,7 @@ export function DeadlineOrbit({ items, today }: { items: PlanEntry[]; today: str
   const crowded = [...weeks.values()].filter((group) => group.length > 1);
 
   return (
-    <section className="min-w-0 border border-line bg-card p-4" style={{ borderTop: '2px solid var(--competition)' }}>
+    <section className="min-w-0 border border-line bg-card p-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-100px)] lg:overflow-y-auto" style={{ borderTop: '2px solid var(--competition)' }}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="h3">未来截止</h2>
         <p className="meta-zh tabular">{live.length} 场 · 未来 {Math.ceil(Math.max(...live.map((item) => item.days)) / 7)} 周</p>
@@ -45,7 +45,8 @@ export function DeadlineOrbit({ items, today }: { items: PlanEntry[]; today: str
           <ul className="min-w-0 flex-1 space-y-1">
             {group.map((item) => (
               <li key={item.competition.id} className="flex flex-wrap items-baseline justify-between gap-x-3">
-                <span className="min-w-0 break-words">{item.competition.name}</span>
+                {reveal ? <button type="button" className="min-h-9 text-left wrap-anywhere text-competition-ink underline-offset-4 hover:underline"
+                  onClick={() => reveal(item.competition.id)}>{item.competition.name}</button> : <span className="min-w-0 break-words">{item.competition.name}</span>}
                 <span className="shrink-0 tabular text-muted-foreground">{shortDate(item.competition.registrationEnd)} · {item.days === 0 ? '今天' : `${item.days} 天`}</span>
               </li>
             ))}

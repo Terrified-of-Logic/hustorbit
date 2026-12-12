@@ -1,4 +1,5 @@
 import { cn } from 'cn';
+import type { ReactNode } from 'react';
 import { ExternalLink } from 'lucide-react';
 import type { RankedCompetition } from '@hustorbit/rules';
 import { ScoreRing } from '@/components/common';
@@ -12,10 +13,13 @@ interface Props {
   item: RankedCompetition;
   plan: EventPlan;
   personalized: boolean;
+  compare?: ReactNode;
+  active?: boolean;
+  entering?: boolean;
   onOpen: (trigger: HTMLButtonElement) => void;
 }
 
-export function CompetitionCard({ item, plan, personalized, onOpen }: Props) {
+export function CompetitionCard({ item, plan, personalized, onOpen, compare, active, entering }: Props) {
   const { competition, fit, status, eligible, reason } = item;
   const meta = [competition.category, competition.organizer].filter(Boolean).join(' · ');
   const ready = canPrepare(item);
@@ -23,7 +27,7 @@ export function CompetitionCard({ item, plan, personalized, onOpen }: Props) {
   return (
     <Card size="sm" style={{ borderTop: '2px solid var(--competition)' }}
       className={cn('@container/competition motion-safe:transition-transform motion-safe:duration-200 md:motion-safe:hover:-translate-y-0.5',
-        !ready && !plan?.inPlan && 'md:opacity-70')}>
+        active && 'ring-2 ring-competition', entering && 'item-enter', !ready && !plan?.inPlan && 'md:opacity-70')}>
       <CardHeader>
         <CardTitle className="min-w-0 text-base leading-snug group-data-[size=sm]/card:text-base md:group-data-[size=sm]/card:text-[20px]">
           <h3>{competition.name}</h3>
@@ -63,7 +67,9 @@ export function CompetitionCard({ item, plan, personalized, onOpen }: Props) {
           </a> : null}
         </div> : null}
         <div className="flex flex-wrap justify-end gap-2 border-t border-line/45 pt-2 @min-[32rem]/competition:border-0">
-          <Button variant="outline" size="sm" className="min-w-0 whitespace-normal max-md:h-auto max-md:min-h-11" aria-haspopup="dialog"
+          {compare}
+          <Button variant="outline" size="sm" className="min-w-0 whitespace-normal max-md:h-auto max-md:min-h-11"
+            aria-haspopup={compare ? undefined : 'dialog'} data-event-id={compare ? competition.id : undefined} aria-current={active || undefined}
             onClick={(event) => onOpen(event.currentTarget)}>
             {eligible === false ? '查看资格' : status === 'closed' ? '查看往届' : '查看详情'}
           </Button>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { startTransition, useEffect, useMemo, useState } from 'react';
 import { presentCompetition, type RankedCompetition } from '@hustorbit/rules';
 import { describeError } from '@/app/api';
 import { competitionFromAPI, rankingFromAPI, type CompetitionList } from '@/app/competition-data';
@@ -47,6 +47,9 @@ export interface ListPosition {
   limits: Partial<Record<Group, number>>;
   closed: boolean;
   loaded?: number;
+  selected?: string[];
+  active?: string;
+  row?: { id: string; offset: number };
 }
 export const groupOrder = Object.keys(groupNames) as Group[];
 
@@ -77,7 +80,7 @@ function unpack(page: CompetitionList) {
 type Pages = { first: CompetitionList; items: RankedCompetition[]; cursor: string | null };
 const cachedPages = new WeakMap<CompetitionList, Pages>();
 
-export function useCompetitionResults(filters: Filters, query: string, currentYear: string, hash: string, restoreCount = 0) {
+export function useCompetitionResults(filters: Filters, query: string, currentYear: string, hash: string, desktop: boolean, restoreCount = 0) {
   const { account, api, recommendationScope } = useApp();
   const { record } = useProfile();
   const catalog = useData();
@@ -113,14 +116,15 @@ export function useCompetitionResults(filters: Filters, query: string, currentYe
   const keyword = account ? '' : query.trim().toLowerCase(); // 服务端还匹配赛事别名。
   const results = useMemo(() => items && groupItems(items, filters, currentYear, keyword), [items, filters, currentYear, keyword]);
   const [previous, setPrevious] = useState<{ scope: string | null; results: NonNullable<typeof results> }>();
-  useEffect(() => {
-    if (results && !loading && !error) setPrevious({ scope: recommendationScope, results });
-  }, [results, recommendationScope, loading, error]);
+  // Keep the last successful result for filter transitions without committing the entire grid twice per page.
+  if (results && !loading && !error && previous?.results !== results) {
+    setPrevious({ scope: recommendationScope, results });
+  }
   const stale = previous?.scope === recommendationScope ? previous.results : undefined;
   const visible = loading || error ? stale ?? results : results;
 
-  // API 只提供分组顺序和游标，没有学年、总量或截止日排序。普通浏览按需翻页；
-  // 学年空页自动越过，跳转锚点要找到对应组，截止日排序则必须遍历完整结果。
+  // API 只提供分组顺序和游标，没有学年、总量或截止日排序。手机按需翻页，
+  // 空学年、分组锚点和排序继续追游标。桌面先显示匹配项，再在后台补全整份目录。
   const key = `${path}:${filters.year}:${filters.level}:${filters.sort}`;
   const [more, setMore] = useState<{ key: string; count: number }>();
   const [failure, setFailure] = useState<{ pages: Pages; message: string }>();
@@ -134,19 +138,45 @@ export function useCompetitionResults(filters: Filters, query: string, currentYe
   const loadingMore = hasMore && !pageError && !loading && !error && (
     !mobile || filters.sort === 'time' || !count || count < restoreCount || (more?.key === key && count <= more.count) || Boolean(needsAnchor)
   );
+  const batch = desktop && count > 0 && !needsAnchor;
   useEffect(() => {
     if (!loadingMore || !pages?.cursor || !path) return;
     const controller = new AbortController();
-    void api<CompetitionList>(`${path}&cursor=${encodeURIComponent(pages.cursor)}`, { signal: controller.signal }).then((page) => {
-      if (controller.signal.aborted) return;
-      const next = { first: pages.first, items: pages.items.concat(unpack(page)), cursor: page.nextCursor };
-      cachedPages.set(pages.first, next);
-      setExtra(next);
-    }, (cause: unknown) => {
-      if (!controller.signal.aborted) setFailure({ pages, message: describeError(cause) });
-    });
+    const firstBatch = pages;
+    async function advance() {
+      let cursor = firstBatch.cursor;
+      let remaining = batch ? 4 : 1;
+      const appended: RankedCompetition[] = [];
+      const until = performance.now() + 150;
+      let failureMessage: string | undefined;
+      try {
+        while (cursor && remaining > 0) {
+          const page = await api<CompetitionList>(`${path}&cursor=${encodeURIComponent(cursor)}`, { signal: controller.signal });
+          if (controller.signal.aborted) return;
+          appended.push(...unpack(page));
+          cursor = page.nextCursor;
+          // 首条匹配和锚点立刻交给页面。快速连续的后台分页合并渲染，避免重复绘制整张卡片网格。
+          remaining--;
+          if (performance.now() >= until) break;
+        }
+      } catch (cause) {
+        if (controller.signal.aborted) return;
+        failureMessage = describeError(cause);
+      }
+      const next = cursor === firstBatch.cursor ? firstBatch : {
+        first: firstBatch.first, items: appended.length ? firstBatch.items.concat(appended) : firstBatch.items, cursor,
+      };
+      cachedPages.set(firstBatch.first, next);
+      const publish = () => {
+        setExtra(next);
+        if (failureMessage) setFailure({ pages: next, message: failureMessage });
+      };
+      if (batch) startTransition(publish);
+      else publish();
+    }
+    void advance();
     return () => controller.abort();
-  }, [api, loadingMore, pages, path]);
+  }, [api, loadingMore, pages, path, batch]);
 
   function loadMore() {
     setFailure(undefined);

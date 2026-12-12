@@ -165,7 +165,7 @@ export function CourseEditor({ target, feedback, onClose, onSaved, restoreFocus 
       onOpenAutoFocus={(event) => { event.preventDefault(); focusFirst(); }}>
       <SheetHeader className="shrink-0 border-b pr-14">
         <SheetTitle>{course ? `${course.score == null ? '录入' : '编辑'}成绩 · ${course.name}` : '添加课程'}</SheetTitle>
-        <SheetDescription>{completed ? '保存后计入已修课程，加权按适用规则计算。' : '先记入在修课程，出分后再录入成绩。'}</SheetDescription>
+        <SheetDescription className="sr-only">{completed ? '已修课程成绩' : '在修课程信息'}</SheetDescription>
       </SheetHeader>
       <form ref={form} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pt-4" onSubmit={submit}
         onKeyDown={(event) => {

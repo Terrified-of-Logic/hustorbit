@@ -9,6 +9,7 @@ import { useApp, useData } from '@/app/store';
 import { describeError } from '@/app/api';
 import { useResource } from '@/app/resources';
 import { ConfirmDialog, EmptyState, Reveal, StateBanner } from '@/components/common';
+import { Collapse } from '@/components/motion';
 import { SubNav } from '@/components/SubNav';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -140,7 +141,7 @@ function MyTeamCard({
           </Button>
         </div>
         {!expanded && <ActionFeedback feedback={feedback} />}
-        {expanded ? <>
+        <Collapse open={expanded}>
         <div className="space-y-2">
           <ul className="grid gap-2 sm:grid-cols-2">
             {team.members.map((member) => (
@@ -287,7 +288,7 @@ function MyTeamCard({
             {isOwner ? (team.members.length > 1 ? '退出并转让' : '解散队伍') : '退出队伍'}
           </Button>
         </div>
-        </> : null}
+        </Collapse>
       </CardContent>
     </Card>
   );
@@ -427,7 +428,7 @@ function CreateTeamDialog({
         }}>
         <DialogHeader>
           <DialogTitle ref={titleRef} tabIndex={-1}>创建队伍</DialogTitle>
-          <DialogDescription>选一个目标比赛，写清楚还在找什么角色</DialogDescription>
+          <DialogDescription className="sr-only">目标比赛与招募角色</DialogDescription>
         </DialogHeader>
         <form id="create-team-form" className="min-w-0 space-y-4" noValidate aria-busy={saving}
           onSubmit={(event) => { event.preventDefault(); void submit(); }}>
@@ -584,7 +585,7 @@ export function TeamsPage() {
       <section className="space-y-3" data-reveal>
         <h2 className="text-base font-semibold">我的队伍</h2>
         {myTeams.length === 0 ? (
-          <EmptyState title="还没有加入队伍" description="申请加入招募中的队伍，或创建自己的队伍" />
+          <EmptyState title="还没有加入队伍" />
         ) : (
           <div className="grid gap-4 xl:grid-cols-2">
             {myTeams.map((team, index) => (

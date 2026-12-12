@@ -18,6 +18,7 @@ export interface ParticipatedCompetition {
   award: string;
   /** 这项比赛对应的推免加分（未换算），没填就是 undefined */
   bonus?: number | null;
+  recognitionConfirmed?: boolean;
   addedAt: string;
 }
 
@@ -47,6 +48,7 @@ export function readParticipated(accountId: string | undefined): ParticipatedCom
         entryUrl: typeof item.entryUrl === 'string' ? item.entryUrl : undefined,
         award: typeof item.award === 'string' ? item.award : '',
         bonus: typeof item.bonus === 'number' ? item.bonus : undefined,
+        recognitionConfirmed: item.recognitionConfirmed === true,
         addedAt: typeof item.addedAt === 'string' ? item.addedAt : '',
       }));
   } catch {

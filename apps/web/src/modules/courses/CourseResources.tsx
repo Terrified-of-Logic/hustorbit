@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useApp } from '@/app/store';
 import { useResource } from '@/app/resources';
 import { Button } from '@/components/ui/button';
+import { Collapse } from '@/components/motion';
 
 interface Reply { id: string; author: string; content: string; replies?: Reply[] }
 interface Review extends Reply { rating: string; replyCount?: number; reply_count?: number }
@@ -24,13 +25,16 @@ function ReviewItem({ review }: { review: Review }) {
   const [open, setOpen] = useState(false);
   const thread = useResource<{ replies: Reply[] }>(api, open ? `/bingyan/courses/reviews/${encodeURIComponent(review.id)}` : null, account?.id);
   const count = review.replyCount ?? review.reply_count ?? 0;
+  // Keep the last replies while closing so the panel can animate out.
+  const [shown, setShown] = useState<Reply[]>([]);
+  useEffect(() => { if (thread.data) setShown(thread.data.replies ?? []); }, [thread.data]);
   return <li className="space-y-2 py-2">
     <p className="text-sm"><strong>{review.author || '匿名'}</strong> · {review.rating}</p>
     <p className="whitespace-pre-wrap break-words text-sm">{review.content}</p>
     {count > 0 ? <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(!open)}>{open ? '收起回复' : `查看 ${count} 条回复`}</Button> : null}
     {thread.loading ? <p role="status">正在读取回复…</p> : null}
     {thread.error ? <p role="alert">{thread.error} <Button size="sm" onClick={thread.reload}>重试</Button></p> : null}
-    {thread.data ? <Replies items={thread.data.replies ?? []} /> : null}
+    <Collapse open={open && shown.length > 0}><Replies items={shown} /></Collapse>
   </li>;
 }
 

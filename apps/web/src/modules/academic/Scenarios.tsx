@@ -6,7 +6,7 @@ import { scenarioCourseID } from '@/app/academic-data';
 import { describeError, type Account, type ScenarioRecord } from '@/app/api';
 import { useResource } from '@/app/resources';
 import { useApp } from '@/app/store';
-import { ConfirmDialog, DisclosureSummary } from '@/components/common';
+import { ConfirmDialog, SectionCard } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -77,19 +77,18 @@ export function Scenarios({ editor, adjustable, estimates, policyId, blocked }: 
   blocked: boolean;
 }) {
   const { account, api, planningRevision, setExpectedScore } = useApp();
-  const { draft, setDraft, open, setOpen, setMessage, resetting, setResetting } = editor;
+  const { draft, setDraft, open, setOpen, message, setMessage, resetting, setResetting } = editor;
   const scenarios = useResource<{ items: ScenarioRecord[] }>(api, '/scenarios', account ? `${account.id}:${planningRevision}` : null);
   const items = scenarios.data?.items ?? [];
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<PendingAction>();
   const [saveError, setSaveError] = useState<{ message: string; overwriteId?: string }>();
   const [feedback, setFeedback] = useState('');
-  const records = useRef<HTMLDetailsElement>(null);
+  const card = useRef<HTMLDivElement>(null);
   const location = useLocation();
   useEffect(() => {
-    if (location.hash !== '#scenarios' || !records.current) return;
-    records.current.open = true;
-    records.current.scrollIntoView({ block: 'start' });
+    if (location.hash !== '#scenarios') return;
+    card.current?.scrollIntoView({ block: 'start' });
   }, [location]);
 
   const name = draft.name.trim();
@@ -168,30 +167,29 @@ export function Scenarios({ editor, adjustable, estimates, policyId, blocked }: 
   const listError = scenarios.error && <p role="alert" className="text-sm text-destructive-ink">{scenarios.error} <Button type="button" size="sm" onClick={scenarios.reload}>重试</Button></p>;
 
   return <>
-    <details ref={records} id="scenarios" className="scroll-mt-2 bg-card lg:scroll-mt-20">
-      <DisclosureSummary className="min-h-14 px-4 text-base">保存的推演 · {scenarios.loading ? '读取中' : scenarios.error ? '读取失败' : `${items.length} 个`}</DisclosureSummary>
-      <div className="space-y-2 border-t border-line p-4 wrap-anywhere">
-        {feedback ? <p role="status" className="text-sm text-academic-ink">{feedback}</p> : null}
+    <div ref={card} id="scenarios" className="scroll-mt-18">
+      <SectionCard title="保存的推演" accent="academic" className="h-full" contentClassName="flex flex-1 flex-col"
+        description={items.length ? `共 ${items.length} 个` : undefined}>
+        {message ? <p role="status" className="mb-2 text-sm wrap-anywhere text-academic-ink">{message}</p> : null}
+        {feedback ? <p role="status" className="mb-2 text-sm text-academic-ink">{feedback}</p> : null}
         {listError}
-        {items.length ? <>
-          <p className="text-sm text-ink-2">载入只替换本页的课程预估分；写入课程预估会更新课程页，不改已出分成绩。</p>
-          <ul className="divide-y divide-line">
-            {items.map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-              <div className="min-w-0">
-                <p className="text-base font-medium">{item.name}</p>
-                <p className="text-sm text-ink-2">{Object.keys(item.expected).length} 门课程{item.stale ? ' · 成绩已变动，请核对后重新保存' : ''}</p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
-                <Button size="sm" variant="outline" disabled={busy || blocked} onClick={() => draft.dirty ? setPending({ type: 'load', item }) : loadScenario(item)}>载入推演</Button>
-                <Button size="sm" variant="outline" disabled={busy || blocked || !adjustable.length} onClick={() => setPending({ type: 'apply', item })}>写入课程预估</Button>
-                <Button size="icon-sm" variant="ghost" aria-label={`删除场景 ${item.name}`} disabled={busy} className="ml-auto text-destructive-ink"
-                  onClick={() => setPending({ type: 'delete', item })}><Trash2 aria-hidden /></Button>
-              </div>
-            </li>)}
-          </ul>
-        </> : !scenarios.error && !scenarios.loading ? <p className="text-sm text-ink-2">尚无已保存的推演</p> : null}
-      </div>
-    </details>
+        {items.length ? <ul className="divide-y divide-line-strong">
+          {items.map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 py-4 first:pt-1 last:pb-1">
+            <div className="min-w-0">
+              <p className="truncate text-[16px] leading-6 font-medium">{item.name}</p>
+              <p className="meta-zh mt-1">{Object.keys(item.expected).length} 门课程{item.stale ? ' · 成绩已变动，请核对后重新保存' : ''}</p>
+            </div>
+            <div className="flex max-w-full flex-wrap items-center gap-2">
+              <Button size="sm" variant="outline" disabled={busy || blocked} onClick={() => draft.dirty ? setPending({ type: 'load', item }) : loadScenario(item)}>载入推演</Button>
+              <Button size="sm" variant="outline" disabled={busy || blocked || !adjustable.length} onClick={() => setPending({ type: 'apply', item })}>写入课程预估</Button>
+              <Button size="icon-sm" variant="ghost" aria-label={`删除场景 ${item.name}`} disabled={busy}
+                className="hover:bg-destructive-soft hover:text-destructive-ink"
+                onClick={() => setPending({ type: 'delete', item })}><Trash2 aria-hidden className="size-4" /></Button>
+            </div>
+          </li>)}
+        </ul> : !scenarios.error && !scenarios.loading ? <div className="grid min-h-32 flex-1 place-items-center"><p className="text-base text-ink-2">尚无已保存的推演</p></div> : null}
+      </SectionCard>
+    </div>
 
     <Sheet open={open} onOpenChange={(next) => { if (!next) closeSheet(); }}>
       <SheetContent side="right" className="w-full! max-w-[420px]! gap-0 p-0" showCloseButton={!busy}>
@@ -214,6 +212,7 @@ export function Scenarios({ editor, adjustable, estimates, policyId, blocked }: 
           {listError}
           {saveError ? <p role="alert" className="text-destructive-ink">保存失败：{saveError.message}</p> : null}
           <div className="mobile-form-footer flex flex-wrap justify-end gap-2">
+            <Button type="button" variant="outline" className="mr-auto" disabled={busy} onClick={() => { setOpen(false); setResetting(true); }}>重置推演</Button>
             <Button type="button" variant="outline" disabled={busy} onClick={closeSheet}>取消</Button>
             <Button type="submit" disabled={!canSave}>{busy ? '保存中…' : saveError?.overwriteId ? '重试覆盖' : saveError ? '重试保存' : '保存'}</Button>
           </div>

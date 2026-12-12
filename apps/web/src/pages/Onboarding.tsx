@@ -30,7 +30,7 @@ export function OnboardingPage() {
           </>
         )}
       />
-      <div className="flex flex-col overflow-y-auto px-6 py-6 sm:px-10 lg:h-dvh lg:px-16 lg:py-8">
+      <div className="page-enter flex flex-col overflow-y-auto px-6 py-6 sm:px-10 lg:h-dvh lg:px-16 lg:py-8">
         <div className="mx-auto my-auto w-full max-w-2xl">
           <div className="mb-6 lg:hidden">
             <Logo />

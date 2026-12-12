@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { cn } from 'cn';
-import { Bell, BookOpen, GraduationCap, House, LogOut, MessageSquare, Trophy, User } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { Bell, BookOpen, GraduationCap, House, LogOut, MessageSquare, Trophy, User, X } from 'lucide-react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
-import { AgentChatProvider } from '@/app/agent-chat';
+import { AgentChatProvider, useAgentChat } from '@/app/agent-chat';
+import { useWideWorkspace } from '@/app/desktop';
+import { StarDockContext } from './AskStar';
+import { ChatPanel } from './ChatPanel';
 import { CandidatesProvider } from '@/app/ai-candidates';
 import { useApp, useProfile } from '@/app/store';
 import { WorkspaceNavigation, useDestination } from '@/app/workspace-navigation';
@@ -32,11 +36,7 @@ function navActive(pathname: string, item: (typeof NAV)[number]) {
   return prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
 
-export interface WorkspaceOutlet {
-  openChat: () => void;
-}
-
-function TopNav({ openChat }: WorkspaceOutlet) {
+function TopNav({ openChat, docked }: { openChat: (trigger: HTMLElement) => void; docked: boolean }) {
   const destination = useDestination();
   const { account, logout, roles } = useApp();
   const navigate = useNavigate();
@@ -79,8 +79,8 @@ function TopNav({ openChat }: WorkspaceOutlet) {
         ))}
       </nav>
       <div className="ml-auto flex items-center gap-2">
-        <Button type="button" variant="ghost" size="icon" aria-label="打开星伴"
-          onClick={() => openChat()}><MessageSquare /></Button>
+        <Button type="button" variant="ghost" size="icon" aria-label={docked ? '收起星伴' : '打开星伴'} title="星伴"
+          onClick={(event) => openChat(event.currentTarget)}><MessageSquare /></Button>
         <Button asChild variant="ghost" size="icon" aria-label="通知">
           <NavLink to="/app/notifications"><Bell /></NavLink></Button>
         <DropdownMenu>
@@ -134,15 +134,32 @@ function MobileNav() {
   );
 }
 
-export function AppShell() {
-  const { account } = useApp();
-  const { profile } = useProfile();
+function Workspace() {
   const location = useLocation();
   const navigate = useNavigate();
   const chatFullWidth = location.pathname.startsWith('/app/chat');
-  function openChat() {
-    navigate('/app/chat');
+  const wide = useWideWorkspace();
+  const [dock, setDock] = useState<{ prompt?: string }>();
+  // The column stays until the panel has faded, so closing never reflows the page twice.
+  const [dockGrid, setDockGrid] = useState(false);
+  const trigger = useRef<HTMLElement | null>(null);
+  const allowDock = wide && !chatFullWidth && location.pathname !== '/app/home' && location.pathname !== '/app/academic';
+  const docked = Boolean(allowDock && dock);
+  function openChat(element: HTMLElement, prompt?: string) {
+    if (!allowDock) { void navigate('/app/chat', { state: { prompt } }); return; }
+    trigger.current = element;
+    setDockGrid(true);
+    setDock({ prompt });
   }
+  function closeChat() {
+    setDock(undefined);
+    trigger.current?.focus({ preventScroll: true });
+  }
+  useEffect(() => {
+    if (allowDock) return;
+    setDock(undefined);
+    setDockGrid(false);
+  }, [allowDock]);
 
   // 星伴页固定在视口内，禁止整页滚动；离开时还原。
   useEffect(() => {
@@ -152,25 +169,59 @@ export function AppShell() {
     return () => root.classList.remove('chat-locked');
   }, [chatFullWidth]);
 
+  return <StarDockContext.Provider value={allowDock ? openChat : null}>
+    <SiteCanvas>
+      <TopNav openChat={docked ? closeChat : openChat} docked={docked} />
+      <main className={cn('site-main workspace-main', chatFullWidth ? 'chat-bleed' : 'site-width', dockGrid && allowDock && 'star-open')}>
+        <div key={location.pathname} className="page-enter"><Outlet /></div>
+        {allowDock ? <AnimatePresence initial={false} onExitComplete={() => setDockGrid(false)}>
+          {docked && dock ? <StarDock key="star-dock" request={dock} onClose={closeChat} /> : null}
+        </AnimatePresence> : null}
+      </main>
+      <MobileNav />
+    </SiteCanvas>
+  </StarDockContext.Provider>;
+}
 
+function StarDock({ request, onClose }: { request: { prompt?: string }; onClose: () => void }) {
+  const { input, setInput, sessionId } = useAgentChat();
+  const navigate = useNavigate();
+  const reduce = useReducedMotion();
+  const [suggestion, setSuggestion] = useState('');
+  const container = useRef<HTMLElement>(null);
+  const consumed = useRef<typeof request | null>(null);
+  useEffect(() => {
+    if (consumed.current === request) return;
+    consumed.current = request;
+    const question = request.prompt?.trim().slice(0, 2000) ?? '';
+    setSuggestion(input && input !== question ? question : '');
+    if (question && !input) setInput(question);
+    container.current?.querySelector('textarea')?.focus({ preventScroll: true });
+  }, [request, input, setInput]);
+
+  return <motion.aside aria-label="星伴侧栏" ref={container} className="star-dock flex flex-col gap-2"
+    initial={reduce ? false : { opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={reduce ? undefined : { opacity: 0, x: 12 }}
+    transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+    onKeyDown={(event) => {
+      if (event.key === 'Escape' && !event.nativeEvent.isComposing && !event.defaultPrevented && event.currentTarget.contains(event.target as Node)) onClose();
+    }}>
+    {suggestion ? <div className="bg-card p-3 text-sm">
+      <p className="mb-1 line-clamp-2 wrap-anywhere" title={suggestion}>待提问：{suggestion}</p>
+      <Button size="sm" variant="outline" disabled={Boolean(input) && input.length + 1 + suggestion.length > 2000}
+        onClick={() => { setInput(input ? `${input}\n${suggestion}` : suggestion); setSuggestion(''); }}>追加到草稿</Button>
+      <Button size="sm" variant="ghost" onClick={() => setSuggestion('')}>忽略</Button>
+    </div> : null}
+    <ChatPanel key={sessionId} className="min-h-0! flex-1" pageActions={<Button size="icon-sm" variant="ghost" aria-label="关闭星伴侧栏" onClick={onClose}><X /></Button>}
+      onExpand={() => navigate('/app/chat', { state: suggestion ? { prompt: suggestion } : null })} />
+  </motion.aside>;
+}
+
+export function AppShell() {
+  const { account } = useApp();
+  const { profile } = useProfile();
   if (!account) return <Navigate to="/auth" replace />;
   if (!profile) return <Navigate to="/onboarding" replace />;
-
-  return (
-    <CandidatesProvider key={account.id}>
-      <AgentChatProvider>
-        <WorkspaceNavigation>
-          <SiteCanvas>
-            <TopNav openChat={openChat} />
-            <main className={cn('site-main workspace-main', chatFullWidth ? 'chat-bleed' : 'site-width')}>
-              <div key={location.pathname}>
-                <Outlet context={{ openChat } satisfies WorkspaceOutlet} />
-              </div>
-            </main>
-            <MobileNav />
-          </SiteCanvas>
-        </WorkspaceNavigation>
-      </AgentChatProvider>
-    </CandidatesProvider>
-  );
+  return <CandidatesProvider key={account.id}>
+    <AgentChatProvider><WorkspaceNavigation><Workspace /></WorkspaceNavigation></AgentChatProvider>
+  </CandidatesProvider>;
 }

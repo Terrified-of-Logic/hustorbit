@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { diffDays, type CourseRecord } from '@hustorbit/rules';
 import type { StudentNotification } from '@/app/api';
 import { Button } from '@/components/ui/button';
+import { useEnteredKeys } from '@/components/motion';
 import { score, shortDate } from '@/lib/format';
 import { notificationLink } from './Notifications';
 
@@ -92,6 +93,8 @@ export function HomeAgenda({ today, courses, todos, loading, failed, connected, 
     label: '学业目标', title: gap === null ? '用在修课程试算本学期加权' : gap > 0 ? `距离目标 ${target} 还差 ${score(gap, precision)} 分` : `当前加权已达到目标 ${target}`,
     to: '/app/academic', action: '去推演',
   });
+  const shown = expanded ? later : later.slice(0, 2);
+  const entered = useEnteredKeys(shown.map((item) => item.id));
   return <div className="space-y-4 min-[860px]:hidden">
     {loading && !next ? <p role="status" className="py-3 text-sm text-ink-2">正在整理近期事项…</p> : null}
     {next || (!loading && (!failed || courses.length)) ? <section aria-label="优先事项" className="dashboard-panel border-l-4! border-l-warning! p-4">
@@ -111,7 +114,7 @@ export function HomeAgenda({ today, courses, todos, loading, failed, connected, 
         <h2 className="font-semibold">接下来</h2>
         {later.length > 2 ? <Button variant="link" size="sm" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? '收起事项' : `查看全部 ${later.length} 项`}</Button> : null}
       </div>
-      <ul className="divide-y divide-line/45 border-t border-line/45">{(expanded ? later : later.slice(0, 2)).map((item) => <li key={item.id}>
+      <ul className="divide-y divide-line/45 border-t border-line/45">{shown.map((item) => <li key={item.id} className={entered.has(item.id) ? 'item-enter' : undefined}>
         <Link to={item.to} className="flex min-h-14 items-center justify-between gap-3 py-2">
           <span className="min-w-0"><span className="block font-medium">{item.title}</span>
             <span className={`text-sm ${item.days !== undefined && item.days <= 1 ? 'text-destructive-ink' : 'text-ink-2'}`}>{item.label}</span></span>

@@ -3,6 +3,7 @@ import { ChevronDown } from 'lucide-react';
 import type { Recognition } from '@/app/competition-data';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Collapse } from '@/components/motion';
 
 const statuses = { listed: '规则列明', applicable: '满足条件可申请', excluded: '规则明确排除', unverified: '待核实' };
 
@@ -52,14 +53,14 @@ export function RecognitionRules({ items, names = false }: { items: Recognition[
           <ChevronDown aria-hidden className={`size-4 transition-transform ${expanded ? 'rotate-180' : ''}`} />
         </Button> : null}
       </div>
-      {expanded ? <div className="mt-2 space-y-2">
+      <Collapse open={expanded}><div className="mt-2 space-y-2">
         {rule.conditions?.length ? <ul className="list-disc space-y-1 pl-4">{rule.conditions.map((condition) => <li key={condition}>{condition}</li>)}</ul> : null}
         {rule.mutuallyExclusiveWith?.length ? <p className="text-muted-foreground">互斥条款：{rule.mutuallyExclusiveWith.join('、')}</p> : null}
         {rule.clause?.quote ? <blockquote className="border-l-2 border-line-strong pl-3 text-ink-2">{rule.clause.quote}</blockquote> : null}
         {rule.clause?.sourceUrl ? <a className="inline-block underline underline-offset-4" href={rule.clause.sourceUrl} target="_blank" rel="noreferrer">
           {rule.clause.section || '查看规则条款'}{rule.clause.page ? ` · 第 ${rule.clause.page} 页` : ''}
         </a> : null}
-      </div> : null}
+      </div></Collapse>
     </li>;
   })}</ul>;
 }

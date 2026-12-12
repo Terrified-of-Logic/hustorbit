@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
-import { Link } from 'react-router';
-import { Ellipsis, Trash2 } from 'lucide-react';
+import { Ellipsis, Pencil, Trash2 } from 'lucide-react';
+import { AskStar } from '@/components/AskStar';
 import { DEFAULT_EXPECTED, type CourseRecord, type ReviewItem } from '@hustorbit/rules';
 import { describeError, type Binding } from '@/app/api';
 import { useApp } from '@/app/store';
@@ -15,7 +15,7 @@ import { CREDIT_SOURCES } from './CourseResources';
 export const RESOURCE_LABEL = { evaluation: '课程评价', materials: '1037wiki 资料' } as const;
 export type Resource = { id: string; name: string; mode: keyof typeof RESOURCE_LABEL };
 
-interface Actions {
+export interface Actions {
   status: Binding['status'];
   removeManualCourse: (id: string) => Promise<void>;
   confirmCatalogCredits: (id: string, credits: number) => Promise<void>;
@@ -25,7 +25,9 @@ interface Actions {
   onDeleted: (course: CourseRecord) => void;
 }
 
-function CourseActions({ course, actions }: { course: CourseRecord; actions: Actions }) {
+export function CourseActions({ course, actions, compact, locked }: {
+  course: CourseRecord; actions: Actions; compact?: boolean; locked?: boolean;
+}) {
   const menu = useRef<HTMLButtonElement>(null);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -57,24 +59,27 @@ function CourseActions({ course, actions }: { course: CourseRecord; actions: Act
     if (syncedId && menu.current) actions.showResource({ id: syncedId, name, mode }, menu.current);
   }
 
-  return <div className="flex flex-wrap items-center gap-1">
-    <Button size="sm" variant={course.score == null ? 'default' : 'outline'} onClick={(event) => actions.edit(course, event.currentTarget)}>
-      {course.score == null ? '录入成绩' : '编辑成绩'}
+  const label = course.score == null ? '录入成绩' : '编辑成绩';
+  return <div className={compact ? 'flex items-center justify-end' : 'flex flex-wrap items-center gap-1'}>
+    <Button size={compact ? 'icon-sm' : 'sm'} variant={compact ? 'ghost' : course.score == null ? 'default' : 'outline'}
+      aria-label={compact ? `${name} · ${label}` : undefined} disabled={locked} title={locked ? '请先保存或撤销草稿' : compact ? label : undefined}
+      onClick={(event) => actions.edit(course, event.currentTarget)}>
+      {compact ? <Pencil aria-hidden="true" /> : label}
     </Button>
-    {current ? <Button size="sm" variant="ghost" asChild><Link to="/app/chat" state={{ prompt }}>问星伴</Link></Button> : null}
-    {resources || removable || !current ? <DropdownMenu>
+    {current && !compact ? <Button size="sm" variant="ghost" asChild><AskStar prompt={prompt}>问星伴</AskStar></Button> : null}
+    {compact || resources || removable || !current ? <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button ref={menu} size="icon-sm" variant="ghost" aria-label={`${name} · 更多操作`}><Ellipsis aria-hidden="true" /></Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-44">
-        {!current ? <DropdownMenuItem asChild><Link to="/app/chat" state={{ prompt }}>问星伴</Link></DropdownMenuItem> : null}
+        {compact || !current ? <DropdownMenuItem asChild><AskStar prompt={prompt}>问星伴</AskStar></DropdownMenuItem> : null}
         {resources ? <>
           <DropdownMenuItem onSelect={() => resource('materials')}>{RESOURCE_LABEL.materials}</DropdownMenuItem>
           <DropdownMenuItem onSelect={() => resource('evaluation')}>{RESOURCE_LABEL.evaluation}</DropdownMenuItem>
         </> : null}
         {removable ? <>
-          {!current || resources ? <DropdownMenuSeparator /> : null}
-          <DropdownMenuItem variant="destructive" onSelect={() => { setError(''); setConfirm(true); }}><Trash2 />{removeLabel}</DropdownMenuItem>
+          {compact || !current || resources ? <DropdownMenuSeparator /> : null}
+          <DropdownMenuItem variant="destructive" disabled={locked} onSelect={() => { setError(''); setConfirm(true); }}><Trash2 />{removeLabel}</DropdownMenuItem>
         </> : null}
       </DropdownMenuContent>
     </DropdownMenu> : null}
@@ -107,10 +112,36 @@ function ConfirmCredits({ course, actions }: { course: CourseRecord; actions: Ac
   </div>;
 }
 
+export function CourseDetails({ course, actions, today, leverage = 0 }: {
+  course: CourseRecord; actions: Actions; today: string; leverage?: number;
+}) {
+  const metadata = [course.instructor, semesterLabel(course.term), course.code].filter(Boolean).join(' · ');
+  const category = course.extracurricular ? '课外必修' : course.categoryKnown === false ? '类别待核对' : course.category;
+  const days = course.examAt ? (Date.parse(course.examAt) - Date.parse(today)) / 86_400_000 : undefined;
+  const soon = days !== undefined && days >= 0 && days <= 7;
+  return <>
+    <p className="wrap-anywhere text-sm text-ink-2">{[category, metadata].filter(Boolean).join(' · ')}</p>
+    {course.examAt ? <p className={soon ? 'text-destructive' : 'text-ink-2'}>考试时间：{course.examAt}{days !== undefined && days < 0 ? '（已结束）' : ''}</p> : null}
+    {course.status === 'completed' ? <>
+      {course.gradedOn ? <p>出分日期：{course.gradedOn}</p> : null}
+      <ConfirmCredits course={course} actions={actions} />
+    </> : course.credits ? <>
+      <div className="space-y-1">
+        <div className="flex flex-wrap items-baseline justify-between gap-1"><span className="text-base font-medium">预估分</span>
+          <span className="meta-zh">仅保存在本机</span></div>
+        <ScoreControl label={`${course.name}的预估分`} value={course.expectedScore ?? DEFAULT_EXPECTED} integer
+          onChange={(value) => actions.setExpectedScore(course.id, value)} />
+      </div>
+      {leverage > 0 ? <p className="text-sm text-ink-2">每提高 1 分，预计总加权 <span className="font-medium tabular">{signed(leverage / 10)}</span></p> : null}
+      {course.creditSource && CREDIT_SOURCES[course.creditSource] ? <p className="meta-zh">学分来源：{CREDIT_SOURCES[course.creditSource]}</p> : null}
+    </> : course.creditCandidate !== undefined ? <ConfirmCredits course={course} actions={actions} />
+      : <p className="text-sm text-ink-2">暂无匹配学分，录入成绩时可填写。</p>}
+  </>;
+}
+
 export function CourseRow({ course, actions, today, review, leverage = 0 }: {
   course: CourseRecord; actions: Actions; today: string; review?: ReviewItem; leverage?: number;
 }) {
-  const [expanded, setExpanded] = useState(false);
   const metadata = [course.instructor, semesterLabel(course.term), course.code].filter(Boolean).join(' · ');
   const category = course.extracurricular ? '课外必修' : course.categoryKnown === false ? '类别待核对' : course.category;
   const credits = course.credits > 0 ? <span className="shrink-0 font-medium whitespace-nowrap tabular">{course.credits} 学分</span>
@@ -138,7 +169,8 @@ export function CourseRow({ course, actions, today, review, leverage = 0 }: {
   const soon = days !== undefined && days >= 0 && days <= 7;
   const urgent = review && (review.risk === '高' || (review.room > 0 && (review.priority >= 30 || (soon && review.suggestedDays >= days))));
   return <li id={id}>
-    <details onToggle={(event) => setExpanded(event.currentTarget.open)} className="border border-line bg-paper open:border-course/50 [--disclosure-active:var(--course-soft)]">
+    {/* Content stays mounted so the native details transition can also animate closing. */}
+    <details className="border border-line bg-paper open:border-course/50 [--disclosure-active:var(--course-soft)]">
       <DisclosureSummary className="min-h-14 px-3 py-3 text-base sm:px-4">
         <span className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">{title}{credits}</span>
         {soon || urgent ? <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm">
@@ -146,22 +178,10 @@ export function CourseRow({ course, actions, today, review, leverage = 0 }: {
           {urgent && review ? <span className="text-warning-ink">优先复习 · 建议 {review.suggestedDays} 天</span> : null}
         </span> : null}
       </DisclosureSummary>
-      {expanded ? <div className="space-y-3 border-t border-line p-3 sm:p-4">
-        <p className="wrap-anywhere text-sm text-ink-2">{[category, metadata].filter(Boolean).join(' · ')}</p>
-        {course.examAt ? <p className={soon ? 'text-destructive' : 'text-ink-2'}>考试时间：{course.examAt}{days !== undefined && days < 0 ? '（已结束）' : ''}</p> : null}
-        {course.credits ? <>
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-baseline justify-between gap-1"><span className="text-base font-medium">预估分</span>
-              <span className="meta-zh">仅保存在本机</span></div>
-            <ScoreControl label={`${course.name}的预估分`} value={course.expectedScore ?? DEFAULT_EXPECTED} integer
-              onChange={(value) => actions.setExpectedScore(course.id, value)} />
-          </div>
-          {leverage > 0 ? <p className="text-sm text-ink-2">每提高 1 分，预计总加权 <span className="font-medium tabular">{signed(leverage / 10)}</span></p> : null}
-          {course.creditSource && CREDIT_SOURCES[course.creditSource] ? <p className="meta-zh">学分来源：{CREDIT_SOURCES[course.creditSource]}</p> : null}
-        </> : course.creditCandidate !== undefined ? <ConfirmCredits course={course} actions={actions} />
-          : <p className="text-sm text-ink-2">暂无匹配学分，录入成绩时可填写。</p>}
+      <div className="space-y-3 border-t border-line p-3 sm:p-4">
+        <CourseDetails course={course} actions={actions} today={today} leverage={leverage} />
         <CourseActions course={course} actions={actions} />
-      </div> : null}
+      </div>
     </details>
   </li>;
 }

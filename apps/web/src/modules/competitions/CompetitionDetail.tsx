@@ -1,5 +1,6 @@
 import { DisclosureSummary } from '@/components/common';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, X } from 'lucide-react';
+import { AskStar } from '@/components/AskStar';
 import { presentCompetition, type RankedCompetition } from '@hustorbit/rules';
 import { Link } from 'react-router';
 import { request } from '@/app/api';
@@ -15,6 +16,7 @@ import { RecognitionRules } from './RecognitionRules';
 
 interface Props {
   requestedId: string | null;
+  inline: boolean;
   summary?: RankedCompetition;
   today: string;
   plan: EventPlan;
@@ -24,11 +26,17 @@ interface Props {
   onCloseAutoFocus: (event: Event) => void;
 }
 
-export function CompetitionDetail({ requestedId, summary, today, plan, planError, reloadPlan, onClose, onCloseAutoFocus }: Props) {
+export function useCompetitionInfo(requestedId: string | null) {
+  const { account, api, recommendationScope } = useApp();
+  const id = requestedId && encodeURIComponent(requestedId);
+  return useResource<CompetitionDetails>(account ? api : request, id ? `${account ? '' : '/content'}/competitions/${id}` : null, recommendationScope);
+}
+
+export function CompetitionDetail({ inline, requestedId, summary, today, plan, planError, reloadPlan, onClose, onCloseAutoFocus }: Props) {
   const { account, api, personalization, recommendationScope } = useApp();
   const { record } = useProfile();
   const id = requestedId && encodeURIComponent(requestedId);
-  const detail = useResource<CompetitionDetails>(account ? api : request, id ? `${account ? '' : '/content'}/competitions/${id}` : null, recommendationScope);
+  const detail = useCompetitionInfo(requestedId);
   const item = detail.data ? presentCompetition(competitionFromAPI(detail.data), today, rankingFromAPI(detail.data)) : summary;
   const competition = item?.competition;
   const query = record && new URLSearchParams({ college: record.college, major: record.major, cohort: String(record.targetCohort) });
@@ -40,19 +48,19 @@ export function CompetitionDetail({ requestedId, summary, today, plan, planError
   const progress = detail.error ? <p role="alert">{detail.error} <Button variant="outline" onClick={detail.reload}>重试</Button></p>
     : detail.loading ? <p role="status">正在读取详情…</p> : null;
 
-  return (
-    <Sheet open={Boolean(requestedId)} onOpenChange={(value) => { if (!value) onClose(); }}>
-      <SheetContent side="right" onCloseAutoFocus={onCloseAutoFocus} className="w-full! max-w-[520px]! gap-0 p-0"
-        onOpenAutoFocus={(event) => {
-          event.preventDefault();
-          if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus({ preventScroll: true });
-        }}>
-        {item && competition ? <>
+  if (inline && !requestedId) return null;
+  const title = competition?.name ?? '比赛详情';
+  const description = competition ? [competition.level, teamLabel(competition), recognitionLabel(competition)].join(' · ') : '赛事信息与报名条件';
+  const header = inline ? <header className="space-y-1 border-b bg-card p-4" aria-live="polite">
+    <h2 className="text-base font-medium leading-snug">{title}</h2>
+    <p className="text-muted-foreground">{description}</p>
+  </header> : <SheetHeader className={competition ? 'sticky top-0 z-10 border-b bg-card pr-14 max-[480px]:py-3' : 'pr-14'}>
+    <SheetTitle className={competition ? 'leading-snug' : undefined}>{title}</SheetTitle>
+    <SheetDescription>{description}</SheetDescription>
+  </SheetHeader>;
+  const content = item && competition ? <>
           <div key={competition.id} className="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-reveal>
-            <SheetHeader className="sticky top-0 z-10 border-b bg-card pr-14 max-[480px]:py-3">
-              <SheetTitle className="leading-snug">{competition.name}</SheetTitle>
-              <SheetDescription>{[competition.level, teamLabel(competition), recognitionLabel(competition)].join(' · ')}</SheetDescription>
-            </SheetHeader>
+            {header}
             <div className="space-y-5 p-4">
             <div className="space-y-2">
               <p className={`font-semibold ${countdownClass(item.status)}`}>{countdown(item)}</p>
@@ -67,7 +75,7 @@ export function CompetitionDetail({ requestedId, summary, today, plan, planError
               </Button> : ready && isOpen(item) ? <p className="text-sm text-ink-2">暂未收录报名入口，请以官方通知为准。</p> : null}
               {account ? <div className="flex flex-wrap items-center gap-2">
                 {needsTeam ? <Button variant="outline" asChild><Link to={`/app/teams?competition=${id}`}>找队友</Link></Button> : null}
-                <Button variant="outline" asChild><Link to="/app/chat" state={{ prompt: `请帮我分析「${competition.name}」：${countdown(item)}，报名截止日期${competition.registrationEnd || '待公布'}，${teamLabel(competition)}，${eligibilityLabel(item.eligible)}。${ready ? '需要核实哪些资格和加分条件？怎样安排备赛？' : '如何核对参赛要求并为下一届做准备？'}` }}>问星伴</Link></Button>
+                <Button variant="outline" asChild><AskStar prompt={`请帮我分析「${competition.name}」：${countdown(item)}，报名截止日期${competition.registrationEnd || '待公布'}，${teamLabel(competition)}，${eligibilityLabel(item.eligible)}。${ready ? '需要核实哪些资格和加分条件？怎样安排备赛？' : '如何核对参赛要求并为下一届做准备？'}`}>问星伴</AskStar></Button>
               </div> : null}
               <p className="text-sm text-ink-2">{[competition.category, competition.organizer].filter(Boolean).join(' · ')}</p>
             </div>
@@ -131,7 +139,7 @@ export function CompetitionDetail({ requestedId, summary, today, plan, planError
           </div>
           {ready || plan?.inPlan || plan?.feedback || planError ? <SheetFooter className="max-h-[42dvh] shrink-0 overflow-y-auto border-t bg-card">
             {planError ? <p role="alert">计划读取失败：{planError} <Button variant="outline" onClick={reloadPlan}>刷新计划</Button></p> : null}
-            {plan?.feedback ?? (ready && !plan?.inPlan ? <p className="text-sm text-ink-2">加入计划仅用于跟进比赛，不等于官方报名。</p> : null)}
+            {plan?.feedback ?? (ready && !plan?.inPlan ? <p className="text-sm text-ink-2">加入计划不等于报名</p> : null)}
             {plan ? <div className="flex flex-wrap items-center justify-between gap-2">
               {plan.inPlan ? <CurrentPlan id={competition.id} /> : null}
               {registration ? <Button asChild className="min-h-12 flex-1">
@@ -140,9 +148,26 @@ export function CompetitionDetail({ requestedId, summary, today, plan, planError
             </div> : ready ? <Button asChild><Link to="/auth" state={{ returnTo: `/app/competitions?detail=${encodeURIComponent(competition.id)}&view=all` }}>登录保存计划</Link></Button> : null}
           </SheetFooter> : null}
         </> : <>
-          <SheetHeader className="pr-14"><SheetTitle>比赛详情</SheetTitle><SheetDescription>赛事信息与报名条件</SheetDescription></SheetHeader>
+          {header}
           <div className="p-4">{progress}</div>
-        </>}
+        </>;
+  if (inline) return <aside aria-label="比赛详情" id="event-preview"
+    className="item-enter sticky flex min-h-0 min-w-0 flex-col self-start border border-line-strong bg-card text-sm wrap-anywhere"
+    style={{ top: 'var(--events-top)', height: 'calc(100dvh - var(--events-top) - 12px)' }}>
+    <div className="flex shrink-0 items-center justify-between border-b bg-competition-soft px-3 py-1 text-competition-ink">
+      <span className="font-medium">赛事详情</span>
+      <Button variant="ghost" size="icon-sm" aria-label="关闭比赛详情" onClick={onClose}><X /></Button>
+    </div>
+    {content}
+  </aside>;
+  return (
+    <Sheet open={Boolean(requestedId)} onOpenChange={(value) => { if (!value) onClose(); }}>
+      <SheetContent side="right" onCloseAutoFocus={onCloseAutoFocus} className="w-full! max-w-[520px]! gap-0 p-0"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus({ preventScroll: true });
+        }}>
+        {content}
       </SheetContent>
     </Sheet>
   );

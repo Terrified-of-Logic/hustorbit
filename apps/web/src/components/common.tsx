@@ -242,7 +242,7 @@ export function ScoreRing({
 
 export function EmptyState({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 border border-dashed border-line bg-card px-4 py-8 text-center">
+    <div className="item-enter flex flex-col items-center justify-center gap-2 border border-dashed border-line bg-card px-4 py-8 text-center">
       <div className="text-base font-medium">{title}</div>
       {description ? <div className="max-w-md text-sm text-muted-foreground">{description}</div> : null}
       {action ? <div className="mt-2">{action}</div> : null}
@@ -265,7 +265,7 @@ export function StateBanner({
   return (
     <Alert
       variant={kind === 'error' ? 'destructive' : 'default'}
-      className={cn(kind === 'warning' && 'border-l-4 border-warning bg-warning-soft text-ink')}
+      className={cn('item-enter', kind === 'warning' && 'border-l-4 border-warning bg-warning-soft text-ink')}
     >
       <Icon className="size-4" />
       <AlertTitle>{title}</AlertTitle>

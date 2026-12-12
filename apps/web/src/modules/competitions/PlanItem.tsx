@@ -5,6 +5,8 @@ import { addDays, diffDays, type Competition } from '@hustorbit/rules';
 import { ApiError, describeError, type PlanRecord, type PlanTask } from '@/app/api';
 import { useResource } from '@/app/resources';
 import { useApp, useData } from '@/app/store';
+import { useDesktop } from '@/app/desktop';
+import { readJson, writeJson } from '@/app/storage';
 import { ConfirmDialog, DisclosureSummary, SectionCard } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -45,7 +47,7 @@ function TaskEditor({ editor, busy, error, onClose, onSubmit }: {
       onOpenAutoFocus={(event) => { event.preventDefault(); firstInput.current?.focus(); }}>
       <SheetHeader className="border-b pr-14">
         <SheetTitle>{heading}</SheetTitle>
-        <SheetDescription>截止日期选填。保存后可在计划里直接勾选完成。</SheetDescription>
+        <SheetDescription className="sr-only">任务名称与截止日期</SheetDescription>
       </SheetHeader>
       <form className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4" onSubmit={(event) => {
         event.preventDefault();
@@ -57,7 +59,7 @@ function TaskEditor({ editor, busy, error, onClose, onSubmit }: {
           <Label className="flex flex-col items-start">任务名称{tasks.length > 1 ? ` ${index + 1}` : ''}
             <Input ref={index === 0 ? firstInput : undefined} required maxLength={100} value={task.title} onChange={(event) => edit(task.id, { title: event.target.value })} />
           </Label>
-          <Label className="flex flex-col items-start">截止日期
+          <Label className="flex flex-col items-start">截止日期（选填）
             <Input type="date" value={task.dueDate ?? ''} onChange={(event) => edit(task.id, { dueDate: event.target.value || null })} />
           </Label>
         </fieldset>)}
@@ -80,6 +82,9 @@ function TaskEditor({ editor, busy, error, onClose, onSubmit }: {
 
 export function PlanItem({ competition, onRemove }: { competition: Competition; onRemove: () => void }) {
   const { api, account, planningRevision, refreshHome } = useApp();
+  const desktop = useDesktop();
+  const registrationKey = `registered:${account?.id}:${competition.id}`;
+  const [registered, setRegistered] = useState(() => readJson<boolean>(registrationKey, false) === true);
   const { today } = useData();
   const path = `/plans/${encodeURIComponent(competition.id)}`;
   const plan = useResource<PlanRecord>(api, path, account ? `${account.id}:${planningRevision}` : null);
@@ -148,7 +153,7 @@ export function PlanItem({ competition, onRemove }: { competition: Competition; 
   const disabled = busy || plan.loading || conflict;
   function row(task: PlanTask) {
     const days = task.dueDate ? diffDays(task.dueDate, today) : undefined;
-    return <li key={task.id} className="flex items-center gap-2 border-b border-line/45">
+    return <li key={task.id} id={`plan-task-${competition.id}-${task.id}`} tabIndex={-1} className="flex items-center gap-2 border-b border-line/45 lg:focus:bg-competition-soft">
       <label className="grid size-11 shrink-0 cursor-pointer place-items-center">
         <input type="checkbox" className="size-5" aria-label={`${task.done ? '取消完成' : '完成'} ${task.title}`} checked={task.done} disabled={disabled}
           onChange={(event) => {
@@ -171,9 +176,14 @@ export function PlanItem({ competition, onRemove }: { competition: Competition; 
     </li>;
   }
 
-  return <div id={competition.id} className="scroll-mt-18"><SectionCard title={competition.name} accent="competition"
+  return <div id={competition.id} tabIndex={-1} className="scroll-mt-18"><SectionCard title={competition.name} accent="competition"
     description={competition.registrationEnd ? `报名截止 ${competition.registrationEnd}` : '报名截止时间待公布'}>
-    <p className="mb-2 text-sm text-ink-2">加入计划不等于报名，请到主办方网站确认。</p>
+    {desktop ? <label className="mb-2 flex min-h-10 items-center gap-2 text-sm">
+      <input type="checkbox" className="size-4" checked={registered} onChange={(event) => {
+        setRegistered(event.target.checked);
+        writeJson(registrationKey, event.target.checked);
+      }} />已在官网报名（本机标记）
+    </label> : <p className="mb-2 text-sm text-ink-2">报名请前往官网</p>}
     {plan.loading && !record ? <p role="status">正在读取计划…</p> : null}
     {plan.error ? <p role="alert">{plan.error} <Button variant="outline" size="sm" onClick={plan.reload}>重试</Button></p> : null}
     {record ? <div className="space-y-3">

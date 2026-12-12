@@ -3,7 +3,8 @@ import { Link, useLocation, useSearchParams } from 'react-router';
 import { RefreshCw } from 'lucide-react';
 import { courseLeverage, reviewPriority, weightedScore, type CourseRecord, type ReviewItem } from '@hustorbit/rules';
 import { describeError } from '@/app/api';
-import { semesterOfEnrollment, useBingyan, useData, useProfile, useSettings } from '@/app/store';
+import { useDesktop } from '@/app/desktop';
+import { semesterOfEnrollment, useApp, useBingyan, useData, useProfile, useSettings } from '@/app/store';
 import { matchCurriculum, policyRecords, useAcademicCatalog } from '@/app/academic-data';
 import { BingyanStatus } from '@/components/BingyanStatus';
 import { EmptyState, PageHeader, SectionCard, StateBanner } from '@/components/common';
@@ -13,6 +14,7 @@ import { Label } from '@/components/ui/label';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { CourseEditor, type EditorTarget } from './CourseEditor';
 import { CourseResources } from './CourseResources';
+import { CourseTable } from './CourseTable';
 import { CourseRow, RESOURCE_LABEL, type Resource } from './CourseRow';
 
 const tabs = [
@@ -39,8 +41,19 @@ function SyncPanel({ onChanged }: { onChanged: () => void }) {
     } catch (cause) { setError(describeError(cause)); }
   }
 
-  return <div className="space-y-2 border-t-2 border-course bg-card p-4">
-    {connected ? <>
+  const desktop = useDesktop();
+  return <div className="space-y-2 border-t-2 border-course bg-card p-4 lg:p-3">
+    {connected && desktop ? <>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <span className="font-medium text-course-ink">冰岩已连接</span>
+        <Button size="sm" variant="outline" disabled={feed.loading || bindingPending} onClick={feed.reload}>
+          <RefreshCw aria-hidden="true" />{feed.loading ? '同步中…' : '立即同步'}
+        </Button>
+      </div>
+      <div className="flex flex-wrap items-center gap-1"><span className="meta-zh min-w-0 flex-1 wrap-anywhere">{[feed.data?.term?.name, keyMasked].filter(Boolean).join(' · ')}</span>
+        <Button variant="ghost" size="sm" disabled={bindingPending} onClick={() => void changeBinding()}>断开连接</Button>
+      </div>
+    </> : connected ? <>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold">冰岩同步</h2>
         <Button size="sm" disabled={feed.loading || bindingPending} onClick={feed.reload}>
@@ -52,7 +65,6 @@ function SyncPanel({ onChanged }: { onChanged: () => void }) {
       <Button asChild variant="link" className="lg:hidden"><Link to="?tab=current">查看在修课程</Link></Button>
     </> : <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); void changeBinding(); }}>
       <h2 className="text-xl font-semibold">连接冰岩</h2>
-      <p className="text-sm text-ink-2">同步课表和已修课程，查看课程评价与资料。</p>
       {status === 'expired' ? <StateBanner kind="warning" title="冰岩 Key 已失效" description="输入新 Key 重新连接" /> : null}
       <Label htmlFor="courses-key">冰岩 Key</Label>
       <Input id="courses-key" required value={key} type="password" autoComplete="off" disabled={bindingPending}
@@ -65,11 +77,11 @@ function SyncPanel({ onChanged }: { onChanged: () => void }) {
 }
 
 function ReviewPlan({ review, target, loading }: { review: ReviewItem[]; target: number; loading: boolean }) {
-  return <SectionCard title="复习规划" accent="course" description={`按学分、提分空间和估计风险排序，目标 ${target.toFixed(1)} 分`}>
-    {review.length ? <ul className="divide-y divide-line-strong">
+  return <SectionCard title="复习规划" accent="course" description={`目标 ${target.toFixed(1)} 分`}>
+    {review.length ? <ul className="divide-y divide-line-strong lg:max-h-[55vh] lg:overflow-y-auto lg:px-1">
       {review.map((item, index) => {
         const riskTone = item.risk === '高' ? 'text-destructive' : item.risk === '中' ? 'text-warning-ink' : 'text-ink-2';
-        return <li key={item.course.id} className="py-4 first:pt-0 last:pb-0">
+        return <li key={item.course.id} className="py-4 first:pt-0 last:pb-0 lg:py-2">
           <div className="flex flex-wrap items-center justify-between gap-x-3">
             <Link className="control-focus flex min-h-11 min-w-0 items-center gap-2 font-medium hover:underline"
               to={`?tab=current&course=${encodeURIComponent(item.course.id)}`}>
@@ -79,10 +91,10 @@ function ReviewPlan({ review, target, loading }: { review: ReviewItem[]; target:
             <span className="flex shrink-0 items-baseline gap-1"><span className="meta-zh">建议投入</span>
               <span className="text-xl font-medium tabular">{item.suggestedDays}</span>天</span>
           </div>
-          <div className="mt-3 h-1.5 bg-paper-2" aria-hidden="true">
+          <div className="mt-3 h-1.5 bg-paper-2 lg:mt-1" aria-hidden="true">
             <span className="block h-full bg-course" style={{ width: `${Math.max(4, item.priority)}%` }} />
           </div>
-          <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-2 tabular">
+          <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-2 tabular lg:mt-1">
             <span>{item.course.credits} 学分</span><span>占本学期 {Math.round(item.weight * 100)}%</span>
             <span>估计 {item.estimate} 分</span><span>提分空间 {Number(item.room.toFixed(1))} 分</span>
             <span className={`font-medium ${riskTone}`}>{item.risk}风险</span>
@@ -94,18 +106,25 @@ function ReviewPlan({ review, target, loading }: { review: ReviewItem[]; target:
 }
 
 export function CoursesPage() {
+  const { account } = useApp();
+  return account ? <CourseWorkspace key={account.id} accountId={account.id} /> : null;
+}
+
+function CourseWorkspace({ accountId }: { accountId: string }) {
+  const desktop = useDesktop();
   const { target } = useSettings();
   const { today } = useData();
   const { record } = useProfile();
   const { status, courses, feed, grades, draftCourses, removeManualCourse, setExpectedScore, confirmCatalogCredits } = useBingyan();
   const { choices, details, items, selected, policy, curriculum, published, assigned, modules, policies, general, memberships, precision } = useAcademicCatalog();
   const enrollmentYear = record?.enrollmentYear;
-  const { inProgress, completed, leverage, review, reviewById, weighted } = useMemo(() => {
+  const { display, inProgress, completed, leverage, review, reviewById, weighted } = useMemo(() => {
     const matched = matchCurriculum(courses, curriculum, assigned, modules, semesterOfEnrollment(enrollmentYear));
     const eligible = policyRecords(matched, published, enrollmentYear);
     const review = reviewPriority(eligible, policy, { target });
     const display = matched.sort((a, b) => b.credits - a.credits);
     return {
+      display,
       inProgress: display.filter((course) => course.status === 'in_progress'),
       completed: display.filter((course) => course.status === 'completed'),
       leverage: courseLeverage(eligible, policy), review,
@@ -145,7 +164,7 @@ export function CoursesPage() {
       revealed.current = location.key;
       sheetTrigger.current = null;
       setFeedback('');
-      setEditor(tab === 'completed' ? 'completed' : 'current');
+      setEditor(requested === 'completed' || tab === 'completed' ? 'completed' : 'current');
       return;
     }
     if (courseId && (loading || !focused)) return;
@@ -160,17 +179,17 @@ export function CoursesPage() {
         const row = document.getElementById(`course-${focused.id}`);
         const details = row?.querySelector('details');
         if (details) details.open = true;
-        (details?.querySelector('summary') ?? row)?.focus({ preventScroll: true });
+        (details?.querySelector('summary') ?? row?.querySelector('th button') ?? row)?.focus({ preventScroll: true });
         row?.scrollIntoView({ block: 'start' });
       } else if (requested) {
         const section = document.getElementById(`courses-${tab}`);
         if (tab === 'sync') (document.getElementById('courses-key') ?? section)?.focus({ preventScroll: true });
-        if (window.matchMedia('(min-width: 64rem)').matches) section?.scrollIntoView({ block: 'start' });
+        if (desktop) section?.scrollIntoView({ block: 'start' });
         else window.scrollTo(0, 0);
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [location.key, newCourse, courseId, requested, focused, tab, loading, editor, resource]);
+  }, [location.key, newCourse, courseId, requested, focused, tab, loading, editor, resource, desktop]);
 
   // saveGrade only schedules a reload. Report a difference after actual grades return, not a client-side guess.
   useEffect(() => {
@@ -239,11 +258,10 @@ export function CoursesPage() {
 
   function courseList(kind: 'current' | 'completed', list: CourseRecord[]) {
     const current = kind === 'current';
-    return <section id={`courses-${kind}`} className={tab === kind ? '' : 'max-lg:hidden'}>
-      <SectionCard title={`${current ? '在修' : '已修'}课程 · ${list.length} 门`} accent="course"
-        actions={<Button size="sm" onClick={(event) => edit(kind, event.currentTarget)}>
-          <span className="lg:hidden">添加课程</span><span className="hidden lg:inline">{current ? '添加课程' : '添加已修课程'}</span>
-        </Button>}>
+    const add = <Button size="sm" onClick={(event) => edit(kind, event.currentTarget)}>
+      {desktop && !current ? '添加已修课程' : '添加课程'}
+    </Button>;
+    const info = <>
         {current && connected && feed.data && !feed.data.term && !feed.data.schedule.length ? (
           <p className="mb-3 bg-course-soft px-3 py-2 text-sm">冰岩还没有你的课表。在 Houstoday App 的「设置 → 课表云同步」上传本学期课表后，这里会显示在修课程。</p>
         ) : null}
@@ -254,12 +272,21 @@ export function CoursesPage() {
           {choices.error || details.error ? <Button size="sm" variant="outline" onClick={choices.error ? choices.reload : details.reload}>重试</Button>
             : !selected && !choices.loading ? <Link to="/app/academic/curriculum" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">查看培养方案</Link> : null}
         </div> : null}
+        {list.length ? null : loading ? <p role="status">正在读取课程…</p> : current
+          ? <EmptyState title="还没有在修课程" description="同步冰岩课表或手动录入课程后查看" />
+          : <EmptyState title="还没有已修课程" description="录入成绩后可查看加权和推免认定" />}
+    </>;
+    if (desktop) return <CourseTable accountId={accountId} originals={courses} matched={display} currentCount={inProgress.length}
+      kind={kind} focused={focused?.id} today={today} actions={actions} review={reviewById} leverage={leverage} add={add}
+      ready={!loading && !grades.error && !draftCourses.error && !feed.error && !feed.data?.stale}
+      reliable={reliable} weighted={weighted}>{info}</CourseTable>;
+    return <section id={`courses-${kind}`} className={tab === kind ? 'tab-view-enter' : 'hidden'}>
+      <SectionCard title={`${current ? '在修' : '已修'}课程 · ${list.length} 门`} accent="course" actions={add}>
+        {info}
         {list.length ? <ul className={current ? 'space-y-3' : 'divide-y divide-line'}>
           {list.map((course) => <CourseRow key={course.id} course={course} today={today} actions={actions}
             leverage={leverage[course.id]} review={reviewById.get(course.id)} />)}
-        </ul> : loading ? <p role="status">正在读取课程…</p> : current
-          ? <EmptyState title="还没有在修课程" description="同步冰岩课表或手动录入课程后查看" />
-          : <EmptyState title="还没有已修课程" description="录入成绩后可查看加权和推免认定" />}
+        </ul> : null}
       </SectionCard>
     </section>;
   }
@@ -297,21 +324,21 @@ export function CoursesPage() {
       {grades.error ? <StateBanner kind="error" title="成绩读取失败" description={grades.error}
         action={<Button size="sm" onClick={grades.reload}>重试</Button>} /> : null}
     </div>
-    <div className="workspace-split">
-      <div className={tab === 'current' || tab === 'completed' ? 'min-w-0 lg:space-y-4' : 'hidden min-w-0 space-y-4 lg:block'}>
-        {courseList('current', inProgress)}
-        {courseList('completed', completed)}
+    <div className="workspace-split lg:grid-cols-[minmax(0,1fr)_clamp(17rem,24vw,22rem)] lg:gap-4">
+      <div className={desktop || tab === 'current' || tab === 'completed' ? 'min-w-0' : 'hidden'}>
+        {desktop ? tab === 'completed' ? courseList('completed', completed) : courseList('current', inProgress)
+          : <>{courseList('current', inProgress)}{courseList('completed', completed)}</>}
       </div>
-      <div className={tab === 'sync' || tab === 'review' ? 'min-w-0 lg:space-y-4' : 'hidden min-w-0 space-y-4 lg:block'}>
-        <section id="courses-sync" tabIndex={-1} className={tab === 'sync' ? '' : 'max-lg:hidden'}>
-          <SyncPanel onChanged={() => { setResource(undefined); setFeedback(''); }} />
-        </section>
-        <section id="courses-review" className={tab === 'review' ? '' : 'max-lg:hidden'}>
+      <div className={desktop || tab === 'sync' || tab === 'review' ? 'min-w-0 lg:space-y-4' : 'hidden'}>
+        <section id="courses-review" className={tab === 'review' ? 'tab-view-enter' : 'max-lg:hidden'}>
           <ReviewPlan review={review} target={target} loading={loading} />
+        </section>
+        <section id="courses-sync" tabIndex={-1} className={tab === 'sync' ? 'tab-view-enter' : 'max-lg:hidden'}>
+          <SyncPanel onChanged={() => { setResource(undefined); setFeedback(''); }} />
         </section>
       </div>
     </div>
-    {editor ? <CourseEditor target={editor} feedback={feedback} onClose={closeEditor} onSaved={saved} restoreFocus={restoreSheetFocus} /> : null}
+    {editor ? <CourseEditor key={typeof editor === 'string' ? editor : editor.id} target={editor} feedback={feedback} onClose={closeEditor} onSaved={saved} restoreFocus={restoreSheetFocus} /> : null}
     <Sheet open={Boolean(resource)} onOpenChange={(open) => { if (!open) setResource(undefined); }}>
       <SheetContent side="right" onCloseAutoFocus={restoreSheetFocus} className="w-full! max-w-[480px]! gap-0 p-0">
         <SheetHeader className="shrink-0 border-b pr-14">

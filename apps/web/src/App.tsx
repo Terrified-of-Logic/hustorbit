@@ -58,7 +58,7 @@ function PublicLayout({ children }: { children: ReactNode }) {
   return (
     <SiteCanvas>
       <PublicHeader />
-      <main className="site-width site-main">{children}</main>
+      <main className="site-width site-main page-enter">{children}</main>
     </SiteCanvas>
   );
 }

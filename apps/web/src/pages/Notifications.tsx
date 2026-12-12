@@ -4,6 +4,7 @@ import { describeError, type NotificationKind, type StudentNotification } from '
 import { useResource } from '@/app/resources';
 import { useApp } from '@/app/store';
 import { EmptyState, PageHeader, SectionCard } from '@/components/common';
+import { useEnteredKeys } from '@/components/motion';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -54,6 +55,7 @@ export function NotificationsPage() {
   const list = useResource<{ items: StudentNotification[]; nextCursor: string | null }>(api,
     `/notifications${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`, account?.id);
   const items = list.data?.items ?? [];
+  const entered = useEnteredKeys(items.map((item) => item.id));
   const unread = items.filter((item) => !item.read).length;
 
   async function read(id?: string) {
@@ -78,7 +80,7 @@ export function NotificationsPage() {
         {list.loading && !list.data ? <p role="status" className="text-sm">正在读取通知…</p> : null}
         {list.error || error ? <p role="alert" className="text-sm">{error || list.error} <Button size="sm" onClick={list.reload}>重试</Button></p> : null}
         {list.data && items.length === 0 ? <EmptyState title="暂无通知" /> : null}
-        <ul id="notification-list" className="scroll-mt-20 divide-y">{items.map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+        <ul id="notification-list" className="scroll-mt-20 divide-y">{items.map((item) => <li key={item.id} className={`flex flex-wrap items-center justify-between gap-2 py-3${entered.has(item.id) ? ' item-enter' : ''}`}>
           <div className="flex min-w-0 gap-2">
             {/* 未读靠左侧色块，不只靠字重：14px 下 600/400 的差别扫列表时看不出来。 */}
             <span aria-hidden className={`mt-1.5 size-2 shrink-0 ${item.read ? 'bg-transparent' : 'bg-competition'}`} />
