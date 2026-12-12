@@ -125,18 +125,18 @@ export function CompetitionsPage() {
           <LevelFilterBar value={level} onChange={setLevel} />
           {query || grade || team || recognition || level !== '全部' ? <Button size="sm" variant="ghost" onClick={() => { setLevel('全部'); setQuery(''); setGrade(''); setTeam(''); setRecognition(''); setPage({ criteria: '', cursor: '' }); }}>清除筛选</Button> : null}
         </div>
-        <div className="grid gap-2 sm:grid-cols-2 xl:flex xl:flex-wrap">
-          <div className="catalog-search min-w-0 xl:flex-1"><Search aria-hidden="true" /><Input aria-label="搜索比赛" placeholder="搜索比赛、主办方或方向" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <div className="grid gap-2 min-[360px]:grid-cols-2 xl:flex xl:flex-wrap">
+          <div className="catalog-search min-w-0 min-[360px]:col-span-2 xl:flex-1"><Search aria-hidden="true" /><Input aria-label="搜索比赛" placeholder="搜索比赛、主办方或方向" value={query} onChange={(event) => setQuery(event.target.value)} />
             {query ? <button type="button" aria-label="清空搜索" onClick={() => setQuery('')}><X size={14} className="mx-auto" /></button> : null}
           </div>
           <FieldSelect className="xl:w-auto" label="按年级筛选" value={grade} onChange={setGrade}
             options={[{ value: '', label: '全部年级' }, ...['大一', '大二', '大三', '大四'].map((value) => ({ value, label: value }))]} />
           <FieldSelect className="xl:w-auto" label="按组队方式筛选" value={team} onChange={setTeam}
             options={[{ value: '', label: '全部组队方式' }, { value: 'solo', label: '个人' }, { value: 'team', label: '组队' }, { value: 'both', label: '个人或组队' }]} />
-          {account ? <FieldSelect className="xl:w-auto" label="按学院认定筛选" value={recognition} onChange={setRecognition}
+          {account ? <FieldSelect className="min-[360px]:col-span-2 xl:w-auto" label="按学院认定筛选" value={recognition} onChange={setRecognition}
             options={[{ value: '', label: '全部认定状态' }, { value: 'listed', label: '规则列明' }, { value: 'applicable', label: '满足条件可申请' },
               { value: 'excluded', label: '规则明确排除' }, { value: 'unverified', label: '待核实' }]} /> : null}
-          {!account ? <Button asChild size="sm" variant="outline"><Link to="/auth">登录保存计划</Link></Button> : null}
+          {!account ? <Button asChild className="min-[360px]:col-span-2" size="sm" variant="outline"><Link to="/auth">登录保存计划</Link></Button> : null}
         </div>
         {loading || error || !crawledAt ? null : <div className="flex flex-wrap justify-between gap-2 border-t border-line pt-3"><DataFreshness crawledAt={crawledAt} total={ranked.length} open={openTotal} /><span className="meta-zh" role="status">当前显示 {visible.length} 场</span></div>}
         </div>

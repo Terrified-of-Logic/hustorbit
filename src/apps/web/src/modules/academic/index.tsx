@@ -362,54 +362,34 @@ function WhatIfCard({
   );
 }
 
-function WeightedAnalysisCard({ model }: { model: AcademicModel }) {
+function WeightedAnalysisCard({ model, clauses }: { model: AcademicModel; clauses: { section?: string; summary?: string; sourceUrl?: string }[] }) {
   const { policy, weighted, adjustable } = model;
   const inProgressCredits = adjustable.reduce((sum, course) => sum + course.credits, 0);
   return (
-    <SectionCard
-      title="加权分析"
-      description={policy.year ? `${policy.collegeName} ${policy.year} 届推免细则` : "通用估算"}
-      accent="academic"
-    >
-      <div className="space-y-4">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1">
-            <div className="text-xs text-muted-foreground">公式</div>
-            <p className="text-sm">{policy.weighted.description}</p>
-            <p className="text-xs text-muted-foreground">{policy.weighted.note}</p>
+    <SectionCard title="加权分析" accent="academic">
+      <div className="divide-y border-t">
+        <details>
+          <summary className="cursor-pointer py-3 text-[20px] font-medium">加权公式与统计范围</summary>
+          <div className="space-y-2 pb-4 text-base leading-7">
+            <p>{policy.weighted.description}</p>
+            <p>{policy.weighted.note}</p>
+            <p>已计入 {weighted.countedCourses} 门课程，共 {weighted.countedCredits} 学分。在修 {adjustable.length} 门、{inProgressCredits} 学分出分后计入。</p>
+            <p>{policy.year ? `${policy.collegeName} ${policy.year} 届推免细则` : "通用估算"} {policy.sourceUrl ? (
+              <a href={policy.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">
+                细则原文 <ExternalLink className="size-4" />
+              </a>
+            ) : null}</p>
           </div>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
-            <div>
-              <dt className="text-xs text-muted-foreground">计入课程</dt>
-              <dd className="text-sm font-medium tabular-nums">{weighted.countedCourses} 门</dd>
+        </details>
+        {clauses.map((clause, index) => (
+          <details key={index}>
+            <summary className="cursor-pointer py-3 text-[20px] font-medium wrap-anywhere">{clause.section || '细则原文'}</summary>
+            <div className="space-y-2 pb-4 text-base leading-7 wrap-anywhere">
+              {clause.summary ? <p>{clause.summary}</p> : null}
+              {clause.sourceUrl ? <a className="underline" href={clause.sourceUrl} target="_blank" rel="noreferrer">查看原文</a> : null}
             </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">计入学分</dt>
-              <dd className="text-sm font-medium tabular-nums">{weighted.countedCredits} 学分</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">细则年份</dt>
-              <dd className="text-sm font-medium tabular-nums">{policy.year ? `${policy.year} 年` : '待核实'}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">来源</dt>
-              <dd className="text-sm">
-                {policy.sourceUrl ? <a
-                  href={policy.sourceUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-competition hover:underline"
-                >
-                  细则原文
-                  <ExternalLink className="size-3" />
-                </a> : '暂无细则'}
-              </dd>
-            </div>
-          </dl>
-        </div>
-        <p className="text-xs text-muted-foreground">
-          仅统计已出分课程；在修 {adjustable.length} 门、{inProgressCredits} 学分出分后计入
-        </p>
+          </details>
+        ))}
       </div>
     </SectionCard>
   );
@@ -624,16 +604,10 @@ function AcademicContent({ profile }: { profile: Profile }) {
         </li>)}</ul>
       </SectionCard></div>
 
-      <WeightedAnalysisCard model={model} />
+      <WeightedAnalysisCard model={model} clauses={published?.clauses ?? []} />
       {published?.termCutoff || published?.gradeScale ? <SectionCard title="口径细节">
         {published.gradeScale ? <p className="text-sm">{published.gradeScale}</p> : null}
         {published.termCutoff ? <p className="text-sm">出分截止 {published.termCutoff}。跨越截止日的学期请补录出分日期。</p> : null}
-      </SectionCard> : null}
-      {published?.clauses.length ? <SectionCard title="适用条款">
-        <ul className="space-y-2 text-sm">{published.clauses.map((clause, index) => <li key={index}>
-          {clause.sourceUrl ? <a className="underline" href={clause.sourceUrl} target="_blank" rel="noreferrer">{clause.section ?? '细则原文'}</a> : clause.section}
-          {clause.summary ? <p>{clause.summary}</p> : null}
-        </li>)}</ul>
       </SectionCard> : null}
     </div>
   );

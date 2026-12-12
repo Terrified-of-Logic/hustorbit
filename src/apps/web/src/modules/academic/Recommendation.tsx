@@ -21,7 +21,7 @@ interface RecommendationData {
 export function RecommendationPage() {
   const { api, account } = useApp();
   const { record } = useProfile();
-  const [year, setYear] = useState('');
+  const [year, setYear] = useState<string>();
   const [selected, setSelected] = useState('');
   const cohort = record ? selected || String(record.targetCohort) : '';
   const rec = useResource<RecommendationData>(api, cohort ? `/recommendation?${new URLSearchParams({ cohort })}` : null, account?.id);
@@ -29,8 +29,8 @@ export function RecommendationPage() {
   return <div className="space-y-6">
     <PageHeader title="推免认定" description={record ? `${record.college} · ${record.major}` : undefined}
       actions={<Button asChild size="sm" variant="outline"><Link to="/app/academic">返回学业</Link></Button>} />
-    <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); setSelected(year || cohort); }}>
-      <Label className="flex flex-col items-start">查询届别<Input type="number" min={1900} max={9999} required value={year || cohort} onChange={(event) => setYear(event.target.value)} /></Label>
+    <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => { event.preventDefault(); setSelected(year ?? cohort); }}>
+      <Label className="flex min-w-0 flex-col items-start max-sm:flex-1">查询届别<Input type="number" inputMode="numeric" min={1900} max={9999} required value={year ?? cohort} onChange={(event) => setYear(event.target.value)} /></Label>
       <Button size="sm">查询规则</Button>
     </form>
     {rec.loading ? <p role="status">正在查询推免认定…</p> : null}
