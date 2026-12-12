@@ -200,3 +200,16 @@ body:has(.orbit-workspace) [data-slot='button'][data-variant='default']:hover { 
 @media (prefers-reduced-motion: reduce) {
   .orbit-workspace *, .orbit-workspace *::before, .orbit-workspace *::after { scroll-behavior: auto; transition-duration: 0s; }
 }
+
+@media (width < 64rem) {
+  html:has(.orbit-workspace) { scroll-padding-block: 72px calc(72px + env(safe-area-inset-bottom)); }
+  .mobile-workspace-nav a { min-width: 0; white-space: nowrap; }
+  input:not([type='checkbox'], [type='radio']), textarea, select { font-size: 16px; }
+}
+
+@media (max-height: 480px) {
+  .orbit-chat-panel > [data-slot='card-header'] { padding-block: 8px; }
+  .orbit-chat-panel > [data-slot='card-content'] { padding-block: 8px; gap: 8px; }
+  .orbit-chat-panel textarea { min-height: 40px; max-height: 72px; }
+  .orbit-chat-panel form { padding-top: 8px; }
+}

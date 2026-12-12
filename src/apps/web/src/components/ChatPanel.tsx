@@ -26,7 +26,7 @@ export function ChatPanel({ onOpenSettings }: { onOpenSettings?: () => void }) {
   const { items, refresh } = useCandidates();
   const { preset: presetContext, academic } = useAgentContext();
   const { sessions, sessionId, messages, setMessages, newChat, selectChat, removeCurrent, storageError } = useChatHistory(account!.id);
-  const [historyOpen, setHistoryOpen] = useState(sessions.length > 0);
+  const [historyOpen, setHistoryOpen] = useState(() => sessions.length > 0 && !window.matchMedia('(max-width: 640px)').matches);
   const history = messages.flatMap((message, index) => {
     const question = messages[index - 1];
     return message.role === 'assistant' && message.historyProof && question?.role === 'user'

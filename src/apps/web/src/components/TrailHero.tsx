@@ -81,10 +81,7 @@ export function TrailHero() {
 
           <div className="mid">
             <div className="lede">
-              <h1>
-                Hustorbit
-                <span className="lede-cn">把比赛、课程、学业放在同一个轨道上</span>
-              </h1>
+              <h1>Hustorbit</h1>
 
               <div className="lede-body">
                 <Link className="cta" to="/auth" onClick={start}>
