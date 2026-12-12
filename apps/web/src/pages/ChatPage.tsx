@@ -10,8 +10,8 @@ import { ConfirmDialog } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Input } from '@/components/ui/input';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 
 interface ChatSession {
   sessionId: string;
@@ -66,10 +66,10 @@ export function ChatPage() {
   const sessions = useResource<{ items: ChatSession[] }>(api,
     account ? '/ai/sessions' : null, `${account?.id}:${savedRevision}`);
   const [prefs, setPrefs] = useState<ChatPrefs>(() => readPrefs(account?.id));
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [renaming, setRenaming] = useState<ChatSession | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
   const [deleting, setDeleting] = useState<ChatSession | null>(null);
-  const [historyOpen, setHistoryOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const [deleteError, setDeleteError] = useState('');
@@ -166,7 +166,7 @@ export function ChatPage() {
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-40">
-                    <DropdownMenuItem className="gap-2" onSelect={() => { setRenaming(session); setRenameDraft(title); }}>
+                    <DropdownMenuItem className="gap-2" onSelect={() => { setHistoryOpen(false); setRenaming(session); setRenameDraft(title); }}>
                       <Pencil aria-hidden className="size-4" />重命名
                     </DropdownMenuItem>
                     <DropdownMenuItem className="gap-2" onSelect={() => togglePin(session)}>
@@ -177,7 +177,7 @@ export function ChatPage() {
                       <span className="ml-auto text-xs text-ink-2">暂未开放</span>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem variant="destructive" className="gap-2" onSelect={() => { setDeleteError(''); setDeleting(session); }}>
+                    <DropdownMenuItem variant="destructive" className="gap-2" onSelect={() => { setDeleteError(''); setHistoryOpen(false); setDeleting(session); }}>
                       <Trash2 aria-hidden className="size-4" />删除
                     </DropdownMenuItem>
                   </DropdownMenuContent>
@@ -187,23 +187,34 @@ export function ChatPage() {
           })}
         </div>
       ))}
+
+      <div className="chat-sidebar-footer">
+        <Link to="/app/home" className="inline-flex items-center gap-1.5 text-sm underline-offset-4 hover:underline">
+          <ArrowLeft aria-hidden className="size-4" />返回工作台
+        </Link>
+        <Link to="/app/account" className="chat-sidebar-user">
+          <span className="chat-sidebar-avatar" aria-hidden>{account?.nickname?.slice(0, 1) ?? '你'}</span>
+          <span className="min-w-0 flex-1 truncate text-sm">{account?.nickname ?? '同学'}</span>
+        </Link>
+      </div>
     </>
   );
 
   const mobileActions = (
-    <div className="flex items-center gap-1 lg:hidden">
+    <div className="flex gap-1 lg:hidden">
       <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
         <SheetTrigger asChild>
           <Button variant="ghost" size="sm"><History aria-hidden />历史对话</Button>
         </SheetTrigger>
-        <SheetContent side="left" aria-describedby={undefined} className="w-full! max-w-sm! gap-0">
-          <SheetHeader className="border-b pr-14"><SheetTitle>历史对话</SheetTitle></SheetHeader>
-          <div className="min-h-0 flex-1 overflow-y-auto p-3">{history}</div>
+        <SheetContent side="left" className="gap-0">
+          <SheetHeader>
+            <SheetTitle>历史对话</SheetTitle>
+            <SheetDescription className="sr-only">选择或管理星伴会话</SheetDescription>
+          </SheetHeader>
+          <div className="chat-sidebar chat-history-list">{history}</div>
         </SheetContent>
       </Sheet>
-      <Button variant="ghost" size="icon-sm" aria-label="开启新对话" onClick={startNew}>
-        <MessageSquarePlus aria-hidden />
-      </Button>
+      <Button size="sm" variant="outline" onClick={startNew}><MessageSquarePlus aria-hidden />新对话</Button>
     </div>
   );
 
@@ -214,19 +225,10 @@ export function ChatPage() {
           <MessageSquarePlus aria-hidden className="size-4" />开启新对话
         </Button>
         {history}
-        <div className="chat-sidebar-footer">
-          <Link to="/app/home" className="inline-flex items-center gap-1.5 text-sm underline-offset-4 hover:underline">
-            <ArrowLeft aria-hidden className="size-4" />返回工作台
-          </Link>
-          <Link to="/app/account" className="chat-sidebar-user">
-            <span className="chat-sidebar-avatar" aria-hidden>{account?.nickname?.slice(0, 1) ?? '你'}</span>
-            <span className="min-w-0 flex-1 truncate text-sm">{account?.nickname ?? '同学'}</span>
-          </Link>
-        </div>
       </aside>
 
       <section className="chat-main" aria-label="星伴对话">
-        <ChatPanel key={sessionId} className="chat-panel-page" page headerActions={mobileActions} />
+        <ChatPanel className="chat-panel-page" page pageActions={mobileActions} />
       </section>
 
       <Dialog open={renaming !== null} onOpenChange={(open) => { if (!open) setRenaming(null); }}>

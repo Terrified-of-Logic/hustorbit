@@ -229,7 +229,7 @@ function MyTeamCard({
               <SelectTrigger className="min-w-32 flex-1 sm:flex-none">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent position="popper">
                 <SelectItem value="none">未认领</SelectItem>
                 {team.members.map((member) => (
                   <SelectItem key={member.id} value={member.id}>

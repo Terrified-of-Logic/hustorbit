@@ -29,7 +29,7 @@ import type {
 } from '@hustorbit/rules';
 import { currentTerm, useApp, useBingyan, useProfile, useSettings } from '@/app/store';
 import { readParticipated } from '@/app/participated';
-import { ConfirmDialog, EmptyState, Metric, ScoreRing, SectionCard, StateBanner } from '@/components/common';
+import { ConfirmDialog, DisclosureSummary, EmptyState, Metric, ScoreRing, SectionCard, StateBanner } from '@/components/common';
 import { SubNav } from '@/components/SubNav';
 import { FieldSelect } from '@/components/FieldSelect';
 import { Button } from '@/components/ui/button';
@@ -402,23 +402,31 @@ function clauseTitle(section: string) {
 function WeightedAnalysisCard({ model, clauses }: { model: AcademicModel; clauses: { section?: string; summary?: string; sourceUrl?: string }[] }) {
   const { policy } = model;
   return (
-    <SectionCard
-      title="加权分析"
-      description={policy.year ? `${policy.collegeName} ${policy.year} 届推免细则` : "通用估算"}
-      accent="academic"
-    >
-      <div>
-        {clauses.length ? <div>
-          <ul className="grid gap-x-6 gap-y-3 sm:grid-cols-2">{clauses.map((clause, index) => <li key={index} className="border-t border-line/60 pt-2">
-            <h4 className="text-sm font-medium">
-              {clause.sourceUrl
-                ? <a className="underline underline-offset-4" href={clause.sourceUrl} target="_blank" rel="noreferrer">{clauseTitle(clause.section ?? '细则原文')}</a>
-                : clauseTitle(clause.section ?? '')}
-            </h4>
-            {clause.summary ? <p className="mt-1 text-xs leading-5 text-ink-2">{clause.summary}</p> : null}
-          </li>)}</ul>
-        </div> : <p className="text-sm text-ink-2">暂无适用条款</p>}
-      </div>
+    <SectionCard title="加权分析" accent="academic">
+      {clauses.length ? (
+        <ul className="divide-y divide-line border-t border-line">
+          {clauses.map((clause, index) => (
+            <li key={index}>
+              <details>
+                <DisclosureSummary className="min-h-14 px-1 py-3 text-[20px] leading-7">
+                  {clauseTitle(clause.section || '细则原文')}
+                </DisclosureSummary>
+                <div className="space-y-3 px-1 pb-5 text-base leading-7 wrap-anywhere">
+                  {clause.summary ? <p>{clause.summary}</p> : null}
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-ink-2">
+                    <span>{policy.year ? `${policy.collegeName} ${policy.year} 届推免细则` : "通用估算"}</span>
+                    {clause.sourceUrl ? (
+                      <a className="underline underline-offset-4" href={clause.sourceUrl} target="_blank" rel="noreferrer">
+                        查看原文
+                      </a>
+                    ) : null}
+                  </div>
+                </div>
+              </details>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="text-base text-ink-2">暂无适用条款</p>}
     </SectionCard>
   );
 }

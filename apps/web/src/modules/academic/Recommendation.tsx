@@ -79,7 +79,7 @@ function PolicyRewards({ policy }: { policy: PolicyRecord }) {
 export function RecommendationPage() {
   const { api, account } = useApp();
   const { record } = useProfile();
-  const [year, setYear] = useState('');
+  const [year, setYear] = useState<string>();
   const [selected, setSelected] = useState('');
   const cohort = record ? selected || String(record.targetCohort) : '';
   const scope = JSON.stringify([account?.id, record?.college, record?.major, cohort]);
@@ -96,9 +96,9 @@ export function RecommendationPage() {
       <SubNav group="academic" />
     </header>
     <section className="border border-line bg-card px-4 py-4">
-      <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => { event.preventDefault(); setSelected(year || cohort); }}>
-        <Label className="flex flex-col items-start gap-1.5">查询届别
-          <Input className="w-36" type="number" min={1900} max={9999} required value={year || cohort}
+      <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => { event.preventDefault(); setSelected(year ?? cohort); }}>
+        <Label className="flex min-w-0 flex-col items-start gap-1.5 max-sm:flex-1">查询届别
+          <Input className="sm:w-36" type="number" inputMode="numeric" min={1900} max={9999} required value={year ?? cohort}
             onChange={(event) => setYear(event.target.value)} />
         </Label>
         <Button>查询规则</Button>

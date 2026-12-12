@@ -51,7 +51,7 @@ function TopNav({ openChat }: WorkspaceOutlet) {
         ))}
       </nav>
       <div className="ml-auto flex items-center gap-2">
-        <Button type="button" variant="ghost" size="icon" aria-label="打开星伴" aria-current={pathname === '/app/chat' ? 'page' : undefined}
+        <Button type="button" variant="ghost" size="icon" aria-label="打开星伴"
           onClick={() => openChat()}><MessageSquare /></Button>
         <Button asChild variant="ghost" size="icon" aria-label="通知">
           <NavLink to="/app/notifications"><Bell /></NavLink></Button>
@@ -121,23 +121,28 @@ export function AppShell() {
     const root = document.documentElement;
     if (!chatFullWidth) return;
     root.classList.add('chat-locked');
-    // 部分移动浏览器弹出键盘时只缩小 visualViewport，布局视口仍是原高。
+    // 手机键盘可能只缩小可视视口，100dvh 仍包含键盘下方的区域。
     const viewport = window.visualViewport;
-    const resize = () => {
-      if (!viewport || viewport.scale !== 1) return;
-      root.style.setProperty('--chat-height', `${viewport.height}px`);
-      root.style.setProperty('--chat-top', `${viewport.offsetTop}px`);
-      root.classList.toggle('chat-keyboard', window.innerHeight - viewport.height > 120);
-    };
-    resize();
-    viewport?.addEventListener('resize', resize);
-    viewport?.addEventListener('scroll', resize);
+    function resetViewport() {
+      root.classList.remove('chat-keyboard');
+      root.style.removeProperty('--chat-visible-height');
+      root.style.removeProperty('--chat-visible-top');
+    }
+    function fitKeyboard() {
+      if (viewport && viewport.scale === 1 && window.innerHeight - viewport.height > 100) {
+        root.classList.add('chat-keyboard');
+        root.style.setProperty('--chat-visible-height', `${viewport.height}px`);
+        root.style.setProperty('--chat-visible-top', `${viewport.offsetTop}px`);
+      } else resetViewport();
+    }
+    fitKeyboard();
+    viewport?.addEventListener('resize', fitKeyboard);
+    viewport?.addEventListener('scroll', fitKeyboard);
     return () => {
-      viewport?.removeEventListener('resize', resize);
-      viewport?.removeEventListener('scroll', resize);
-      root.classList.remove('chat-locked', 'chat-keyboard');
-      root.style.removeProperty('--chat-height');
-      root.style.removeProperty('--chat-top');
+      viewport?.removeEventListener('resize', fitKeyboard);
+      viewport?.removeEventListener('scroll', fitKeyboard);
+      resetViewport();
+      root.classList.remove('chat-locked');
     };
   }, [chatFullWidth]);
 

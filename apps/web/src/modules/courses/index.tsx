@@ -261,9 +261,9 @@ export function CoursesPage() {
               <li key={course.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 first:pt-1 last:pb-1">
                 <div className="min-w-0">
                   <p className="wrap-anywhere text-base leading-6 font-medium">{course.name}</p>
-                  <p className="meta-zh mt-1">{[course.instructor, course.term, course.code].filter(Boolean).join(' · ')}</p>
+                  <p className="meta-zh mt-1 wrap-anywhere">{[course.instructor, course.term, course.code].filter(Boolean).join(' · ')}</p>
                 </div>
-                <div className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-1">
+                <div className="flex max-w-full flex-wrap items-center gap-2 sm:gap-3">
                   {course.extracurricular ? <Badge variant="outline">课外必修</Badge> : null}
                   <span className="meta-zh tabular">{course.credits ? `${course.credits} 学分`
                     : course.creditCandidate !== undefined ? `冰岩参考 ${course.creditCandidate} 学分` : '学分待核对'}</span>
