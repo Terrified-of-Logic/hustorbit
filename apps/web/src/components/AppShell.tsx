@@ -21,9 +21,9 @@ import {
 const NAV = [
   { to: '/app/home', label: '首页', icon: House, color: 'var(--home)' },
   { to: '/app/courses', label: '课程', icon: BookOpen, color: 'var(--course)' },
-  { to: '/app/academic', label: '学业', icon: GraduationCap, color: 'var(--academic)' },
+  { to: '/app/academic', label: '学业', icon: GraduationCap, color: 'var(--academic)', match: ['/app/academic', '/app/recommendation'] },
   // 比赛默认进「我参加的比赛」，但赛事和组队也算在比赛这一栏里高亮
-  { to: '/app/competitions/joined', label: '比赛', icon: Trophy, color: 'var(--competition)', match: ['/app/competitions', '/app/teams'] },
+  { to: '/app/competitions/joined', label: '比赛', icon: Trophy, color: 'var(--competition)', match: ['/app/competitions', '/app/teams', '/app/plan'] },
 ];
 
 function navActive(pathname: string, item: (typeof NAV)[number]) {
@@ -51,7 +51,7 @@ function TopNav({ openChat }: WorkspaceOutlet) {
         ))}
       </nav>
       <div className="ml-auto flex items-center gap-2">
-        <Button type="button" variant="ghost" size="icon" aria-label="打开星伴"
+        <Button type="button" variant="ghost" size="icon" aria-label="打开星伴" aria-current={pathname === '/app/chat' ? 'page' : undefined}
           onClick={() => openChat()}><MessageSquare /></Button>
         <Button asChild variant="ghost" size="icon" aria-label="通知">
           <NavLink to="/app/notifications"><Bell /></NavLink></Button>
@@ -89,12 +89,13 @@ function MobileNav() {
   const { pathname } = useLocation();
   return (
     <nav
-      className="site-mobile-nav fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-line bg-card lg:hidden"
+      className="site-mobile-nav fixed inset-x-0 bottom-0 z-40 grid grid-flow-col auto-cols-fr border-t border-line bg-card lg:hidden"
       aria-label="工作区导航"
     >
       {NAV.map((item) => {
         const Icon = item.icon;
         return <Link key={item.to} to={item.to} aria-current={navActive(pathname, item) ? 'page' : undefined}
+          style={{ '--nav-accent': item.color } as CSSProperties}
           className="site-nav-link min-h-14 flex-col gap-0.5 px-0.5 text-xs">
           <Icon aria-hidden="true" className="size-4" />
           <span>{item.label}</span>
@@ -118,8 +119,26 @@ export function AppShell() {
   // 星伴页固定在视口内，禁止整页滚动；离开时还原。
   useEffect(() => {
     const root = document.documentElement;
-    root.classList.toggle('chat-locked', chatFullWidth);
-    return () => { root.classList.remove('chat-locked'); };
+    if (!chatFullWidth) return;
+    root.classList.add('chat-locked');
+    // 部分移动浏览器弹出键盘时只缩小 visualViewport，布局视口仍是原高。
+    const viewport = window.visualViewport;
+    const resize = () => {
+      if (!viewport || viewport.scale !== 1) return;
+      root.style.setProperty('--chat-height', `${viewport.height}px`);
+      root.style.setProperty('--chat-top', `${viewport.offsetTop}px`);
+      root.classList.toggle('chat-keyboard', window.innerHeight - viewport.height > 120);
+    };
+    resize();
+    viewport?.addEventListener('resize', resize);
+    viewport?.addEventListener('scroll', resize);
+    return () => {
+      viewport?.removeEventListener('resize', resize);
+      viewport?.removeEventListener('scroll', resize);
+      root.classList.remove('chat-locked', 'chat-keyboard');
+      root.style.removeProperty('--chat-height');
+      root.style.removeProperty('--chat-top');
+    };
   }, [chatFullWidth]);
 
   // 长页跳短页时浏览器保留旧 scrollY，标题会落在视口外；hash 跳转由目标页自己滚。

@@ -20,7 +20,7 @@ export function PublicHeader() {
 
   return (
     <SiteHeader>
-      <nav aria-label="网站导航" className="ml-auto flex items-center gap-1 sm:gap-2">
+      <nav aria-label="网站导航" className="ml-auto flex items-center gap-1 max-sm:text-sm sm:gap-2">
         <NavLink to="/competitions" className="site-nav-link px-2 sm:px-3">
           公开竞赛
         </NavLink>

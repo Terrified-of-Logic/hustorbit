@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { cn } from 'cn';
 import { Copy, FileUp, Image as ImageIcon, Maximize2, Paperclip, Pencil, Send, Sparkles, Square, Trash2, X } from 'lucide-react';
 import { Link } from 'react-router';
@@ -20,7 +20,7 @@ function isWebLink(value: string) {
   try { return ['http:', 'https:'].includes(new URL(value).protocol); } catch { return false; }
 }
 
-export function ChatPanel({ modal = false, onExpand, page = false, className }: { modal?: boolean; onExpand?: (trigger: HTMLButtonElement) => void; page?: boolean; className?: string }) {
+export function ChatPanel({ modal = false, onExpand, page = false, className, headerActions }: { headerActions?: ReactNode; modal?: boolean; onExpand?: (trigger: HTMLButtonElement) => void; page?: boolean; className?: string }) {
   const { items } = useCandidates();
   const { consent, personalization, profileRecord } = useApp();
   const incompleteProfile = !profileRecord || !profileRecord.interests.length || profileRecord.weeklyHours == null
@@ -61,11 +61,12 @@ export function ChatPanel({ modal = false, onExpand, page = false, className }: 
 
   return (
     <section aria-labelledby={headingID} data-accent="star" className={cn('dashboard-panel chat-panel', modal && 'chat-panel-full', className)}>
-      <header className={cn('dashboard-panel-header', page && 'hidden')}>
+      <header className="dashboard-panel-header">
         <h2 id={headingID} className="flex min-w-0 items-center gap-2 text-base font-semibold">
           <Sparkles aria-hidden className="size-4 shrink-0" style={{ color: 'var(--warning-ink)' }} />星伴
         </h2>
         <div className="ml-auto flex shrink-0 items-center gap-1">
+          {headerActions}
           {messages.length ? <Button variant="ghost" size="icon-sm" aria-label="清除对话" title="清除对话"
             disabled={!canSend} onClick={() => void clear()}><Trash2 /></Button> : null}
           {modal ? <DialogClose asChild>
@@ -86,7 +87,7 @@ export function ChatPanel({ modal = false, onExpand, page = false, className }: 
               <p className="text-base font-medium">今天想聊什么？</p>
               <div className="flex flex-wrap gap-2">
                 {prompts.map(({ question }) => (
-                  <Button key={question} variant="outline" size="sm" className="h-auto justify-start px-2 py-1.5 text-left text-sm whitespace-normal"
+                  <Button key={question} variant="outline" size="sm" className="h-auto max-w-full justify-start px-2 py-1.5 text-left text-sm whitespace-normal"
                     disabled={!canSend} onClick={() => { setInput(question); composer.current?.focus(); }}>
                     {question}
                   </Button>
@@ -152,12 +153,10 @@ export function ChatPanel({ modal = false, onExpand, page = false, className }: 
                   <Button asChild variant="outline" size="sm" className="chat-round">
                     <Link to="/app/account#ai-profile">{items?.length ? `${items.length} 项画像建议` : 'AI 权限'}</Link>
                   </Button>
-                  {messages.length ? <Button type="button" variant="outline" size="sm" className="chat-round"
-                    disabled={!canSend} onClick={() => void clear()}>清除对话</Button> : null}
                 </>}
               </div>
               <div className="flex items-center gap-2">
-                {attachMenu}
+                {!editing && attachMenu}
                 {editing ? <>
                   <Button type="button" variant="outline" className="chat-round" onClick={() => { setEditing(null); setInput(''); }}>取消</Button>
                   <Button type="submit" className="chat-round" disabled={!canSend || !input.trim()}>发送</Button>

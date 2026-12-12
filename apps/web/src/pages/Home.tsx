@@ -45,7 +45,7 @@ function AcademicProgress({ progress, loading, courses }: { progress: HomeData['
   return (
     <DashboardPanel title="学业进度" accent="academic" action={<DashboardLink to="/app/academic">查看</DashboardLink>}>
       {progress ? <>
-        <div className="flex items-baseline justify-between gap-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-sm">已修学分 <strong className="ml-1 text-[30px] font-semibold text-academic tabular-nums">{credit.format(progress.earned)}</strong></p>
           <p className="text-sm text-ink-2">{progress.gap ? `差 ${credit.format(progress.gap)} 学分` : '已达学分门槛'}</p>
         </div>
@@ -117,7 +117,7 @@ export function HomePage() {
   }
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-4 sm:space-y-8 lg:space-y-10">
       <DashboardHero
         eyebrow={<>
           <span>{workday.format(new Date())}</span>
@@ -139,13 +139,13 @@ export function HomePage() {
               fill="var(--home)" />
           </svg>}
           action={<DashboardLink to="/app/academic">加权分析</DashboardLink>}>
-          {composite ? <p className="flex flex-wrap items-baseline justify-center gap-x-2 gap-y-1 text-[clamp(24px,2.5vw,36px)] leading-none tabular-nums">
+          {composite ? <p className="flex flex-wrap items-baseline justify-center gap-x-1 gap-y-1 text-[clamp(16px,5vw,24px)] sm:gap-x-2 sm:text-[clamp(24px,2.5vw,36px)] leading-none tabular-nums">
             <span>{score(weighted.weighted, precision)}</span>
             <span className="text-ink-2">× 0.9</span>
             <span className="text-ink-2">+</span>
             <span style={{ color: 'var(--competition)' }}>{composite.bonus}</span>
             <span className="text-ink-2">=</span>
-            <span className="text-[clamp(30px,3vw,44px)] font-semibold">{composite.total.toFixed(2)}</span>
+            <span className="text-[clamp(20px,6vw,30px)] sm:text-[clamp(30px,3vw,44px)] font-semibold">{composite.total.toFixed(2)}</span>
           </p> : <p className="text-sm text-ink-2">有了已出分课程后计算</p>}
         </DashboardPanel>
 

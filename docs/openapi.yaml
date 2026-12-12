@@ -1026,7 +1026,7 @@ components:
         college: { type: string, description: 学院中文名，和内容数据一致 }
         major: { type: string }
         enrollmentYear: { type: integer, minimum: 2000, maximum: 2100 }
-        grade: { type: string, enum: [大一, 大二, 大三, 大四] }
+        grade: { type: string, readOnly: true, enum: [大一, 大二, 大三, 大四], description: 根据入学年份推算，每年北京时间 9 月 1 日升年级，最高大四 }
         targetCohort: { type: integer, description: 推免届别（毕业年份） }
         interests: { type: array, maxItems: 8, uniqueItems: true, items: { type: string } }
         competitionExperience: { type: string, maxLength: 500 }

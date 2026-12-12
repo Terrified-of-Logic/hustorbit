@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { ArrowLeft, MessageSquarePlus, MoreHorizontal, Pencil, Pin, Share2, Trash2 } from 'lucide-react';
+import { ArrowLeft, History, MessageSquarePlus, MoreHorizontal, Pencil, Pin, Share2, Trash2 } from 'lucide-react';
 import { useAgentChat } from '@/app/agent-chat';
 import { describeError } from '@/app/api';
 import { useResource } from '@/app/resources';
@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 
 interface ChatSession {
   sessionId: string;
@@ -68,6 +69,7 @@ export function ChatPage() {
   const [renaming, setRenaming] = useState<ChatSession | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
   const [deleting, setDeleting] = useState<ChatSession | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const [deleteError, setDeleteError] = useState('');
@@ -97,6 +99,7 @@ export function ChatPage() {
   }, [sessions.data, prefs.pinned]);
 
   function openSession(id: string) {
+    setHistoryOpen(false);
     if (id === sessionId) return;
     navigate(`/app/chat?session=${encodeURIComponent(id)}`);
   }
@@ -136,60 +139,81 @@ export function ChatPage() {
     }
   }
 
+  const history = (
+    <>
+      {sessions.loading ? <p className="chat-sidebar-label">正在读取对话…</p> : null}
+      {sessions.error ? <p role="alert" className="chat-sidebar-label text-destructive">
+        {sessions.error} <Button size="sm" variant="outline" onClick={sessions.reload}>重试</Button>
+      </p> : null}
+      {sessions.data && !sessions.data.items.length ? <p className="chat-sidebar-label">还没有历史对话</p> : null}
+
+      {groups.map(([label, items]) => (
+        <div className="chat-sidebar-section" key={label}>
+          <p className="chat-sidebar-label">{label}</p>
+          {items.map((session) => {
+            const title = titleOf(session);
+            const active = session.sessionId === sessionId;
+            return (
+              <div className={active ? 'chat-sidebar-row is-active' : 'chat-sidebar-row'} key={session.sessionId}>
+                <button type="button" className="chat-sidebar-item" title={title} onClick={() => openSession(session.sessionId)}>
+                  {title}
+                </button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button type="button" variant="ghost" size="icon-sm" className="chat-sidebar-more"
+                      aria-label={`管理对话 ${title}`}>
+                      <MoreHorizontal aria-hidden className="size-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-40">
+                    <DropdownMenuItem className="gap-2" onSelect={() => { setRenaming(session); setRenameDraft(title); }}>
+                      <Pencil aria-hidden className="size-4" />重命名
+                    </DropdownMenuItem>
+                    <DropdownMenuItem className="gap-2" onSelect={() => togglePin(session)}>
+                      <Pin aria-hidden className="size-4" />{prefs.pinned.includes(session.sessionId) ? '取消置顶' : '置顶'}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem disabled className="gap-2">
+                      <Share2 aria-hidden className="size-4" />分享
+                      <span className="ml-auto text-xs text-ink-2">暂未开放</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem variant="destructive" className="gap-2" onSelect={() => { setDeleteError(''); setDeleting(session); }}>
+                      <Trash2 aria-hidden className="size-4" />删除
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            );
+          })}
+        </div>
+      ))}
+    </>
+  );
+
+  const mobileActions = (
+    <div className="flex items-center gap-1 lg:hidden">
+      <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
+        <SheetTrigger asChild>
+          <Button variant="ghost" size="sm"><History aria-hidden />历史对话</Button>
+        </SheetTrigger>
+        <SheetContent side="left" aria-describedby={undefined} className="w-full! max-w-sm! gap-0">
+          <SheetHeader className="border-b pr-14"><SheetTitle>历史对话</SheetTitle></SheetHeader>
+          <div className="min-h-0 flex-1 overflow-y-auto p-3">{history}</div>
+        </SheetContent>
+      </Sheet>
+      <Button variant="ghost" size="icon-sm" aria-label="开启新对话" onClick={startNew}>
+        <MessageSquarePlus aria-hidden />
+      </Button>
+    </div>
+  );
+
   return (
     <div className="chat-workspace">
       <aside className="chat-sidebar" aria-label="星伴会话">
         <Button variant="outline" className="chat-new-chat" onClick={startNew}>
           <MessageSquarePlus aria-hidden className="size-4" />开启新对话
         </Button>
-
-        {sessions.loading ? <p className="chat-sidebar-label">正在读取对话…</p> : null}
-        {sessions.error ? <p role="alert" className="chat-sidebar-label text-destructive">
-          {sessions.error} <Button size="sm" variant="outline" onClick={sessions.reload}>重试</Button>
-        </p> : null}
-        {sessions.data && !sessions.data.items.length ? <p className="chat-sidebar-label">还没有历史对话</p> : null}
-
-        {groups.map(([label, items]) => (
-          <div className="chat-sidebar-section" key={label}>
-            <p className="chat-sidebar-label">{label}</p>
-            {items.map((session) => {
-              const title = titleOf(session);
-              const active = session.sessionId === sessionId;
-              return (
-                <div className={active ? 'chat-sidebar-row is-active' : 'chat-sidebar-row'} key={session.sessionId}>
-                  <button type="button" className="chat-sidebar-item" title={title} onClick={() => openSession(session.sessionId)}>
-                    {title}
-                  </button>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button type="button" variant="ghost" size="icon-sm" className="chat-sidebar-more"
-                        aria-label={`管理对话 ${title}`}>
-                        <MoreHorizontal aria-hidden className="size-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-40">
-                      <DropdownMenuItem className="gap-2" onSelect={() => { setRenaming(session); setRenameDraft(title); }}>
-                        <Pencil aria-hidden className="size-4" />重命名
-                      </DropdownMenuItem>
-                      <DropdownMenuItem className="gap-2" onSelect={() => togglePin(session)}>
-                        <Pin aria-hidden className="size-4" />{prefs.pinned.includes(session.sessionId) ? '取消置顶' : '置顶'}
-                      </DropdownMenuItem>
-                      <DropdownMenuItem disabled className="gap-2">
-                        <Share2 aria-hidden className="size-4" />分享
-                        <span className="ml-auto text-xs text-ink-2">暂未开放</span>
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem variant="destructive" className="gap-2" onSelect={() => { setDeleteError(''); setDeleting(session); }}>
-                        <Trash2 aria-hidden className="size-4" />删除
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </div>
-              );
-            })}
-          </div>
-        ))}
-
+        {history}
         <div className="chat-sidebar-footer">
           <Link to="/app/home" className="inline-flex items-center gap-1.5 text-sm underline-offset-4 hover:underline">
             <ArrowLeft aria-hidden className="size-4" />返回工作台
@@ -202,7 +226,7 @@ export function ChatPage() {
       </aside>
 
       <section className="chat-main" aria-label="星伴对话">
-        <ChatPanel className="chat-panel-page" page />
+        <ChatPanel key={sessionId} className="chat-panel-page" page headerActions={mobileActions} />
       </section>
 
       <Dialog open={renaming !== null} onOpenChange={(open) => { if (!open) setRenaming(null); }}>

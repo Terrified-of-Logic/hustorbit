@@ -67,8 +67,8 @@ function PolicyRewards({ policy }: { policy: PolicyRecord }) {
       onChange={(event) => setQuery(event.target.value)} /> : null}
     {rules.length ? <>
       {visible.length ? <ul aria-label="奖励加分条目" className="max-h-[min(62dvh,44rem)] divide-y overflow-y-auto pr-2">
-        {visible.map((rule) => <li key={rule.code} className="grid grid-cols-[5rem_minmax(0,1fr)] items-start gap-x-5 py-5">
-          <span className="text-[24px] leading-8 font-medium tabular text-ink">{rule.code}</span>
+        {visible.map((rule) => <li key={rule.code} className="grid min-w-0 items-start gap-x-5 gap-y-1 py-4 wrap-anywhere sm:grid-cols-[5rem_minmax(0,1fr)] sm:py-5">
+          <span className="text-xl leading-7 font-medium tabular text-ink sm:text-[24px] sm:leading-8">{rule.code}</span>
           <div><h3 className="text-base font-medium">{rule.name}</h3><RuleSummary text={rule.summary} /></div>
         </li>)}
       </ul> : <p role="status">未找到符合条件的加分项目。</p>}

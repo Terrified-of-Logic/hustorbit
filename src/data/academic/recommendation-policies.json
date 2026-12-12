@@ -141,6 +141,41 @@
       ]
     },
     {
+      "id": "pol-basic-medicine-2027",
+      "college": "基础医学院",
+      "cohort": 2027,
+      "status": "published",
+      "includedCategories": [
+        "必修"
+      ],
+      "precision": 2,
+      "verifiedAt": "2026-12-12",
+      "clauses": [
+        {
+          "sourceId": "pol-basic-medicine-2027",
+          "sourceUrl": "https://jcyxy.tjmu.edu.cn/info/1573/9987.htm",
+          "section": "实施细则第三节，第 2 页",
+          "summary": "前四年学分达标，补考或重修后无不及格，专业加权排名前 50%，通过大学外语四级。"
+        },
+        {
+          "sourceId": "pol-basic-medicine-2027",
+          "sourceUrl": "https://jcyxy.tjmu.edu.cn/info/1573/9987.htm",
+          "section": "四、推免工作安排，第 2 页",
+          "summary": "前四年必修课按补考、重修前的首次成绩加权。综合成绩为加权平均成绩的 90% 加奖励分。"
+        }
+      ],
+      "rewardSource": {
+        "sourceId": "pol-basic-medicine-2027",
+        "sourceUrl": "https://jcyxy.tjmu.edu.cn/info/1573/9987.htm",
+        "section": "附件《基础医学院推免生奖励加分项目细则》"
+      },
+      "rewardNotes": [
+        "奖励分直接计入综合成绩，最高 10 分。"
+      ],
+      "firstAcademicYears": 4,
+      "retake": "采用首次修读成绩"
+    },
+    {
       "id": "pol-civil-2027",
       "college": "土木与水利工程学院",
       "cohort": 2027,
@@ -741,6 +776,39 @@
       ]
     },
     {
+      "id": "pol-foreign-2027",
+      "college": "外国语学院",
+      "cohort": 2027,
+      "status": "published",
+      "includedCategories": [],
+      "precision": 2,
+      "verifiedAt": "2026-12-12",
+      "clauses": [
+        {
+          "sourceId": "pol-foreign-2027",
+          "sourceUrl": "https://sfl.hust.edu.cn/info/1028/8352.htm",
+          "section": "二、推免生推荐条件",
+          "summary": "限 2027 届。前三年学分达标，补考重修后无不及格，加权排名在年级或专业前 50%。各语种另有等级考试要求。"
+        },
+        {
+          "sourceId": "pol-foreign-2027",
+          "sourceUrl": "https://sfl.hust.edu.cn/info/1028/8352.htm",
+          "section": "四、推免生推荐考核要求",
+          "summary": "前三年必修及专业选修按首次考试成绩加权，排除公选课和计划外课程。获批缓考按缓考成绩，交流成绩按学院认定办法处理。"
+        }
+      ],
+      "rewardSource": {
+        "sourceId": "pol-foreign-2027",
+        "sourceUrl": "https://sfl.hust.edu.cn/info/1028/8352.htm",
+        "section": "附件 3 奖励加分项目汇总表"
+      },
+      "rewardNotes": [
+        "仅适用于 2027 届。加权平均成绩加奖励分，奖励分最高 10 分且不超过综合成绩的 10%，综合成绩最高 99.9 分。封顶同分时按第四节比较原始分值。"
+      ],
+      "firstAcademicYears": 3,
+      "retake": "采用首次修读成绩"
+    },
+    {
       "id": "pol-law-2023",
       "college": "法学院",
       "cohort": 2023,
@@ -873,6 +941,64 @@
           "competitionId": "college-math-contest"
         }
       ]
+    },
+    {
+      "id": "pol-management-2027",
+      "college": "管理学院",
+      "cohort": 2027,
+      "status": "published",
+      "includedCategories": [],
+      "precision": 2,
+      "verifiedAt": "2026-12-12",
+      "clauses": [
+        {
+          "sourceId": "pol-management-2027",
+          "sourceUrl": "https://cm.hust.edu.cn/info/2231/38430.htm",
+          "section": "附件 6 管理学院推免加分奖励细则，表末说明",
+          "summary": "奖励项目分级计分。院表未列的竞赛需核对校级项目表，由学院专家组审核同类项目认定。"
+        }
+      ],
+      "rewardSource": {
+        "sourceId": "pol-management-2027",
+        "sourceUrl": "https://cm.hust.edu.cn/info/2231/38430.htm",
+        "section": "附件 6 管理学院推免加分奖励细则"
+      },
+      "rewardNotes": [
+        "A 级满分 10 分，B 级最高 5 分，C 级最高 2 分。获奖等级和团队成员顺位须按具体项目核对。"
+      ]
+    },
+    {
+      "id": "pol-nursing-2027",
+      "college": "护理学院",
+      "cohort": 2027,
+      "status": "published",
+      "includedCategories": [],
+      "precision": 2,
+      "verifiedAt": "2026-12-12",
+      "clauses": [
+        {
+          "sourceId": "pol-nursing-2027",
+          "sourceUrl": "https://huli.tjmu.edu.cn/info/1076/2319.htm",
+          "section": "三、推免生推荐条件",
+          "summary": "完成前三年培养计划学分，补考或重修后无不及格，加权排名在年级或专业前 50%，通过大学外语四级。"
+        },
+        {
+          "sourceId": "pol-nursing-2027",
+          "sourceUrl": "https://huli.tjmu.edu.cn/info/1076/2319.htm",
+          "section": "四、推免生选拔工作安排",
+          "summary": "以重修或补考前的首次成绩计算学业加权。综合成绩为加权平均成绩的 90% 加奖励分。"
+        }
+      ],
+      "rewardSource": {
+        "sourceId": "pol-nursing-2027",
+        "sourceUrl": "https://huli.tjmu.edu.cn/info/1076/2319.htm",
+        "section": "四、推免生选拔工作安排"
+      },
+      "rewardNotes": [
+        "奖励分合计不超过 10 分。具体项目按校本〔2021〕30 号和护理学院项目汇总表审核，院级明细表待核实。"
+      ],
+      "firstAcademicYears": 3,
+      "retake": "采用首次修读成绩"
     },
     {
       "id": "pol-stomatology-2027",

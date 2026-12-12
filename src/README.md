@@ -11,7 +11,7 @@
 ## 目录
 
 ```text
-src/
+.
 ├── apps/web/
 │   ├── src/app/          # 会话、API、数据资源、画像候选
 │   ├── src/components/   # AppShell、页面骨架、品牌与星轨组件
@@ -20,8 +20,8 @@ src/
 │   └── src/lib/          # 格式化工具
 ├── packages/rules/       # 推荐、资格、加权、推演、进度、复习优先级
 ├── packages/data/        # 学院、示例竞赛、示例课程、示例政策
-├── backend/              # Go API、鉴权、冰岩透传、AI、数据导入
-└── data/                 # 可导入的竞赛目录与学业演示样本
+├── src/backend/          # Go API、鉴权、冰岩透传、AI、数据导入
+└── src/data/             # 可导入的竞赛目录与学业演示样本
 ```
 
 ## 架构
@@ -74,7 +74,7 @@ src/
 - 内容导入：
 
 ```bash
-cd backend
+cd src/backend
 go run . import-competitions ../data/competitions
 go run . import-academic ../data/academic/physics-pilot.json
 ```
@@ -85,7 +85,6 @@ go run . import-academic ../data/academic/physics-pilot.json
 ## 本地命令
 
 ```bash
-cd src
 pnpm install --frozen-lockfile
 pnpm --filter @hustorbit/web dev
 pnpm --filter @hustorbit/web build
@@ -104,4 +103,4 @@ go vet ./...
 - 冰岩连接依赖用户自己的 API Key；未连接时课表、已修、课程搜索和评价不可用。
 - 成绩必须手动录入或 CSV 导入；上游没有成绩字段。
 
-联调步骤见 [验收记录](docs/qa/README.md)，接口见 [OpenAPI](docs/openapi.yaml)。
+启动与联调见 [仓库说明](../README.md)，接口见 [OpenAPI](../docs/openapi.yaml)。

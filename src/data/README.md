@@ -1,6 +1,6 @@
 # 随仓数据
 
-本目录包含可直接导入的竞赛目录和学业演示样本。竞赛数据同步自 [hustorbit-data 4811043](https://github.com/Terrified-of-Logic/hustorbit-data/commit/4811043)。
+本目录包含可直接导入的竞赛目录和学业演示样本。竞赛数据同步自 [hustorbit-data e32ec65](https://github.com/Terrified-of-Logic/hustorbit-data/commit/e32ec65)。
 
 ## 内容
 
@@ -8,7 +8,19 @@
 - `academic/physics-pilot.json`：物理学院 2026 级培养方案和 2027 届学业口径样本。
 - `academic/majors-pilot.json`：其余 6 个学院 11 个专业的 2026 级示例培养方案，以及计算机、人工智能两个学院的 2027 届推免细则样本。用于保证在画像里切换任意专业后，学业页仍有培养方案和进度可看。
 
-## 导入
+## 使用四个年级的正式数据
+
+将 hustorbit-data 与本仓库放在同一父目录。使用下列命令可按入学年加载 2023–2026 级培养方案及推免条款。两个培养方案包均需要导入。随仓的 recommendation-policies.json 可以单独更新推免条款。演示样本含同 ID 的模拟规则，请使用独立的演示数据库。
+
+```bash
+cd src/backend
+go run . import-academic ../../../hustorbit-data/data/academic/bundle-2023-2025.json
+go run . import-academic ../../../hustorbit-data/data/academic/bundle.json
+go run . import-academic ../data/academic/recommendation-policies.json
+go run . import-competitions ../data/competitions
+```
+
+## 导入演示样本
 
 ```bash
 cd src/backend

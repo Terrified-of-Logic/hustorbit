@@ -302,8 +302,27 @@
 }
 
 @media (max-width: 860px) {
+  .trail-hero .hero,
   .trail-hero .grid {
-    padding: 24px;
+    min-height: 100svh;
+  }
+
+  .trail-hero .grid {
+    padding: clamp(16px, 5vw, 24px);
+  }
+
+  .trail-hero .top {
+    gap: 12px;
+  }
+
+  .trail-hero .brand-mark {
+    width: clamp(56px, 16vw, 80px);
+    height: auto;
+  }
+
+  .trail-hero .top .author {
+    font-size: 14px;
+    letter-spacing: 0.06em;
   }
 
   .trail-hero .top .brand-lockup,
@@ -312,7 +331,7 @@
   }
 
   .trail-hero .top .rule {
-    min-width: 24px;
+    min-width: 0;
   }
 
   .trail-hero .mid {

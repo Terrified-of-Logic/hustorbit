@@ -98,17 +98,17 @@ export function AuthPage() {
       initial={reduce ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-      className="canvas-grain grid min-h-screen bg-paper lg:grid-cols-[1fr_1.1fr]"
+      className="canvas-grain grid min-h-dvh bg-paper lg:grid-cols-[1fr_1.1fr]"
     >
       <BrandPanel logoTo="/" />
-      <div className="site-canvas flex flex-col justify-center overflow-hidden px-6 py-10 sm:px-12 lg:px-20">
+      <div className="site-canvas flex flex-col justify-center overflow-hidden px-5 py-6 sm:py-10 sm:px-12 lg:px-20">
         <div aria-hidden="true" className="auth-art" />
         <div className="relative z-10 mx-auto w-full max-w-sm">
           <motion.div
             initial={reduce ? false : { opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="mb-10 lg:hidden"
+            className="mb-6 sm:mb-10 lg:hidden"
           >
             <Link to="/" aria-label="回到首页" className="inline-flex">
               <Logo />
@@ -127,7 +127,7 @@ export function AuthPage() {
             initial={reduce ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.18, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-8"
+            className="mt-5 sm:mt-8"
           >
             <Tabs
               value={mode}

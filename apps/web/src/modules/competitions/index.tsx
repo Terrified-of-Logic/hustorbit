@@ -166,19 +166,19 @@ export function CompetitionsPage() {
         <h1 className="h2 flex items-center gap-3">
           <span aria-hidden className="w-1.5 self-stretch min-h-10" style={{ backgroundColor: 'var(--competition)' }} />比赛
         </h1>
-        <SubNav group="competitions" />
+        {account ? <SubNav group="competitions" /> : null}
         {!account ? <Button asChild variant="outline" className="ml-auto"><Link to="/auth">登录保存计划</Link></Button> : null}
       </header>
       <div className="space-y-3 border border-line bg-card p-3 sm:p-4">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-start">
-          <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2 xl:flex">
-            <div className="relative min-w-0 sm:col-span-2 xl:min-w-40 xl:flex-1">
+          <div className="competition-filters grid min-w-0 flex-1 grid-cols-2 gap-2 xl:flex">
+            <div className="relative col-span-2 min-w-0 xl:min-w-40 xl:flex-1">
               <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-ink-2" />
               <Input aria-label="搜索比赛" placeholder="搜索比赛、主办方或方向" className="competition-search" value={query} onChange={(event) => setQuery(event.target.value)} />
             </div>
             {account ? <FieldSelect className="xl:w-auto xl:min-w-36" label="赛事范围" value={view} onChange={setView}
               options={[{ value: 'recognized', label: '本专业加分相关' }, { value: 'all', label: '全部比赛' }]} /> : null}
-            <FieldSelect className="xl:w-auto xl:min-w-36" label="按学年筛选" value={selectedYear} onChange={setYear}
+            <FieldSelect className={cn(!account && 'col-span-2', 'xl:w-auto xl:min-w-36')} label="按学年筛选" value={selectedYear} onChange={setYear}
               options={yearOptions} />
             <FieldSelect className="xl:w-auto xl:min-w-28" label="按组队方式筛选" value={team} onChange={setTeam}
               options={[{ value: '', label: '全部组队' }, { value: 'solo', label: '个人' }, { value: 'team', label: '组队' }]} />
@@ -186,7 +186,7 @@ export function CompetitionsPage() {
               options={[{ value: '', label: '全部级别' }, { value: '国际级', label: '国际级' }, { value: '国家级', label: '国家级' },
                 { value: '省级', label: '省级' }, { value: '校级', label: '校级' }, { value: '未识别', label: '未识别' }]} />
           </div>
-          <div role="group" aria-label="排序方式" className="flex shrink-0 items-center gap-1">
+          <div role="group" aria-label="排序方式" className="flex shrink-0 items-center gap-1 max-sm:*:flex-1">
             <Button variant="choice" aria-pressed={sort === 'default'} onClick={() => setSort('default')}>默认排序</Button>
             <Button variant="choice" aria-pressed={sort === 'time'} onClick={() => setSort('time')}>时间排序</Button>
           </div>
