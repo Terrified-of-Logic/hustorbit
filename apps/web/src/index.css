@@ -127,6 +127,11 @@
   --line: #a3937a;
   --line-strong: #857660;
   --card-border: #8f8068;
+  /* 卡片容器改用阴影分层：去掉 1px 边框后靠两层柔和阴影托住卡片底 */
+  --shadow-card: 0 1px 3px color-mix(in srgb, var(--ink) 9%, transparent),
+    0 12px 28px -12px color-mix(in srgb, var(--ink) 30%, transparent);
+  --shadow-card-hover: 0 3px 6px color-mix(in srgb, var(--ink) 11%, transparent),
+    0 18px 38px -12px color-mix(in srgb, var(--ink) 34%, transparent);
 
   /* 环境底：取自《Several Circles》画布背景的奶油，比原冷白暖、比纯土黄收敛 */
   --canvas-top: #faf3e9;
@@ -253,8 +258,9 @@
 
 [data-slot='card'] {
   --tw-ring-shadow: 0 0 #0000;
-  /* 卡片底和纸面只差 1.11:1，去掉 ring 后必须自己描边，否则无 accent 的卡片没有容器。 */
-  border: 1px solid var(--card-border);
+  /* 卡片底和纸面只差 1.11:1；不用描边，改用柔和投影把卡片托起来。 */
+  border: 0;
+  box-shadow: var(--shadow-card);
 }
 
 @layer components {
@@ -338,7 +344,19 @@
   .site-nav-link[aria-current='page'] {
     background-color: color-mix(in srgb, var(--nav-accent) 14%, transparent);
     color: var(--nav-accent);
-    box-shadow: inset 0 -2px var(--nav-accent);
+  }
+
+  /* 目录的左右切换：下划线在导航项之间滑动，页面内容不再整体位移 */
+  .site-nav-indicator {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 2px;
+    pointer-events: none;
+    transition:
+      transform 240ms var(--ease-out),
+      width 240ms var(--ease-out),
+      background-color 240ms ease;
   }
 
   .site-nav-link:focus-visible,
@@ -363,8 +381,12 @@
 
   .disclosure-surface { background-color: var(--card); }
   .disclosure-summary::-webkit-details-marker { display: none; }
-  .disclosure-summary:is(:hover, details[open] > *) {
-    background-color: var(--disclosure-active, var(--brand-soft));
+  .disclosure-summary {
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .disclosure-summary:hover {
+    background-color: var(--paper-2);
   }
   .disclosure-chevron { transition: transform var(--motion-base); }
   details[open] > .disclosure-summary > .disclosure-chevron { transform: rotate(180deg); }
@@ -386,7 +408,6 @@ input[type='checkbox']:focus-visible {
   .control-button[data-size^='icon'] {
     min-width: var(--control-row);
   }
-  [data-slot='slider'][data-orientation='horizontal'] { min-height: 40px; }
   [data-slot='slider-thumb'] {
     width: 20px;
     height: 20px;
@@ -434,6 +455,12 @@ input[type='checkbox']:focus-visible {
   text-transform: uppercase;
 }
 
+/* 登录 / onboarding 品牌面板的 kicker：比通用 kicker 大一号 */
+.brand-kicker {
+  font-size: 12px;
+  line-height: 18px;
+}
+
 .meta-zh {
   /* type-exempt: typography.md 的 small 角色就是 12/18 */
   font-family: var(--font-sans);
@@ -457,7 +484,6 @@ input[type='checkbox']:focus-visible {
 }
 
 .site-main {
-  overflow-wrap: anywhere;
   padding-block: clamp(16px, 2vw, 28px) 40px;
 }
 
@@ -555,25 +581,7 @@ input[type='checkbox']:focus-visible {
 }
 
 @media (max-width: 639px) {
-  :root { --site-gutter: clamp(12px, 4vw, 20px); }
   .auth-art { opacity: 0.65; }
-  [data-slot='card-header']:has([data-slot='card-action']) {
-    align-items: center;
-    gap: 8px;
-  }
-  [data-slot='card-description'] { grid-column: 1 / -1; }
-  [data-slot='card-action'] { grid-row: 1; align-self: center; }
-  [data-slot='card-header']:has([data-slot='card-action']) [data-slot='card-title'] {
-    font-size: 16px !important;
-    line-height: 24px !important;
-  }
-  [data-slot='sheet-content'] { padding-bottom: var(--mobile-nav-inset); }
-  [data-slot='switch']::after { inset-inline: -8px; }
-  [data-slot='dropdown-menu-item'] { min-height: 44px; }
-  [data-slot='dialog-content'] { max-width: calc(100% - 24px); }
-  .competition-filters [data-slot='select-trigger'] { padding-inline: 8px; gap: 4px; }
-  .competition-grid > [data-slot='card'] { min-height: 0; }
-  .competition-grid [data-slot='card-title'] { line-break: strict; }
 }
 
 .dashboard-hero {
@@ -693,7 +701,7 @@ input[type='checkbox']:focus-visible {
   top: clamp(20px, 3vw, 32px);
   left: clamp(20px, 4vw, 48px);
   color: color-mix(in srgb, var(--night-ink) 62%, transparent);
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.4;
 }
 
@@ -714,8 +722,9 @@ input[type='checkbox']:focus-visible {
 .dashboard-panel {
   --panel-accent: var(--brand);
   min-width: 0;
-  border: 1px solid color-mix(in srgb, var(--line) 64%, var(--paper));
+  border: 0;
   background: #fffcf5;
+  box-shadow: var(--shadow-card);
 }
 
 [data-accent='competition'] { --panel-accent: var(--competition); }
@@ -867,34 +876,11 @@ input[type='checkbox']:focus-visible {
 
 @media (max-width: 859px) {
   .dashboard-column { display: contents; }
-  .dashboard-top, .dashboard-columns { gap: 16px; }
-  .dashboard-hero {
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 16px;
-    min-height: 184px;
-  }
-  .dashboard-hero-art {
-    right: -12%;
-    height: 120%;
-    transform: translateY(-50%);
-    opacity: 0.4;
-  }
-  .dashboard-hero-eyebrow { position: relative; inset: auto; color: var(--night-ink); }
-  .dashboard-hero-copy { transform: none; }
-  .dashboard-hero .dashboard-hero-context { margin-top: 16px; gap: 4px 16px; }
-  .dashboard-hero .dashboard-hero-context > span { white-space: normal; }
-  .dashboard-hero-eyebrow, .dashboard-hero .dashboard-hero-context { font-size: 14px; }
 }
 
 @media (max-width: 639px) {
-  .dashboard-panel-header, .dashboard-panel-body, .dashboard-panel-stretch .dashboard-panel-body {
-    padding: 12px 14px;
-  }
-  .dashboard-row { min-height: 44px; }
-  .dashboard-panel-header a { min-height: 32px; }
-  .dashboard-columns .chat-panel { min-height: 0; height: clamp(360px, 54dvh, 440px); }
+  .dashboard-hero { min-height: 148px; padding: 16px; }
+  .dashboard-hero h1 { overflow-wrap: anywhere; }
   .site-art { opacity: 0.65; }
   .dashboard-metrics { gap: 8px; }
   .dashboard-metric > div:last-child { font-size: 20px; }
@@ -915,8 +901,64 @@ input[type='checkbox']:focus-visible {
   }
 }
 
-/* 比赛卡片：统一高度 + 更松的呼吸 */
-.competition-grid > * { min-height: 240px; }
+/* ---------- 落地页首屏：隐藏系统滚动条，右侧只留一根进度刻度 ---------- */
+html.landing-scroll {
+  scrollbar-width: none;
+}
+
+html.landing-scroll::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.scroll-rail {
+  position: fixed;
+  top: 50%;
+  right: 14px;
+  z-index: 30;
+  display: none;
+  width: 2px;
+  height: 112px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.scroll-rail-track {
+  position: absolute;
+  inset: 0;
+  background: rgba(42, 32, 28, 0.14);
+}
+
+.scroll-rail-thumb {
+  position: absolute;
+  inset: 0;
+  transform: scaleY(var(--scroll-progress, 0));
+  transform-origin: top center;
+  background: var(--ink-3);
+  transition: background-color var(--motion-base) var(--ease-out);
+}
+
+.scroll-rail[data-on-night='true'] .scroll-rail-track {
+  background: rgba(232, 226, 214, 0.16);
+}
+
+.scroll-rail[data-on-night='true'] .scroll-rail-thumb {
+  background: rgba(232, 226, 214, 0.62);
+}
+
+@media (min-width: 861px) {
+  .scroll-rail {
+    display: block;
+  }
+}
+
+@media (width >= 40rem) {
+  .competition-grid > * { min-height: 240px; }
+}
+@media (width < 40rem) {
+  .competition-grid [data-slot="card-title"] { font-size: 16px; line-height: 24px; overflow-wrap: anywhere; }
+  .competition-grid .control-button { flex: 1; min-height: 44px; }
+}
 
 .competition-grid [data-slot='card'][data-size='sm'] {
   --card-spacing: 16px;
@@ -928,7 +970,7 @@ input[type='checkbox']:focus-visible {
 
 /* ---- 顶带问候与上下文 ---- */
 .dashboard-hero h1 {
-  font-size: clamp(28px, 3.8vw, 50px);
+  font-size: clamp(30px, 3.8vw, 56px);
   line-height: 1.1;
 }
 
@@ -938,7 +980,7 @@ input[type='checkbox']:focus-visible {
   gap: 6px 26px;
   margin-top: 49px;
   color: color-mix(in srgb, var(--night-ink) 82%, transparent);
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.45;
 }
 
@@ -1028,8 +1070,8 @@ html.chat-locked body {
   overflow-x: hidden;
   overflow-y: auto;
   padding: 14px 12px;
-  border: 1px solid color-mix(in srgb, var(--line) 70%, var(--paper));
-  border-radius: 18px;
+  border: 0;
+  border-right: 1px solid color-mix(in srgb, var(--line) 70%, var(--paper));
   background: #fffcf5;
 }
 
@@ -1047,7 +1089,7 @@ html.chat-locked body {
   display: grid;
   gap: 8px;
   color: var(--ink-2);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
 }
 
@@ -1065,7 +1107,6 @@ html.chat-locked body {
   height: 44px;
   justify-content: center;
   gap: 8px;
-  border-radius: 12px;
   background: var(--card);
 }
 
@@ -1086,7 +1127,6 @@ html.chat-locked body {
 .chat-sidebar-item {
   overflow: hidden;
   padding: 8px 10px;
-  border-radius: 8px;
   color: var(--ink-2);
   font-size: 14px;
   line-height: 22px;
@@ -1116,7 +1156,6 @@ html.chat-locked body {
   min-width: 0;
   overflow: hidden;
   padding: 6px 8px;
-  border-radius: 8px;
   color: var(--ink);
   text-decoration: none;
   transition:
@@ -1144,7 +1183,7 @@ html.chat-locked body {
   place-items: center;
   background: var(--ink);
   color: var(--paper);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .chat-page-topbar {
@@ -1162,14 +1201,12 @@ html.chat-locked body {
   gap: 8px;
   padding: 10px 12px 8px;
   border: 1px solid color-mix(in srgb, var(--line) 70%, var(--ink));
-  border-radius: 20px;
   background: #fffefb;
 }
 
 /* 编辑态：卡片略大、留白更多，按钮排在右下 */
 .chat-composer-page.is-editing {
   padding: 14px 16px 12px;
-  border-radius: 22px;
 }
 
 /* 输入框聚焦不要出现蓝色描边 */
@@ -1188,7 +1225,7 @@ html.chat-locked body {
 }
 
 .chat-round {
-  border-radius: 999px;
+  border-radius: 0;
 }
 
 .chat-disclaimer {
@@ -1211,10 +1248,10 @@ html.chat-locked body {
   flex: 1;
   height: auto;
   min-height: 0;
-  /* 独立页整体是一张圆角矩形卡片 */
-  border: 1px solid color-mix(in srgb, var(--line) 70%, var(--paper));
-  border-radius: 18px;
+  /* 独立页整体是一张卡片：靠阴影和纸面分层 */
+  border: 0;
   background: #fffcf5;
+  box-shadow: var(--shadow-card);
   overflow: hidden;
 }
 
@@ -1240,7 +1277,6 @@ html.chat-locked body {
 .chat-user-bubble {
   max-width: min(680px, 92%);
   padding: 10px 14px;
-  border-radius: 18px;
   background: color-mix(in srgb, var(--competition) 9%, #fffcf5);
   color: var(--ink);
   line-height: 1.7;
@@ -1363,7 +1399,7 @@ html.chat-locked body {
   align-items: center;
   padding: 6px 10px;
   border: 1px solid var(--line);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.4;
   color: var(--ink-2);
 }
@@ -1382,6 +1418,14 @@ html.chat-locked body {
   }
 }
 
+/* 星伴页整页锁定：滚轮和触摸只作用在对话记录里，文档本身不滚。 */
+html.chat-locked,
+html.chat-locked body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 /* ---- 工作台右侧：三个正方形指标（横向排列） ---- */
 .dashboard-squares {
   container-type: inline-size;
@@ -1391,39 +1435,20 @@ html.chat-locked body {
 }
 
 .dashboard-metric-square {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
   aspect-ratio: 1;
   padding-inline: 10px;
 }
 
 .dashboard-metric-square > div:last-child {
-  font-size: clamp(28px, 3vw, 44px);
+  font-size: clamp(30px, 3vw, 40px);
   line-height: 1;
   letter-spacing: -0.02em;
   white-space: nowrap;
-  margin-top: auto;
+  transform: translate(5px, 20px);
 }
 
 .dashboard-metric-square .dashboard-metric-label {
   align-items: center;
-}
-
-@media (width < 75rem) {
-  .dashboard-squares { gap: 8px; }
-  .dashboard-metric-square {
-    aspect-ratio: auto;
-    min-height: 92px;
-    padding: 12px 8px;
-  }
-  .dashboard-metric-square .dashboard-metric-label { gap: 4px; font-size: 14px; }
-  .dashboard-metric-square .dashboard-metric-label svg:last-child { display: none; }
-  .dashboard-metric-square > div:last-child { font-size: clamp(20px, 5.6vw, 30px); }
-}
-
-@media (width < 23rem), (860px <= width < 980px) {
-  .dashboard-metric-square .dashboard-metric-label svg { display: none; }
 }
 
 .dashboard-columns > .dashboard-column:first-child {
@@ -1449,9 +1474,10 @@ html.chat-locked body {
 
 @media (width < 40rem) {
   :root { --site-gutter: 16px; }
-  .dashboard-squares { gap: 8px; }
+  .dashboard-squares { gap: 8px; order: -1; }
+  .dashboard-squares .dashboard-metric-square { aspect-ratio: auto; min-height: 80px; }
+  .dashboard-columns .dashboard-column:first-child { display: none; }
   .dashboard-panel-header, .dashboard-panel-body { padding: 12px; }
-  .dashboard-columns .chat-panel { min-height: 0; height: clamp(340px, 48dvh, 420px); }
 }
 
 @media (width < 48rem) {
@@ -1463,7 +1489,7 @@ html.chat-locked body {
     flex-wrap: nowrap;
     gap: 0;
   }
-  .subnav-item { flex: 1 0 auto; justify-content: center; padding: 0 4px; font-size: 14px; }
+  .subnav-item { min-height: 44px; flex: 1 0 auto; justify-content: center; padding: 0 4px; font-size: 14px; }
 }
 
 @media (width < 64rem) {
@@ -1480,7 +1506,8 @@ html.chat-locked body {
     inset: 0;
     background: linear-gradient(90deg, #131417ed, #1314179c 60%, transparent);
   }
-  .dashboard-hero-eyebrow { position: static; flex-wrap: wrap; gap: 4px 12px; }
+  /* 保持 flow 排布，但留在渐变遮罩之上，否则日期行会被压暗到看不见 */
+  .dashboard-hero-eyebrow { position: relative; top: auto; left: auto; flex-wrap: wrap; gap: 4px 12px; }
   .dashboard-hero-copy { transform: none; max-width: 100%; }
   .dashboard-hero-context { margin-top: 16px; gap: 4px 12px; }
   .dashboard-hero-context > span { white-space: normal; overflow-wrap: anywhere; }
@@ -1524,7 +1551,7 @@ html.chat-locked body {
 /* ---- 赛事搜索框：更显眼 ---- */
 .competition-search {
   height: 52px;
-  padding-left: 44px !important;
+  padding-left: 40px !important;
   font-size: 16px;
   background: #fffdf7;
   border-color: color-mix(in srgb, var(--competition) 38%, var(--line));
@@ -1595,7 +1622,6 @@ html.chat-locked body {
 .chat-sidebar::-webkit-scrollbar-thumb,
 .chat-transcript::-webkit-scrollbar-thumb {
   border: 0;
-  border-radius: 999px;
   background: color-mix(in srgb, var(--ink) 18%, transparent);
 }
 
@@ -1651,3 +1677,87 @@ html.chat-locked body {
     transform: none;
   }
 }
+
+/* ---------- 补充动效：标签页、消息、进度条 ---------- */
+/* 弹层/抽屉/菜单本来就由 tw-animate-css 的 data-open 动画驱动，这里不重复定义，避免两套 animation 打架。 */
+@keyframes hus-tab-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+@keyframes hus-message-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+[data-slot='tabs-content'][data-state='active'] {
+  animation: hus-tab-in 180ms var(--ease-out) both;
+}
+
+.chat-message-in {
+  animation: hus-message-in 200ms var(--ease-out) both;
+}
+
+/* 进度条宽度变化跟随过渡 */
+[role='progressbar'] > div {
+  transition: width 500ms var(--ease-out);
+}
+
+/* ---------- 卡片浮现：页面内容不整页淡入，只有卡片自己冒出来 ---------- */
+@keyframes hus-card-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* backwards：动画结束后不保留 transform，避免压掉卡片的 hover 抬升。
+   覆盖：所有 SectionCard、仪表盘面板、首页三个指标方块、星伴侧栏，以及手动标注 data-reveal 的容器。 */
+[data-slot='card'],
+.dashboard-panel,
+.dashboard-metric,
+.chat-sidebar,
+[data-reveal] {
+  animation: hus-card-reveal 240ms var(--ease-out) backwards;
+}
+
+/* 同一屏内的卡片依次浮现，最多错开 5 张 */
+[data-slot='card']:nth-child(2),
+.dashboard-panel:nth-child(2),
+.dashboard-metric:nth-child(2),
+[data-reveal]:nth-child(2) { animation-delay: 40ms; }
+
+[data-slot='card']:nth-child(3),
+.dashboard-panel:nth-child(3),
+.dashboard-metric:nth-child(3),
+[data-reveal]:nth-child(3) { animation-delay: 80ms; }
+
+[data-slot='card']:nth-child(4),
+.dashboard-panel:nth-child(4),
+[data-reveal]:nth-child(4) { animation-delay: 120ms; }
+
+[data-slot='card']:nth-child(5),
+.dashboard-panel:nth-child(5),
+[data-reveal]:nth-child(5) { animation-delay: 160ms; }
+
+[data-slot='card']:nth-child(n + 6),
+.dashboard-panel:nth-child(n + 6),
+[data-reveal]:nth-child(n + 6) { animation-delay: 200ms; }
+
+/* ---------- 折叠展开更顺：高度从 0 过渡到 auto ---------- */
+details {
+  interpolate-size: allow-keywords;
+}
+
+details::details-content {
+  block-size: 0;
+  overflow: hidden;
+  transition:
+    block-size 260ms var(--ease-out),
+    content-visibility 260ms allow-discrete;
+}
+
+details[open]::details-content {
+  block-size: auto;
+  content-visibility: visible;
+}
+
+/* 搜索型下拉（SearchSelect）的菜单入场由 framer-motion 控制 */

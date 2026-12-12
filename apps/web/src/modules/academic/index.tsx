@@ -29,7 +29,7 @@ import type {
 } from '@hustorbit/rules';
 import { currentTerm, useApp, useBingyan, useProfile, useSettings } from '@/app/store';
 import { readParticipated } from '@/app/participated';
-import { ConfirmDialog, DisclosureSummary, EmptyState, Metric, ScoreRing, SectionCard, StateBanner } from '@/components/common';
+import { ConfirmDialog, EmptyState, Metric, ScoreRing, SectionCard, StateBanner } from '@/components/common';
 import { SubNav } from '@/components/SubNav';
 import { FieldSelect } from '@/components/FieldSelect';
 import { Button } from '@/components/ui/button';
@@ -56,6 +56,8 @@ interface CourseState {
 
 function courseState(record: CourseRecord | undefined): CourseState {
   if (!record) return { label: '未修', tone: 'todo' };
+  // 没有课表/成绩时按培养方案学期推断为已修，没有分数可核对。
+  if (record.assumed) return { label: '已修', tone: 'done' };
   if (record.status === 'completed' && record.score === null) return { label: '成绩待核对', tone: 'todo' };
   if (record.status === 'in_progress') return { label: '在修', tone: 'active' };
   if (record.score !== null && record.score >= 60) return { label: `已修 ${score(record.score, 0)} 分`, tone: 'done' };
@@ -101,14 +103,15 @@ function SummaryMetrics({ model, target, bonus, onTarget, children }: {
   return (
     <Card>
       <CardContent>
-        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 sm:gap-6 xl:grid-cols-4">
         <Metric
-          label="已录入成绩加权"
-          value={<span className="text-[48px] leading-none tabular-nums">{score(weighted.weighted, model.precision)}</span>}
+          label="当前加权"
+          value={score(weighted.weighted, model.precision)}
           hint={weighted.weighted === null ? '暂无可计入的成绩'
             : `计入 ${weighted.countedCourses} 门 · ${weighted.countedCredits} 学分`}
         />
         <Metric
+          className="max-sm:col-span-2 max-sm:order-first"
           label="目标加权（未换算）"
           value={
             <div className="flex items-center gap-3">
@@ -124,15 +127,19 @@ function SummaryMetrics({ model, target, bonus, onTarget, children }: {
               />
             </div>
           }
-          hint="滑块用于本次推演，正式目标在账号页保存"
+          hint={
+            <>
+              仅用于本次推演，长期目标可在<Link to="/app/account" className="underline underline-offset-4 hover:text-ink">个人设置</Link>中修改
+            </>
+          }
         />
         <Metric
-          label="已录入成绩与目标的差距"
+          label="与目标的差距"
           value={gap === null ? '—' : signed(gap)}
           tone={gap === null ? 'default' : gap >= 0 ? 'positive' : 'negative'}
-          hint={gap === null ? '录入成绩后计算' : undefined}
         />
         <Metric
+          className="max-sm:col-span-2 max-sm:border-t max-sm:border-line max-sm:pt-3"
           label="目标推免综合"
           value={composite === null ? '—' : composite.total.toFixed(2)}
           hint={composite === null ? '设定目标加权后计算'
@@ -402,31 +409,23 @@ function clauseTitle(section: string) {
 function WeightedAnalysisCard({ model, clauses }: { model: AcademicModel; clauses: { section?: string; summary?: string; sourceUrl?: string }[] }) {
   const { policy } = model;
   return (
-    <SectionCard title="加权分析" accent="academic">
-      {clauses.length ? (
-        <ul className="divide-y divide-line border-t border-line">
-          {clauses.map((clause, index) => (
-            <li key={index}>
-              <details>
-                <DisclosureSummary className="min-h-14 px-1 py-3 text-[20px] leading-7">
-                  {clauseTitle(clause.section || '细则原文')}
-                </DisclosureSummary>
-                <div className="space-y-3 px-1 pb-5 text-base leading-7 wrap-anywhere">
-                  {clause.summary ? <p>{clause.summary}</p> : null}
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-ink-2">
-                    <span>{policy.year ? `${policy.collegeName} ${policy.year} 届推免细则` : "通用估算"}</span>
-                    {clause.sourceUrl ? (
-                      <a className="underline underline-offset-4" href={clause.sourceUrl} target="_blank" rel="noreferrer">
-                        查看原文
-                      </a>
-                    ) : null}
-                  </div>
-                </div>
-              </details>
-            </li>
-          ))}
-        </ul>
-      ) : <p className="text-base text-ink-2">暂无适用条款</p>}
+    <SectionCard
+      title="加权分析"
+      description={policy.year ? `${policy.collegeName} ${policy.year} 届推免细则` : "通用估算"}
+      accent="academic"
+    >
+      <div>
+        {clauses.length ? <div>
+          <ul className="grid gap-x-6 gap-y-4 sm:grid-cols-2">{clauses.map((clause, index) => <li key={index} className="border-t border-line/60 pt-2">
+            <h4 className="text-base font-medium">
+              {clause.sourceUrl
+                ? <a className="underline underline-offset-4" href={clause.sourceUrl} target="_blank" rel="noreferrer">{clauseTitle(clause.section ?? '细则原文')}</a>
+                : clauseTitle(clause.section ?? '')}
+            </h4>
+            {clause.summary ? <p className="mt-1 text-sm leading-6 text-ink-2">{clause.summary}</p> : null}
+          </li>)}</ul>
+        </div> : <p className="text-base text-ink-2">暂无适用条款</p>}
+      </div>
     </SectionCard>
   );
 }
@@ -473,7 +472,12 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
   const bonusItems = useMemo(() => readParticipated(account?.id).map((item) => ({ name: item.name, bonus: item.bonus })),
     [account?.id]);
   const hasElectiveRules = Boolean(details.data && ((details.data.electiveGroups?.length ?? 0) > 0 || (details.data.substitutions?.length ?? 0) > 0));
-  const matched = useMemo(() => matchCurriculum(courses, curriculum, assigned, modules), [courses, curriculum, assigned, modules]);
+  const term = currentTerm();
+  const semester = record ? Math.max(1, 2 * (Number(term.slice(0, 4)) - record.enrollmentYear) + Number(term[4])) : currentSemester(profile.grade);
+  const matched = useMemo(
+    () => matchCurriculum(courses, curriculum, assigned, modules, semester),
+    [courses, curriculum, assigned, modules, semester],
+  );
   const model = useMemo<AcademicModel>(() => {
     const matchedForProgress = curriculumRecords(matched, curriculum);
     const counted = policyRecords(matched, published, record?.enrollmentYear);
@@ -482,8 +486,6 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
     const values = Object.fromEntries(
       adjustable.map((course) => [course.id, expected[scenarioCourseID(course)] ?? estimateScore(course)] as const),
     );
-    const term = currentTerm();
-    const semester = record ? Math.max(1, 2 * (Number(term.slice(0, 4)) - record.enrollmentYear) + Number(term[4])) : currentSemester(profile.grade);
     const byCode = new Map(matchedForProgress.map((course) => [course.code, course]));
     return {
       policy, precision, curriculum, counted, semester, byCode,
@@ -498,7 +500,7 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
       required: requiredAverage(counted, target, policy),
       expected: values,
     };
-  }, [profile, record, matched, target, expected, curriculum, policy, published, precision]);
+  }, [profile, record, matched, target, expected, curriculum, policy, published, precision, semester]);
 
   async function saveScenario(targetId?: string) {
     setSaving(true);
@@ -603,7 +605,7 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
         />
       ) : null}
 
-      {catalog.policies.data && !published ? <StateBanner kind="warning" title="学院口径待核实" description="当前按通用百分制口径估算。可在「推免认定」中核对届别和来源。" /> : null}
+      {catalog.policies.data && !published ? <StateBanner kind="warning" title="学院口径待核实" description="暂按百分制估算，详见「推免认定」。" /> : null}
 
       {published && !published.includedCategories.length ? <p className="meta-zh">站内按已有课程成绩估算学业加权，正式成绩以学院核定为准。</p> : null}
       {view === 'analysis' ? <SummaryMetrics model={model} target={target} bonus={bonusTotal(bonusItems)} onTarget={setTargetDraft}>{curriculumChoice}</SummaryMetrics> : null}

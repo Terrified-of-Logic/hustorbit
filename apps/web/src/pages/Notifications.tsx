@@ -26,10 +26,10 @@ export function NotificationPreferences() {
   const preferences = useResource<Record<NotificationKind, boolean>>(api, '/notification-preferences', account?.id);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  return <div className="space-y-1 sm:space-y-3">
+  return <div className="space-y-3">
     {preferences.loading ? <p role="status" className="text-sm">正在读取通知偏好…</p> : null}
     {preferences.data ? (Object.entries(notificationLabels) as [NotificationKind, string][]).map(([kind, label]) => (
-      <div key={kind} className="flex min-h-11 items-center justify-between gap-4">
+      <div key={kind} className="flex items-center justify-between gap-4">
         <Label htmlFor={`notify-${kind}`}>{label}</Label>
         <Switch id={`notify-${kind}`} checked={preferences.data?.[kind] ?? true} disabled={busy} onCheckedChange={async (value) => {
           setBusy(true);

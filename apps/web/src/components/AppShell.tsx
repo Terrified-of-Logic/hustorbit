@@ -1,6 +1,5 @@
-import { useEffect, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { cn } from 'cn';
-import { motion, useReducedMotion } from 'framer-motion';
 import { Bell, BookOpen, GraduationCap, House, LogOut, MessageSquare, Trophy, User } from 'lucide-react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { AgentChatProvider } from '@/app/agent-chat';
@@ -21,6 +20,7 @@ import {
 const NAV = [
   { to: '/app/home', label: '首页', icon: House, color: 'var(--home)' },
   { to: '/app/courses', label: '课程', icon: BookOpen, color: 'var(--course)' },
+  // 推免认定路由在 /app/recommendation，也算学业这一栏
   { to: '/app/academic', label: '学业', icon: GraduationCap, color: 'var(--academic)', match: ['/app/academic', '/app/recommendation'] },
   // 比赛默认进「我参加的比赛」，但赛事和组队也算在比赛这一栏里高亮
   { to: '/app/competitions/joined', label: '比赛', icon: Trophy, color: 'var(--competition)', match: ['/app/competitions', '/app/teams', '/app/plan'] },
@@ -40,17 +40,43 @@ function TopNav({ openChat }: WorkspaceOutlet) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
+  const navRef = useRef<HTMLElement>(null);
+  const linkRefs = useRef<Array<HTMLAnchorElement | null>>([]);
+  const activeIndex = NAV.findIndex((item) => navActive(pathname, item));
+  const [indicator, setIndicator] = useState<{ left: number; width: number; color: string } | null>(null);
+
+  const measure = useCallback(() => {
+    const nav = navRef.current;
+    const link = activeIndex >= 0 ? linkRefs.current[activeIndex] : null;
+    if (!nav || !link) {
+      setIndicator(null);
+      return;
+    }
+    const navBox = nav.getBoundingClientRect();
+    const box = link.getBoundingClientRect();
+    setIndicator({ left: box.left - navBox.left, width: box.width, color: NAV[activeIndex].color });
+  }, [activeIndex]);
+
+  useLayoutEffect(() => { measure(); }, [measure, pathname]);
+  useEffect(() => {
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [measure]);
+
   return (
     <SiteHeader>
-      <nav aria-label="工作区" className="hidden min-w-0 items-center gap-1 lg:flex">
-        {NAV.map((item) => (
+      <nav ref={navRef} aria-label="工作区" className="relative hidden min-w-0 items-center gap-1 lg:flex">
+        {indicator ? <span aria-hidden className="site-nav-indicator"
+          style={{ transform: `translateX(${indicator.left}px)`, width: indicator.width, backgroundColor: indicator.color }} /> : null}
+        {NAV.map((item, index) => (
           <Link key={item.to} to={item.to} aria-current={navActive(pathname, item) ? 'page' : undefined}
+            ref={(node) => { linkRefs.current[index] = node; }}
             className="site-nav-link px-3 xl:px-4" style={{ '--nav-accent': item.color } as CSSProperties}>
             {item.label}
           </Link>
         ))}
       </nav>
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex items-center gap-1 sm:gap-2">
         <Button type="button" variant="ghost" size="icon" aria-label="打开星伴"
           onClick={() => openChat()}><MessageSquare /></Button>
         <Button asChild variant="ghost" size="icon" aria-label="通知">
@@ -97,7 +123,7 @@ function MobileNav() {
         return <Link key={item.to} to={item.to} aria-current={navActive(pathname, item) ? 'page' : undefined}
           style={{ '--nav-accent': item.color } as CSSProperties}
           className="site-nav-link min-h-14 flex-col gap-0.5 px-0.5 text-xs">
-          <Icon aria-hidden="true" className="size-4" />
+          <Icon aria-hidden="true" className="size-5" />
           <span>{item.label}</span>
         </Link>;
       })}
@@ -111,7 +137,6 @@ export function AppShell() {
   const location = useLocation();
   const navigate = useNavigate();
   const chatFullWidth = location.pathname.startsWith('/app/chat');
-  const reduce = useReducedMotion();
   function openChat() {
     navigate('/app/chat');
   }
@@ -147,7 +172,8 @@ export function AppShell() {
   }, [chatFullWidth]);
 
   // 长页跳短页时浏览器保留旧 scrollY，标题会落在视口外；hash 跳转由目标页自己滚。
-  useEffect(() => {
+  // 必须在绘制前复位（useLayoutEffect），否则会先看到新页的下半屏再跳回顶部，看起来就是「闪」。
+  useLayoutEffect(() => {
     if (!location.hash) window.scrollTo(0, 0);
   }, [location.pathname, location.hash]);
 
@@ -160,16 +186,9 @@ export function AppShell() {
         <SiteCanvas>
           <TopNav openChat={openChat} />
           <main className={cn('site-main workspace-main', chatFullWidth ? 'chat-bleed' : 'site-width')}>
-            {/* 页面切换：按 pathname 重挂载，只做淡入 + 8px 上移，不做 exit，避免旧内容闪烁；
-                reduce 下从终态开始，不播动画。 */}
-            <motion.div
-              key={location.pathname}
-              initial={reduce ? false : { opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            >
+            <div key={location.pathname}>
               <Outlet context={{ openChat } satisfies WorkspaceOutlet} />
-            </motion.div>
+            </div>
           </main>
           <MobileNav />
         </SiteCanvas>

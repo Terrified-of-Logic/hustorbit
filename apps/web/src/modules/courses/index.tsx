@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { courseLeverage, reviewPriority } from '@hustorbit/rules';
 import type { CourseCategory, CourseRecord } from '@hustorbit/rules';
 import { describeError } from '@/app/api';
-import { currentTerm, useBingyan, useData, useProfile, useSettings } from '@/app/store';
+import { currentTerm, semesterOfEnrollment, useBingyan, useData, useProfile, useSettings } from '@/app/store';
 import { findCurriculumCourse, matchCurriculum, policyRecords, useAcademicCatalog } from '@/app/academic-data';
 import { DisclosureSummary, EmptyState, PageHeader, SectionCard, StateBanner } from '@/components/common';
 import { FieldSelect } from '@/components/FieldSelect';
@@ -95,7 +95,7 @@ type Editor = CourseRecord | 'new' | 'past';
 export function CoursesPage() {
   const { target } = useSettings();
   const { today } = useData();
-  const { status, keyMasked, courses, connect, disconnect, bindingPending, removeManualCourse, setExpectedScore, grades, draftCourses, confirmCatalogCredits } = useBingyan();
+  const { status, keyMasked, courses, feed, connect, disconnect, bindingPending, removeManualCourse, setExpectedScore, grades, draftCourses, confirmCatalogCredits } = useBingyan();
   const { record } = useProfile();
   const { choices, details, items, selected, policy, curriculum, published, assigned, modules } = useAcademicCatalog();
   const [key, setKey] = useState('');
@@ -105,7 +105,7 @@ export function CoursesPage() {
   const [editor, setEditor] = useState<Editor>();
   const [resource, setResource] = useState<{ id: string; name: string; mode: 'evaluation' | 'materials' }>();
   const displayCourses = useMemo(
-    () => matchCurriculum(courses, curriculum, assigned, modules).sort((a, b) => (b.credits || 0) - (a.credits || 0)),
+    () => matchCurriculum(courses, curriculum, assigned, modules, semesterOfEnrollment(record?.enrollmentYear)).sort((a, b) => (b.credits || 0) - (a.credits || 0)),
     [courses, curriculum, assigned, modules],
   );
   const eligibleCourses = policyRecords(displayCourses, published, record?.enrollmentYear);
@@ -163,6 +163,11 @@ export function CoursesPage() {
             setEditor('new');
           }}>添加课程</Button>}>
           {gradeError ? <p role="alert" className="text-sm text-destructive">{gradeError}</p> : null}
+          {status === 'connected' && feed.data && !feed.data.term && !feed.data.schedule.length ? (
+            <div className="mb-3 bg-course-soft px-3 py-2 text-sm">
+              冰岩还没有你的课表。在 Houstoday App 的「设置 → 课表云同步」上传本学期课表后，这里会显示在修课程。
+            </div>
+          ) : null}
           {unresolved > 0 ? <div className="mb-3 flex flex-wrap items-center justify-between gap-2 bg-course-soft px-3 py-2 text-sm">
             <span>{unresolved} 门暂未匹配学分{choices.loading || details.loading ? ' · 正在读取培养方案'
               : choices.error || details.error ? ' · 培养方案读取失败'
@@ -170,7 +175,7 @@ export function CoursesPage() {
             {!selected && !choices.loading ? <Link to="/app/academic" className="shrink-0 font-medium underline underline-offset-4">查看培养方案</Link> : null}
           </div> : null}
           {inProgress.some((course) => !course.credits && course.creditCandidate !== undefined) ? (
-            <p className="mb-2 text-sm text-muted-foreground">有课程可核对冰岩参考学分，展开课程后确认。</p>
+            <p className="mb-2 text-sm text-muted-foreground">展开课程，核对参考学分。</p>
           ) : null}
           {inProgress.length ? <ul className="space-y-3">{inProgress.map((course) => {
             const { syncedId } = course;
@@ -238,7 +243,7 @@ export function CoursesPage() {
                       setGradeError('');
                       void removeManualCourse(course.id).catch((cause) => setGradeError(describeError(cause)));
                     }}>删除成绩</Button> : null}
-                    {course.credits > 0 ? <div className="ml-auto flex w-full min-w-0 items-center gap-2.5 sm:max-w-72">
+                    {course.credits > 0 ? <div className="ml-auto flex w-full max-w-[276px] items-center gap-2.5">
                       <span className="shrink-0 text-base leading-none text-ink-2">预估分</span>
                       <Slider aria-label={`${course.name}的预估分`} className="min-w-0 flex-1" min={0} max={100} step={1}
                         value={[expected]} onValueChange={([value]) => setExpectedScore(course.id, value)} />
@@ -283,7 +288,7 @@ export function CoursesPage() {
                 </div>
               </li>
             ))}
-          </ul> : <EmptyState title="还没有已修课程" description="把之前学过的课程和成绩记下来，加权分析和推免认定会用上" />}
+          </ul> : <EmptyState title="还没有已修课程" description="录入成绩后可查看加权和推免认定" />}
         </SectionCard>
       </div>
       <div className="min-w-0 space-y-4">
@@ -309,7 +314,7 @@ export function CoursesPage() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex min-w-0 items-baseline gap-3">
                     <span className="meta-zh tabular text-ink-2">{String(index + 1).padStart(2, '0')}</span>
-                    <span className={`min-w-0 font-medium ${longName ? 'text-base leading-6' : 'text-[18px] leading-[26px]'}`}>{item.course.name}</span>
+                    <span className={`min-w-0 font-medium ${longName ? 'text-base leading-6' : 'text-[20px] leading-7'}`}>{item.course.name}</span>
                   </div>
                   <span className="flex shrink-0 items-baseline gap-1 whitespace-nowrap">
                     <span className="meta-zh">建议投入</span>

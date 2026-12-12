@@ -67,8 +67,9 @@ function PolicyRewards({ policy }: { policy: PolicyRecord }) {
       onChange={(event) => setQuery(event.target.value)} /> : null}
     {rules.length ? <>
       {visible.length ? <ul aria-label="奖励加分条目" className="max-h-[min(62dvh,44rem)] divide-y overflow-y-auto pr-2">
-        {visible.map((rule) => <li key={rule.code} className="grid min-w-0 items-start gap-x-5 gap-y-1 py-4 wrap-anywhere sm:grid-cols-[5rem_minmax(0,1fr)] sm:py-5">
-          <span className="text-xl leading-7 font-medium tabular text-ink sm:text-[24px] sm:leading-8">{rule.code}</span>
+        {/* 编号列按 B14-1 这类较长编号留宽，避免窄屏下和赛事名互相挤压 */}
+        {visible.map((rule) => <li key={rule.code} className="grid grid-cols-[4rem_minmax(0,1fr)] items-start gap-x-2 py-3 sm:grid-cols-[5.5rem_minmax(0,1fr)] sm:gap-x-5 sm:py-5">
+          <span className="wrap-anywhere text-base leading-6 font-medium tabular text-ink sm:text-[20px] sm:leading-7">{rule.code}</span>
           <div><h3 className="text-base font-medium">{rule.name}</h3><RuleSummary text={rule.summary} /></div>
         </li>)}
       </ul> : <p role="status">未找到符合条件的加分项目。</p>}

@@ -21,7 +21,7 @@
 
 .trail-hero .hero {
   position: relative;
-  min-height: 100dvh;
+  min-height: 100vh;
   overflow: hidden;
 }
 
@@ -79,7 +79,7 @@
 .trail-hero .grid {
   position: relative;
   z-index: 4;
-  min-height: 100dvh;
+  min-height: 100vh;
   display: grid;
   grid-template-rows: auto 1fr;
   padding: 32px var(--inset-r) 32px var(--inset);
@@ -147,9 +147,17 @@
   /* type-exempt: wordmark 40/108，美术例外 */
   margin: 0;
   font-size: 40px;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.2;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.02em;
+  /* 末字后面的字距不占视觉宽度 */
+  margin-right: -0.02em;
+}
+
+/* 首字母 H 略微放大，和后面拉开一点节奏，但保持同一基线 */
+.trail-hero .lede h1 .wordmark-h {
+  font-size: 1.08em;
+  line-height: 1;
 }
 
 .trail-hero .lede-body {
@@ -158,13 +166,25 @@
   width: 100%;
 }
 
+.trail-hero .lede-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 32px;
+}
+
+.trail-hero .lede-actions .cta {
+  margin-top: 0;
+}
+
 .trail-hero .lede .cta {
   /* type-exempt: 概念稿按钮 16/20 */
   display: flex;
   width: fit-content;
   align-items: center;
   gap: 12px;
-  margin: 32px 0 0;
+  margin: 0;
   padding: 16px 24px;
   background: var(--ink);
   color: #0b0908;
@@ -243,70 +263,158 @@
   }
 
   .trail-hero .lede .cta {
-    width: 190px;
-    justify-content: space-between;
     gap: 16px;
-    margin-top: 56px;
     padding: 20px 24px;
     font-size: 20px;
+  }
+
+  /* 主按钮「开始」比次按钮更长，箭头靠右 */
+  .trail-hero .lede .cta:not(.cta-secondary) {
+    width: 248px;
+    justify-content: space-between;
   }
 
   .trail-hero .lede .cta .arrow {
     width: 26px;
   }
-
 }
 
-@media (width < 64rem) {
+.trail-hero .mobile-overview {
+  display: none;
+}
+
+@media (max-width: 860px), (max-height: 500px) and (pointer: coarse) {
+  .landing-page,
+  .trail-hero .hero,
   .trail-hero .grid {
-    padding: clamp(16px, 5vw, 24px);
+    min-height: 100svh;
+    min-height: 100dvh;
+  }
+
+  .landing-page > :is(main, footer, .scroll-rail),
+  .trail-hero .lede .cta-secondary {
+    display: none;
+  }
+
+  .trail-hero .grid {
+    --gutter: clamp(16px, 6vw, 40px);
+    padding: max(12px, env(safe-area-inset-top)) max(var(--gutter), env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom)) max(var(--gutter), env(safe-area-inset-left));
     grid-template-columns: minmax(0, 1fr);
-    background: linear-gradient(transparent 40%, rgb(9 11 19 / 85%));
   }
 
-  .trail-hero .top { gap: 8px; }
-  .trail-hero .brand-mark { width: 64px; height: 64px; }
-  .trail-hero .top .author { font-size: 14px; }
+  .trail-hero .top {
+    gap: 12px;
+  }
 
-  .trail-hero .top .brand-lockup,
+  .trail-hero .top .brand-lockup {
+    flex: none;
+  }
+
+  .trail-hero .brand-mark {
+    width: clamp(40px, 12vw, 56px);
+    height: auto;
+    transform: none;
+  }
+
   .trail-hero .top .author {
-    flex: 0 0 auto;
+    flex: 0 1 auto;
+    font-size: clamp(12px, 3.3vw, 14px);
+    line-height: 1.4;
+    letter-spacing: 0.055em;
+    color: rgba(232, 226, 214, 0.8);
+    white-space: normal;
   }
 
-  .trail-hero .top .rule {
-    min-width: 0;
+  .trail-hero .scene-host {
+    --scene-layout: portrait;
+    mask-image: linear-gradient(transparent, black 16%, black 52%, transparent 75%);
   }
 
   .trail-hero .mid {
     align-items: flex-end;
-    padding-bottom: 32px;
+    justify-content: center;
   }
 
   .trail-hero .lede {
-    display: block;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: clamp(16px, 3.6svh, 36px) 8px;
     width: 100%;
-    max-width: 420px;
+    max-width: 480px;
+  }
+
+  .trail-hero .lede h1 {
+    font-size: clamp(28px, 8.7vw, 44px);
+  }
+
+  .trail-hero .lede-body,
+  .trail-hero .lede-actions {
+    margin: 0;
+  }
+
+  .trail-hero .lede .cta {
+    min-height: 48px;
+    padding: 12px clamp(16px, 5vw, 28px);
+  }
+
+  .trail-hero .mobile-overview {
+    display: block;
+    grid-column: 1 / -1;
+  }
+
+  .mobile-overview .topics,
+  .mobile-overview .links {
+    display: flex;
+    justify-content: space-between;
+    border-top: 1px solid rgba(232, 226, 214, 0.22);
+  }
+
+  .mobile-overview :is(button, a) {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    font-size: 14px;
+  }
+
+  .mobile-overview .topics button {
+    flex: 1;
+    min-height: clamp(48px, 8svh, 72px);
+    font-size: 16px;
+  }
+
+  .mobile-overview .topics span {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  .mobile-overview .links {
+    color: rgba(232, 226, 214, 0.78);
+  }
+}
+
+@media (orientation: landscape) and (max-width: 860px),
+  (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .trail-hero .mid {
+    justify-content: flex-start;
+  }
+
+  .trail-hero .lede {
+    max-width: max(300px, 45vw);
   }
 
   .trail-hero .lede h1 {
     font-size: 30px;
   }
 
-  .trail-hero .lede-body {
-    margin-top: 32px;
+  .trail-hero .scene-host {
+    --scene-layout: landscape;
+    mask-image: linear-gradient(to right, transparent 54%, black 66%);
   }
-
-  .trail-hero .lede .cta {
-    margin-bottom: 0;
-  }
-
-}
-
-@media (width < 64rem) and (max-height: 480px) {
-  .trail-hero .grid { padding-block: 12px; }
-  .trail-hero .mid { padding-bottom: 0; }
-  .trail-hero .lede { max-width: 320px; }
-  .trail-hero .lede-body { margin-top: 12px; }
 }
 
 /* 第一次进入首屏：文字按层级依次浮起，图形和 canvas 不动。 */
@@ -395,5 +503,30 @@
   .trail-hero .lede .cta::after {
     animation: none;
     opacity: 0;
+  }
+}
+
+/* 首屏次按钮：查看介绍。描边 + 透明底，和「开始」形成主次。 */
+.trail-hero .lede .cta-secondary {
+  background: transparent;
+  color: rgba(232, 226, 214, 0.92);
+  border: 1px solid rgba(232, 226, 214, 0.32);
+}
+
+.trail-hero .lede .cta-secondary:hover {
+  background: transparent;
+  border-color: rgba(232, 226, 214, 0.72);
+  color: #f4ecd8;
+}
+
+@media (min-width: 1100px) {
+  .trail-hero .lede-actions {
+    margin-top: 56px;
+  }
+
+  .trail-hero .lede .cta-secondary {
+    width: fit-content;
+    padding: 20px 28px;
+    font-size: 20px;
   }
 }

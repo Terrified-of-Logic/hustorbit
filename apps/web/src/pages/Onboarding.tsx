@@ -10,24 +10,31 @@ import { Button } from '@/components/ui/button';
 
 export function OnboardingPage() {
   const { record, busy, saveProfile } = useProfile();
-  const { logout, consent } = useApp();
+  const { logout } = useApp();
   const navigate = useNavigate();
   const [draft, setDraft] = useState(() => profileDraft(record));
   const [error, setError] = useState<string | null>(null);
 
   return (
-    <SiteCanvas className="grid lg:grid-cols-[1fr_1.1fr]">
-      <BrandPanel />
-      <div className="flex flex-col justify-center overflow-y-auto px-6 py-6 sm:px-10 lg:overflow-visible lg:px-16 lg:py-8">
-        <div className="mx-auto w-full max-w-2xl">
+    <SiteCanvas className="grid lg:h-dvh lg:grid-cols-[1fr_1.1fr] lg:overflow-hidden">
+      <BrandPanel
+        magnetic
+        kicker="YOUR ORBIT"
+        heading={(
+          <>
+            把课程、比赛和学业
+            <br />
+            放在一起
+          </>
+        )}
+      />
+      <div className="flex flex-col overflow-y-auto px-6 py-6 sm:px-10 lg:h-dvh lg:px-16 lg:py-8">
+        <div className="mx-auto my-auto w-full max-w-2xl">
           <div className="mb-6 lg:hidden">
             <Logo />
           </div>
           <div className="border-t border-line-strong pt-5">
-            <h1 className="h2">填写画像</h1>
-            {consent?.extractProfile && consent.autoApplyProfile ? (
-              <p className="mt-2 text-sm text-ink-2">星伴AI会根据对话与个人数据整理你的学业偏好，可在设置中关闭</p>
-            ) : null}
+            <h1 className="h2">完善个人资料</h1>
           </div>
           <form className="mt-5" onSubmit={async (event) => {
             event.preventDefault();

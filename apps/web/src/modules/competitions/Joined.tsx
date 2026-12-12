@@ -246,7 +246,7 @@ export function JoinedCompetitionsPage() {
           <Plus aria-hidden className="size-4" />添加比赛
         </Button>
       }>
-        <div className={history.length ? undefined : 'grid min-h-32 place-items-center sm:min-h-48'}>
+        <div className={history.length ? 'min-h-[70vh]' : 'grid min-h-[70vh] place-items-center'}>
           {history.length ? <ul className="divide-y divide-line-strong">
             {history.map((item, index) => (
               <li key={item.id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 py-5 first:pt-1">
@@ -259,7 +259,7 @@ export function JoinedCompetitionsPage() {
                     {item.bonus ? <span className="ml-2" style={{ color: 'var(--competition)' }}>· 加分 {item.bonus} 分</span> : null}
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-1">
+                <div className="flex shrink-0 items-center gap-1">
                   <Button size="icon-sm" variant="ghost" aria-label={`上移 ${item.name}`} disabled={index === 0}
                     onClick={() => move(index, index - 1)}>
                     <ArrowUp aria-hidden className="size-4" />
