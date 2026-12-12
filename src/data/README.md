@@ -1,39 +1,39 @@
-# 随仓数据
+# 随仓数据说明
 
-本目录包含可直接导入的竞赛目录和学业演示样本。竞赛数据同步自 [hustorbit-data e32ec65](https://github.com/Terrified-of-Logic/hustorbit-data/commit/e32ec65)。
+[部署指南](../../README.md) · [实现说明](../README.md) · [产品验收示例](../../product/README.md#加权推演示例)
 
-## 内容
+本目录保存可重复导入的 JSON 文件。运行时数据由 Go 服务写入 `DATABASE_PATH` 指向的 SQLite 数据库。直接修改 JSON 不会更新运行中的目录。
 
-- `competitions/` 收录 199 项赛事、201 条记录。67 条有结构化年级资格，121 条学院认定名录仍待核实具体届次。
-- `academic/physics-pilot.json`：物理学院 2026 级培养方案和 2027 届学业口径样本。
-- `academic/majors-pilot.json`：其余 6 个学院 11 个专业的 2026 级示例培养方案，以及计算机、人工智能两个学院的 2027 届推免细则样本。用于保证在画像里切换任意专业后，学业页仍有培养方案和进度可看。
+## 演示库包含什么
 
-## 使用四个年级的正式数据
+| 来源 | 内容 | 用途 |
+| --- | --- | --- |
+| [competitions/](competitions/) | 199 项赛事，共 201 条届次或认定名录记录 | 浏览、推荐、核对认定来源和制定计划 |
+| [physics-pilot.json](academic/physics-pilot.json) | 物理学院物理学普通班 2026 级培养方案，附 2027 届学业口径样本 | 演示课程匹配、模块进度和方案原文 |
+| [majors-pilot.json](academic/majors-pilot.json) | 另 6 个学院、11 个专业的 2026 级示例方案，附计算机、人工智能相关学院的 2 份 2027 届政策样本 | 演示专业切换和规则计算，含模拟课程、学分及规则 |
+| [recommendation-policies.json](academic/recommendation-policies.json) | 15 份政策记录，含 13 份 2027 届、1 份 2025 届和 1 份 2023 届文件，不含培养方案 | 单独更新政策，默认演示流程不导入此文件 |
 
-将 hustorbit-data 与本仓库放在同一父目录。使用下列命令可按入学年加载 2023–2026 级培养方案及推免条款。两个培养方案包均需要导入。随仓的 recommendation-policies.json 可以单独更新推免条款。演示样本含同 ID 的模拟规则，请使用独立的演示数据库。
+赛事快照对应 [hustorbit-data 的 e32ec65 版本](https://github.com/Terrified-of-Logic/hustorbit-data/commit/e32ec651eb342bab5f0bd519509df934f01e5b68)。其中 67 条记录有结构化年级条件，121 条记录的具体届次待核实。目录条数包含往届及时间待公布的记录，页面还会按学年、报名状态和专业筛选。详见[赛事字段与核验约定](competitions/README.md)。
+
+**入学年与毕业届别分别匹配。** 例如 2026 级物理学可以查看对应方案，但默认目标是 2030 届，物理学院的 2027 届样本未声明可沿用至该届。此时页面会提示学院口径待核实，并提供通用估算。实际培养要求和推免认定以适用的校院文件为准。
+
+## 导入演示库
+
+从仓库根目录执行[本地部署步骤](../../README.md#本地部署)，依次导入赛事目录和两份 `pilot` 文件即可。想先检查内容时可执行[导入预览](../README.md#数据导入与验证)。
+
+## 扩展到 2023–2026 级
+
+此步骤需要将 [hustorbit-data](https://github.com/Terrified-of-Logic/hustorbit-data) 与本仓库放在同一父目录。默认演示无需此仓库。
+
+学业导入按 ID 更新记录，演示文件与政策文件存在相同 ID，例如 `pol-physics-2027`。下面使用独立数据库，避免演示规则覆盖其他版本。请先确认该路径适合写入。
 
 ```bash
 cd src/backend
+export DATABASE_PATH="$PWD/data/catalog.db"
 go run . import-academic ../../../hustorbit-data/data/academic/bundle-2023-2025.json
 go run . import-academic ../../../hustorbit-data/data/academic/bundle.json
-go run . import-academic ../data/academic/recommendation-policies.json
 go run . import-competitions ../data/competitions
+HOST=127.0.0.1 go run .
 ```
 
-## 导入演示样本
-
-```bash
-cd src/backend
-go run . import-competitions ../data/competitions
-go run . import-academic ../data/academic/physics-pilot.json
-go run . import-academic ../data/academic/majors-pilot.json
-```
-
-导入后重启后端，比赛页和学业页即可看到内容。
-
-## 说明
-
-- `competitions/` 和 `physics-pilot.json` 保留公开官方来源。`majors-pilot.json` 提供演示课程与学分。
-- 这些文件都只用于功能展示，页面会显示来源、页码或核验时间；具体认定以学校/学院正式文件为准。
-- 没有推免细则的学院，学业页会显示「该学院与届别的学业口径待核实，可先选用通用估算」，不会留空。
-- 完整数据、校验报告和更新记录见 `hustorbit-data`。
+如需将同一数据库的政策更新到本仓库快照，可在启动前执行 `go run . import-academic ../data/academic/recommendation-policies.json`。这一步会更新相同 ID 的条款，请先比较文件版本。

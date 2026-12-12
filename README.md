@@ -1,21 +1,31 @@
 # Hustorbit
 
-Hustorbit 面向华科本科生，将课程、学业、竞赛和星伴放在同一个工作区。本仓库是完整的参赛提交与独立演示版本。
+面向华中科技大学本科生的学业规划工作区。学生可以按兴趣和报名时间挑选比赛，结合培养方案核对学分，再用在修课程的预估分反推离目标加权还差多少。
 
-## 仓库分工
+[产品需求与用户流程](product/README.md) · [实现说明](src/README.md) · [数据范围](src/data/README.md) · [API 契约](docs/openapi.yaml)
 
-| 仓库 | 用途 |
-| --- | --- |
-| [hustorbit](https://github.com/Terrified-of-Logic/hustorbit) | 提交和演示。随仓提供前端、Go API 和可导入的演示数据。 |
-| [hustorbit-frontend](https://github.com/Terrified-of-Logic/hustorbit-frontend) | 日常维护 React 页面、前端规则和前端接口契约。 |
-| [hustorbit-backend](https://github.com/Terrified-of-Logic/hustorbit-backend) | 日常维护 Go API、SQLite 迁移、模型接入和导入命令。 |
-| [hustorbit-data](https://github.com/Terrified-of-Logic/hustorbit-data) | 维护完整的竞赛、培养方案和推免政策数据及核验记录。 |
+**只需克隆本仓库即可运行演示。** 前端、Go 服务和演示数据均已包含。浏览赛事、保存备赛计划、手动录课和加权推演均可在没有冰岩 Key 和模型密钥的情况下使用。
 
-提交版的前端在 `apps/web`，规则和示例内容在 `packages/`，Go API 在 `src/backend`，演示数据在 `src/data`。日常开发从对应的源码仓库开始。发布提交版时，选取各仓库经过联调的提交组成快照。
+## 本地部署
 
-## 快速启动
+以下命令适用于 Linux、macOS 或 WSL 的 Bash。准备 Git、Go 1.26、Node.js 22（验证版本 22.22.1）和 pnpm 12.6.0。SQLite 随 Go 服务运行，无需另装数据库服务。
 
-需要 Go 1.26、Node.js 22 和 pnpm 12。先在本仓库根目录启动后端。
+```bash
+git clone https://github.com/Terrified-of-Logic/hustorbit.git
+cd hustorbit
+pnpm install --frozen-lockfile
+```
+
+若没有 pnpm，或 Corepack 提示找不到 `pnpm.cjs`，可在仓库根目录执行下列命令后重试安装。该函数仅在当前 Bash 终端生效。
+
+```bash
+pnpm() { npm exec --yes --package=pnpm@12.6.0 -- pnpm "$@"; }
+pnpm --version
+```
+
+### 1. 导入数据并启动后端
+
+在仓库根目录执行。首次导入会自动建表，后续启动只需在 `src/backend` 下执行最后一行。
 
 ```bash
 cd src/backend
@@ -25,13 +35,106 @@ go run . import-academic ../data/academic/majors-pilot.json
 HOST=127.0.0.1 go run .
 ```
 
-另开终端，在本仓库根目录启动前端。
+默认数据库为 `src/backend/data/hustorbit.db`，与只读的导入源 `src/data/` 分开。已有个人数据时，在 `cd src/backend` 后、首次导入前设置 `export DATABASE_PATH="$PWD/data/demo.db"`，并让服务继续使用同一路径。两份学业样本共含 12 套 2026 级培养方案和 3 份 2027 届政策样本，包含模拟内容，详见[随仓数据说明](src/data/README.md)。
+
+### 2. 启动前端
+
+保留后端进程，另开终端，进入仓库根目录执行。
 
 ```bash
-pnpm install --frozen-lockfile
 pnpm dev --host 127.0.0.1 --strictPort
 ```
 
-打开 [本地演示](http://127.0.0.1:5173/)。Vite 默认将 `/api` 转发到 `127.0.0.1:8080`，可用 `HUSTORBIT_API_TARGET` 指向其他后端地址。
+打开 [本地首页](http://127.0.0.1:5173/) 或直接浏览[公开赛事](http://127.0.0.1:5173/competitions)。Vite 将 `/api` 转发到 `http://127.0.0.1:8080`。
 
-[实现说明](src/README.md) · [随仓数据](src/data/README.md) · [产品文档](docs/Hustorbit-产品文档.md) · [API 契约](docs/openapi.yaml)
+### 3. 检查部署
+
+```bash
+curl -fsS http://127.0.0.1:8080/healthz
+curl -fsS http://127.0.0.1:5173/api/v1/ping
+```
+
+两次请求应分别返回 `{"status":"ok"}` 和 `{"message":"pong"}`。再按下面的路径确认数据已加载。
+
+1. 注册昵称和密码，选择「物理学院 → 物理学」，入学年份填 `2026`，进入工作区。
+2. 打开「比赛 → 赛事」，切换到「全部比赛」。查看详情并点击「加入计划」，回到「我参加的比赛」核对记录。实际报名请走赛事官方入口。
+3. 打开「学业 → 培养方案」，核对「物理学 · 2026 级」和 160 学分要求。按[推演示例](product/README.md#加权推演示例)录入两门课，可验证计算和保存功能。
+
+## 可选服务
+
+Go 进程读取环境变量，**不会自动加载 `.env`**。在启动后端的终端中设置变量，修改后重启。密钥只保存在服务端，不要放入 `VITE_*` 或提交到仓库。
+
+| 功能 | 配置方式 | 未配置时的行为 |
+| --- | --- | --- |
+| 保持登录 | 将 `JWT_SECRET` 设为至少 32 字节的固定随机值。可用 `openssl rand -hex 32` 生成一次并妥善保存 | 开发环境每次启动生成临时密钥，重启后需重新登录。生产环境拒绝启动 |
+| 冰岩同步 | 用 `openssl rand -base64 32` 生成一次 `BINGYAN_ENCRYPTION_KEY` 并持续复用。学生在「课程 → 冰岩连接」填入[个人 Key](https://open.bingyan.net/keys) | 无法新建绑定，仍可手动管理课程。更换加密密钥会影响已有绑定的解密 |
+| 星伴对话 | 在 `src/backend` 将 [ai.example.json](src/backend/config/ai.example.json) 复制为 `config/ai.local.json`，填入 `apiKey`。可另设 `model` 和完整的 `endpoint`，或用 `AI_CONFIG_PATH` 指向配置文件 | 缺省文件不存在时，对话接口返回 `503 AI_UNAVAILABLE`。显式指定的文件缺失或内容无效会阻止启动和导入 |
+
+## 服务器部署
+
+以下示例将前端部署在站点根路径，Go 服务与反向代理运行在同一台主机。先完成依赖安装和数据导入，在仓库根目录构建。
+
+```bash
+pnpm build
+(cd src/backend && go build -o bin/hustorbit .)
+```
+
+1. 将 `apps/web/dist/` **目录内的文件**发布到静态站点目录，例如 `/srv/hustorbit/web/`。
+2. 由进程管理器注入 `APP_ENV=production`、`HOST=127.0.0.1`、`PORT=8080`、固定的 `JWT_SECRET` 和 `DATABASE_PATH`。后者使用已导入数据库的绝对路径，服务账号需要对所在目录有读写权限。数据库和密钥应放在静态目录之外。
+3. 以 `src/backend` 为工作目录运行 `./bin/hustorbit`。单独发布二进制时，按需用绝对路径指定 `AI_CONFIG_PATH`。
+4. 在已配置 HTTPS 的 Nginx `server` 中加入以下片段。保留 `/api/v1` 前缀，其他页面回退到 React 入口。
+
+```nginx
+root /srv/hustorbit/web;
+
+location /api/ {
+    proxy_pass http://127.0.0.1:8080;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_read_timeout 60s;
+}
+
+location / {
+    try_files $uri $uri/ /index.html;
+}
+```
+
+部署后访问站点的 `/api/v1/ping`，再直接刷新 `/app/academic`。前者应返回 JSON，后者应加载工作区或引导登录。
+
+<details>
+<summary>部署到 /hustorbit/ 子路径</summary>
+
+在仓库根目录用以下命令替代 `pnpm build`。Vite 的 `--base` 控制资源路径，React Router 默认沿用该路径。`VITE_API_BASE` 在构建时写入前端。
+
+```bash
+VITE_API_BASE=/hustorbit/api/v1 pnpm --filter @hustorbit/web exec vite build --base=/hustorbit/
+```
+
+将产物放入 `/srv/hustorbit/web/hustorbit/`。在同一 `root` 下用以下规则替换上面的两个 `location`。代理会将 `/hustorbit/api/v1/ping` 转成后端的 `/api/v1/ping`。
+
+```nginx
+location = /hustorbit { return 301 /hustorbit/; }
+location /hustorbit/api/ {
+    proxy_pass http://127.0.0.1:8080/api/;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_read_timeout 60s;
+}
+location /hustorbit/ {
+    try_files $uri $uri/ /hustorbit/index.html;
+}
+```
+
+</details>
+
+## 常见问题
+
+| 现象 | 排查方法 |
+| --- | --- |
+| 端口占用 | 后端改用 `HOST=127.0.0.1 PORT=18080 go run .`，前端用 `HUSTORBIT_API_TARGET=http://127.0.0.1:18080 pnpm dev --host 127.0.0.1 --port 15173 --strictPort`。同步修改检查地址 |
+| 赛事为空 | 先选「全部比赛」并检查学年，再访问 `/api/v1/content/competitions`。若返回空数组，核对导入与启动时的工作目录和 `DATABASE_PATH` |
+| 有培养方案却提示学院口径待核实 | 培养方案按入学年匹配，推免细则按毕业届别匹配。2026 级物理学默认对应 2030 届，物理学院的 2027 届样本不覆盖这一届 |
+
+## 仓库分工
+
+本仓库是完整的参赛版本。前端位于 [apps/web](apps/web/)，共享包位于 [packages](packages/)，后端和数据位于 [src](src/)。日常维护分别在 [hustorbit-frontend](https://github.com/Terrified-of-Logic/hustorbit-frontend)、[hustorbit-backend](https://github.com/Terrified-of-Logic/hustorbit-backend) 和 [hustorbit-data](https://github.com/Terrified-of-Logic/hustorbit-data) 进行。
