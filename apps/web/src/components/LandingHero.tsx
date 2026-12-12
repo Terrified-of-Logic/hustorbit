@@ -78,21 +78,6 @@ export function LandingHero() {
                   <span className="arrow" />
                 </Link>
               </div>
-
-              <div className="bottom">
-                <div>
-                  <b>课程</b>
-                  <span className="k">哪门拉动加权</span>
-                </div>
-                <div>
-                  <b>学业</b>
-                  <span className="k">离目标差多少</span>
-                </div>
-                <div>
-                  <b>比赛</b>
-                  <span className="k">有哪些适合你</span>
-                </div>
-              </div>
             </div>
           </div>
         </div>
