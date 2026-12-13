@@ -155,11 +155,59 @@ export class ApiError extends Error {
   }
 }
 
-type RequestOptions = { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown; signal?: AbortSignal };
+type ChatEvent =
+  | { type: 'delta'; text: string }
+  | { type: 'reset' }
+  | { type: 'done'; result: ChatAnswer }
+  | { type: 'error'; status: number; code: string; message: string };
+
+async function readChatStream(body: ReadableStream<Uint8Array>, onText: (text: string) => void): Promise<ChatAnswer> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let text = '';
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop()!;
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        const event = JSON.parse(line) as ChatEvent;
+        switch (event.type) {
+          case 'delta':
+            text += event.text;
+            onText(text);
+            break;
+          case 'reset':
+            text = '';
+            onText(text);
+            break;
+          case 'done':
+            return event.result;
+          case 'error':
+            throw new ApiError(event.status, event.code, event.message);
+        }
+      }
+    }
+    throw new ApiError(502, 'AI_STREAM_INTERRUPTED', '回答中断，请重试');
+  } finally {
+    void reader.cancel().catch(() => undefined);
+  }
+}
+
+type RequestOptions = {
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  body?: unknown;
+  signal?: AbortSignal;
+  onChatText?: (text: string) => void;
+};
 export type ApiRequest = <T>(path: string, options?: RequestOptions) => Promise<T>;
 
-export async function request<T>(path: string, { method = 'GET', body, signal }: RequestOptions = {}, token?: string): Promise<T> {
-  const headers = new Headers({ Accept: 'application/json' });
+export async function request<T>(path: string, { method = 'GET', body, signal, onChatText }: RequestOptions = {}, token?: string): Promise<T> {
+  const headers = new Headers({ Accept: onChatText ? 'application/x-ndjson' : 'application/json' });
   if (token) headers.set('Authorization', `Bearer ${token}`);
   if (body !== undefined) headers.set('Content-Type', 'application/json');
 
@@ -172,6 +220,9 @@ export async function request<T>(path: string, { method = 'GET', body, signal }:
     throw new ApiError(response.status, error?.code ?? '', error?.message ?? '服务暂不可用，请稍后重试', error?.details?.fields);
   }
   if (response.status === 204) return undefined as T;
+  if (onChatText && response.body && response.headers.get('content-type')?.startsWith('application/x-ndjson')) {
+    return await readChatStream(response.body, onChatText) as T;
+  }
   const payload = await response.json();
   if (path.startsWith('/bingyan/') && payload?.binding?.status === 'expired') {
     throw new ApiError(409, 'BINGYAN_KEY_EXPIRED', '冰岩 Key 已失效，请重新连接');

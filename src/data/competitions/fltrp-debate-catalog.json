@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "publication_status": "published",
-  "verified_on": "2026-12-12",
+  "verified_on": "2026-12-13",
   "competition_id": "fltrp-debate",
   "edition_id": "fltrp-debate-catalog",
   "name": "外研社·国才杯全国大学生英语辩论赛",
@@ -77,7 +77,7 @@
       "cohort": 2027,
       "status": "listed",
       "conditions": [
-        "原表列名为「“外研社·国才杯”“理解当代中国”全国大学生外语能力大赛——英语组、多语种组；」。",
+        "原表列名为「“外研社·国才杯”“理解当代中国”全国大学生外语能力大赛——英语组、多语种组； “外研社·国才杯”全国大学生英语辩论赛」。",
         "仅认定项目表列出的英语组、多语种组及英语辩论赛。全国特等奖（冠军、亚军、季军）按该条计分。"
       ],
       "clause": {

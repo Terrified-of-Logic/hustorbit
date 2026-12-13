@@ -277,7 +277,7 @@
       "firstAcademicYears": 3,
       "retake": "采用首次修读成绩",
       "precision": 2,
-      "verifiedAt": "2026-12-11",
+      "verifiedAt": "2026-12-13",
       "clauses": [
         {
           "sourceId": "cs-selection-2027",
@@ -327,7 +327,8 @@
         {
           "code": "A2",
           "name": "“挑战杯”全国大学生课外学术科技作品竞赛",
-          "summary": "全国一、二、三等奖的前 4 位依次加 10、2、2 分，三个奖级的第 5–8 位均加 2 分。省级一、二等奖前 8 位分别加 1.5、1 分。允许按赛道叠加。"
+          "summary": "全国一、二、三等奖的前 4 位依次加 10、2、2 分，三个奖级的第 5–8 位均加 2 分。省级一、二等奖前 8 位分别加 1.5、1 分。允许按赛道叠加。",
+          "competitionId": "challenge-cup-academic"
         },
         {
           "code": "A3",
@@ -338,67 +339,80 @@
         {
           "code": "B1",
           "name": "ACM-ICPC国际大学生程序设计竞赛",
-          "summary": "区域赛金、银、铜分别计 5、3、2 分，邀请赛分别计 3、2、1 分，省赛金、银分别计 0.8、0.5 分。只取最高项。"
+          "summary": "区域赛金、银、铜分别计 5、3、2 分，邀请赛分别计 3、2、1 分，省赛金、银分别计 0.8、0.5 分。只取最高项。",
+          "competitionId": "icpc"
         },
         {
           "code": "B2",
           "name": "全国大学生计算机系统能力大赛",
-          "summary": "全国一、二、三等奖分别计 5、3、2 分，优胜奖 1 分。区域或省级一、二等奖依次为 0.8、0.5 分，OceanBase 进入前 50 名为 1 分。不同赛道可以累计。"
+          "summary": "全国一、二、三等奖分别计 5、3、2 分，优胜奖 1 分。区域或省级一、二等奖依次为 0.8、0.5 分，OceanBase 进入前 50 名为 1 分。不同赛道可以累计。",
+          "competitionId": "ncsc"
         },
         {
           "code": "B3",
           "name": "蓝桥杯全国软件和信息技术专业人才大赛",
-          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。可累计不同赛道的分数，软件赛内部不同赛道之间只计一项。"
+          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。可累计不同赛道的分数，软件赛内部不同赛道之间只计一项。",
+          "competitionId": "lanqiao-cup"
         },
         {
           "code": "B4",
           "name": "百度之星·程序设计大赛",
-          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "baidu-star"
         },
         {
           "code": "B5",
           "name": "“中国软件杯”大学生软件设计大赛",
-          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "china-software-cup"
         },
         {
           "code": "B6",
           "name": "全球校园人工智能算法精英大赛",
-          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。不同赛道允许累计。"
+          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。不同赛道允许累计。",
+          "competitionId": "aigc-elite-algorithm"
         },
         {
           "code": "B7",
           "name": "中国机器人及人工智能大赛",
-          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "china-robotics-ai"
         },
         {
           "code": "B8",
           "name": "全国大学生物联网设计竞赛",
-          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "iot-design"
         },
         {
           "code": "B9",
           "name": "全国大学生信息安全竞赛",
-          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。不同赛道允许累计。"
+          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。不同赛道允许累计。",
+          "competitionId": "ciscn"
         },
         {
           "code": "B10",
           "name": "全国大学生信息安全与对抗技术竞赛",
-          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。不同赛道允许累计。"
+          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。不同赛道允许累计。",
+          "competitionId": "iscc"
         },
         {
           "code": "B11",
           "name": "睿抗机器人开发者大赛（RAICOM）",
-          "summary": "CAIP 个人赛一、二、三等奖分别计 2、1.5、1 分，省级一、二等奖依次为 0.8、0.5 分。CAIP 团队赛及其他计算机相关赛道的一、二、三等奖分别计 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。不同赛道允许累计。"
+          "summary": "CAIP 个人赛一、二、三等奖分别计 2、1.5、1 分，省级一、二等奖依次为 0.8、0.5 分。CAIP 团队赛及其他计算机相关赛道的一、二、三等奖分别计 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。不同赛道允许累计。",
+          "competitionId": "raicom"
         },
         {
           "code": "B12",
           "name": "中国高校计算机大赛",
-          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。可累计不同赛道，普及赛计 0 分。"
+          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。可累计不同赛道，普及赛计 0 分。",
+          "competitionId": "china-collegiate-computing"
         },
         {
           "code": "B13",
           "name": "华为ICT大赛",
-          "summary": "全球赛计 5 分。全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。不同赛道可累计。"
+          "summary": "全球赛计 5 分。全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。不同赛道可累计。",
+          "competitionId": "huawei-ict-china"
         },
         {
           "code": "B14",
@@ -408,12 +422,14 @@
         {
           "code": "B15",
           "name": "中国大学生服务外包创新创业大赛",
-          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "service-outsourcing"
         },
         {
           "code": "B16",
           "name": "中国大学生计算机设计大赛",
-          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "4c-computer-design"
         },
         {
           "code": "B17",
@@ -424,32 +440,38 @@
         {
           "code": "B18",
           "name": "“大唐杯”全国大学生新一代信息通信技术大赛",
-          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "datang-cup"
         },
         {
           "code": "B19",
           "name": "中国机器人大赛暨RoboCup机器人世界杯中国赛",
-          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "robocup-china"
         },
         {
           "code": "B20",
           "name": "全国大学生光电设计竞赛",
-          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "national-opto-design"
         },
         {
           "code": "B21",
           "name": "全国大学生集成电路创新创业大赛",
-          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "ciciec"
         },
         {
           "code": "B22",
           "name": "微软\"创新杯\"全球学生大赛",
-          "summary": "全球赛计 5 分。全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全球赛计 5 分。全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "imagine-cup"
         },
         {
           "code": "B23",
           "name": "中美青年创客大赛",
-          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "us-china-maker"
         },
         {
           "code": "B24",
@@ -460,12 +482,14 @@
         {
           "code": "B25",
           "name": "全国大学生智能汽车竞赛",
-          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "smart-car"
         },
         {
           "code": "B26",
           "name": "中国高校智能机器人创意大赛",
-          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "intelligent-robot-design"
         },
         {
           "code": "B27",
@@ -482,12 +506,14 @@
         {
           "code": "B29",
           "name": "外研社全国大学生英语系列赛",
-          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "fltrp-english-series"
         },
         {
           "code": "B30",
           "name": "“21世纪杯”全国英语演讲比赛",
-          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "century-cup-speech"
         },
         {
           "code": "B31",
@@ -498,7 +524,8 @@
         {
           "code": "B32",
           "name": "全国大学生电子商务“创新、创意及创业”挑战赛",
-          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "ecommerce-sanchuang"
         },
         {
           "code": "B33",
@@ -509,7 +536,8 @@
         {
           "code": "B34",
           "name": "“西门子杯”中国智能制造挑战赛",
-          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "siemens-imc"
         },
         {
           "code": "B35",
@@ -520,12 +548,14 @@
         {
           "code": "B36",
           "name": "全国大学生电子设计竞赛",
-          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "nuedc"
         },
         {
           "code": "B37",
           "name": "全国大学生机械创新设计大赛",
-          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "mechanical-innovation"
         },
         {
           "code": "B38",
@@ -536,17 +566,20 @@
         {
           "code": "B39",
           "name": "全国大学生创新发明大赛",
-          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "student-invention"
         },
         {
           "code": "B40",
           "name": "“工行杯”全国大学生金融科技创新大赛",
-          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "icbc-fintech"
         },
         {
           "code": "B41",
           "name": "全国大学生统计建模大赛",
-          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "statistical-modeling"
         },
         {
           "code": "B42",
@@ -557,7 +590,8 @@
         {
           "code": "B43",
           "name": "全国大学生数字媒体科技作品及创意竞赛",
-          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 4、2、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "digital-media-competition"
         },
         {
           "code": "B44",
@@ -582,7 +616,8 @@
         {
           "code": "B48",
           "name": "全国大学生创新创业训练计划年会展示",
-          "summary": "项目负责人计 5 分，组员第 1 位计 2 分，第 2、3 位各计 1 分。"
+          "summary": "项目负责人计 5 分，组员第 1 位计 2 分，第 2、3 位各计 1 分。",
+          "competitionId": "student-innovation-annual"
         },
         {
           "code": "B49",
@@ -602,7 +637,8 @@
         {
           "code": "C3",
           "name": "美国大学生数学建模竞赛",
-          "summary": "O、F、M、H 四档依次计 2、1.5、1、0.5 分。"
+          "summary": "O、F、M、H 四档依次计 2、1.5、1、0.5 分。",
+          "competitionId": "mcm-icm"
         },
         {
           "code": "C4",
@@ -628,7 +664,8 @@
         {
           "code": "C8",
           "name": "湖北省大学生社会调查大赛",
-          "summary": "省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "hubei-social-survey"
         },
         {
           "code": "C9",
@@ -638,77 +675,92 @@
         {
           "code": "C10",
           "name": "世界大学生超级计算机竞赛(包括 ASC、 SC 、ISC)",
-          "summary": "全国一、二、三等奖依次为 2、1.5、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 2、1.5、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "student-supercomputing"
         },
         {
           "code": "C11",
           "name": "国产CPU并行应用挑战赛（CPC）",
-          "summary": "全国一、二、三等奖依次为 2、1.5、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 2、1.5、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "parallel-cpc"
         },
         {
           "code": "C12",
           "name": "全国并行应用挑战赛（PAC）",
-          "summary": "全国一、二、三等奖依次为 2、1.5、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 2、1.5、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "parallel-pac"
         },
         {
           "code": "C13",
           "name": "ACM中国国际并行计算挑战赛（IPCC）",
-          "summary": "全国一、二、三等奖依次为 2、1.5、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 2、1.5、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "parallel-ipcc"
         },
         {
           "code": "C14",
           "name": "大学生RDMA编程挑战赛（RDMA）",
-          "summary": "全国一、二、三等奖依次为 2、1.5、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 2、1.5、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "rdma-challenge"
         },
         {
           "code": "C15",
           "name": "华为软件精英挑战赛",
-          "summary": "全国一、二、三等奖依次为 2、1.5、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 2、1.5、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "huawei-code-craft"
         },
         {
           "code": "C16",
           "name": "全国大学生信息存储竞赛",
-          "summary": "全国一、二、三等奖依次为 2、1.5、1 分，省级一、二等奖依次为 0.8、0.5 分。优胜奖按省级一等奖处理。"
+          "summary": "全国一、二、三等奖依次为 2、1.5、1 分，省级一、二等奖依次为 0.8、0.5 分。优胜奖按省级一等奖处理。",
+          "competitionId": "student-data-storage"
         },
         {
           "code": "C17",
           "name": "CCF大学生系统与程序设计竞赛（CCSP）",
-          "summary": "全国一、二、三等奖依次为 2、1.5、1 分，省级奖项计 0 分。"
+          "summary": "全国一、二、三等奖依次为 2、1.5、1 分，省级奖项计 0 分。",
+          "competitionId": "ccf-ccsp"
         },
         {
           "code": "C18",
           "name": "中国大学生程序设计竞赛（CCPC)",
-          "summary": "全国一、二、三等奖依次为 2、1.5、1 分，省级奖项计 0 分。"
+          "summary": "全国一、二、三等奖依次为 2、1.5、1 分，省级奖项计 0 分。",
+          "competitionId": "ccpc"
         },
         {
           "code": "C19",
           "name": "中国软件开源创新大赛",
-          "summary": "全国前三等奖或金、银、铜奖分别计 2、1、0.5 分。省级奖项计 0 分。"
+          "summary": "全国前三等奖或金、银、铜奖分别计 2、1、0.5 分。省级奖项计 0 分。",
+          "competitionId": "open-source-innovation"
         },
         {
           "code": "C20",
           "name": "集成电路EDA设计精英挑战赛",
-          "summary": "全国前三等奖或金、银、铜奖分别计 2、1、0.5 分。省级奖项计 0 分。"
+          "summary": "全国前三等奖或金、银、铜奖分别计 2、1、0.5 分。省级奖项计 0 分。",
+          "competitionId": "eda-elite"
         },
         {
           "code": "C21",
           "name": "鲲鹏创新应用大赛",
-          "summary": "全国一、二、三等奖依次为 2、1.5、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 2、1.5、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "kunpeng-development"
         },
         {
           "code": "C22",
           "name": "昇腾AI创新大赛",
-          "summary": "全国一、二、三等奖依次为 2、1.5、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 2、1.5、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "ascend-ai"
         },
         {
           "code": "C23",
           "name": "HarmonyOS创新赛",
-          "summary": "全国一、二、三等奖依次为 2、1.5、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 2、1.5、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "harmonyos-innovation"
         },
         {
           "code": "C24",
           "name": "华为开发者大赛",
-          "summary": "全国一、二、三等奖依次为 2、1.5、1 分，省级一、二等奖依次为 0.8、0.5 分。"
+          "summary": "全国一、二、三等奖依次为 2、1.5、1 分，省级一、二等奖依次为 0.8、0.5 分。",
+          "competitionId": "huawei-developer"
         }
       ]
     },
@@ -722,7 +774,7 @@
         "限选"
       ],
       "precision": 2,
-      "verifiedAt": "2026-12-11",
+      "verifiedAt": "2026-12-13",
       "clauses": [
         {
           "sourceId": "pol-economics-2027",
@@ -740,6 +792,841 @@
       },
       "rewardNotes": [
         "学院附件将 A 级项目按奖励分满分 10 分计，B、C 级上限分别为 5、2 分。认定须核对该届项目范围及材料。"
+      ],
+      "rewardRules": [
+        {
+          "code": "A1",
+          "name": "中国国际大学生创新大赛（原中国国际“互联网+”大学生创新创业大赛）",
+          "competitionId": "china-college-innovation",
+          "summary": "限全国一等奖（金奖）排名前四位。奖励分10分。"
+        },
+        {
+          "code": "A2",
+          "name": "“挑战杯”全国大学生课外学术科技作品竞赛",
+          "competitionId": "challenge-cup-academic",
+          "summary": "限全国一等奖（金奖）排名前四位。奖励分10分。"
+        },
+        {
+          "code": "A3",
+          "name": "“挑战杯”中国大学生创业计划大赛",
+          "competitionId": "challenge-cup-venture",
+          "summary": "限全国一等奖（金奖）排名前四位。奖励分10分。"
+        },
+        {
+          "code": "B1",
+          "name": "ACM-ICPC国际大学生程序设计竞赛",
+          "competitionId": "icpc",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B2",
+          "name": "全国大学生数学建模竞赛",
+          "competitionId": "cumcm",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B3",
+          "name": "全国大学生电子设计竞赛",
+          "competitionId": "nuedc",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B4",
+          "name": "全国大学生化学实验竞赛（原“全国大学生化学实验邀请赛”）",
+          "competitionId": "chemistry-experiment",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B5",
+          "name": "中国大学生医学技术技能大赛",
+          "competitionId": "medical-skills",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B6",
+          "name": "全国大学生机械创新设计大赛",
+          "competitionId": "mechanical-innovation",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B7",
+          "name": "全国大学生结构设计竞赛",
+          "competitionId": "national-structural-design",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B8",
+          "name": "全国大学生广告艺术大赛",
+          "competitionId": "ncda-advertising",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B9",
+          "name": "全国大学生智能汽车竞赛",
+          "competitionId": "smart-car",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B10",
+          "name": "全国大学生交通运输科技大赛",
+          "competitionId": "transportation-science",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B11",
+          "name": "全国大学生电子商务“创新、创意及创业”挑战赛",
+          "competitionId": "ecommerce-sanchuang",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B12",
+          "name": "中国大学生工程实践与创新能力大赛",
+          "competitionId": "engineering-practice",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B13",
+          "name": "全国大学生物流设计大赛",
+          "competitionId": "logistics-design",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B14-1",
+          "name": "外研社·国才杯全国大学生英语辩论赛（原表 B14）",
+          "competitionId": "fltrp-debate",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。限英语演讲、辩论、写作、阅读。"
+        },
+        {
+          "code": "B14-2",
+          "name": "“外研社·国才杯”“理解当代中国”全国大学生外语能力大赛（原表 B14）",
+          "competitionId": "fltrp-ucc",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。限英语演讲、辩论、写作、阅读。"
+        },
+        {
+          "code": "B15",
+          "name": "两岸新锐设计竞赛·华灿奖",
+          "competitionId": "huacan-design",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B16",
+          "name": "全国大学生创新年会（原全国大学生创新创业训练计划年会展示）",
+          "competitionId": "student-innovation-annual",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B17",
+          "name": "全国大学生化工设计竞赛",
+          "competitionId": "chemical-design",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B18",
+          "name": "全国大学生机器人大赛(CURC)-RoboMaster（原全国大学生机器人大赛-①RoboMaster、②RoboCon）",
+          "competitionId": "robomaster-rmuc",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B19",
+          "name": "全国大学生机器人大赛(CURC)-RoboCon（原全国大学生机器人大赛-①RoboMaster、②RoboCon）",
+          "competitionId": "robocon",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B20",
+          "name": "全国大学生市场调查与分析大赛",
+          "competitionId": "market-survey",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B21",
+          "name": "全国大学生先进成图技术与产品信息建模创新大赛",
+          "competitionId": "engineering-drawing",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B22",
+          "name": "全国三维数字化创新设计大赛",
+          "competitionId": "national-3d-design",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B23",
+          "name": "“西门子杯”中国智能制造挑战赛",
+          "competitionId": "siemens-imc",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B24",
+          "name": "中国大学生服务外包创新创业大赛",
+          "competitionId": "service-outsourcing",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B25",
+          "name": "中国大学生计算机设计大赛",
+          "competitionId": "4c-computer-design",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B26",
+          "name": "中国高校计算机大赛-①大数据挑战赛、②团体程序设计天梯赛、③移动应用创新赛、④网络技术挑战赛、⑤人工智能创意赛",
+          "competitionId": "china-collegiate-computing",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B27",
+          "name": "蓝桥杯全国软件和信息技术专业人才大赛",
+          "competitionId": "lanqiao-cup",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B28",
+          "name": "米兰设计周--中国高校设计学科师生优秀作品展",
+          "competitionId": "milan-design-week",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B29",
+          "name": "全国大学生地质技能竞赛",
+          "competitionId": "geology-skills",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B30",
+          "name": "全国大学生光电设计竞赛",
+          "competitionId": "national-opto-design",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B31",
+          "name": "全国大学生集成电路创新创业大赛",
+          "competitionId": "ciciec",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B32",
+          "name": "全国大学生金相技能大赛",
+          "competitionId": "metallography",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B33",
+          "name": "全国大学生信息安全竞赛",
+          "competitionId": "ciscn",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B34",
+          "name": "未来设计师全国高校数字艺术设计大赛（含未来设计师·国际创新设计大赛）",
+          "competitionId": "ncda",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B35",
+          "name": "全国周培源大学生力学竞赛",
+          "competitionId": "zhou-peiyuan-mechanics",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B36",
+          "name": "中国大学生机械工程创新创意大赛（创新赛道、创意赛道、毕业设计赛道）—机械方向",
+          "competitionId": "mechanical-engineering-creativity",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B37",
+          "name": "中国大学生机械工程创新创意大赛（创新赛道、创意赛道、毕业设计赛道）—材料方向",
+          "competitionId": "mechanical-engineering-creativity",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B38",
+          "name": "中国机器人大赛暨RoboCup机器人世界杯中国赛",
+          "competitionId": "robocup-china",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B39",
+          "name": "“中国软件杯”大学生软件设计大赛",
+          "competitionId": "china-software-cup",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B40",
+          "name": "中美青年创客大赛",
+          "competitionId": "us-china-maker",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B41",
+          "name": "睿抗机器人开发者大赛（RAICOM）（原RoboCom机器人开发者大赛）",
+          "competitionId": "raicom",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B42",
+          "name": "“大唐杯”全国大学生新一代信息通信技术大赛（原“大唐杯”全国大学生移动通信5G技术大赛）",
+          "competitionId": "datang-cup",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B43",
+          "name": "华为ICT大赛",
+          "competitionId": "huawei-ict-china",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B44",
+          "name": "全国大学生嵌入式芯片与系统设计竞赛",
+          "competitionId": "embedded-chip-design",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B45",
+          "name": "全国大学生生命科学竞赛（CULSC）（原全国大学生生命科学竞赛（CULSC）-生命科学竞赛、生命创新创业大赛）",
+          "competitionId": "national-collegiate-life-sciences",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B46",
+          "name": "全国大学生物理实验竞赛",
+          "competitionId": "physics-experiment",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B47",
+          "name": "全国高校BIM毕业设计创新大赛",
+          "competitionId": "bim-graduation-design",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B48",
+          "name": "全国高校商业精英挑战赛①品牌策划竞赛、②文旅与会展创新创业实践竞赛、③国际贸易竞赛、④创新创业竞赛、⑤会计与商业管理案例竞赛",
+          "competitionId": "business-elite",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B49",
+          "name": "“学创杯”全国大学生创业综合模拟大赛",
+          "competitionId": "startup-simulation",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B50",
+          "name": "中国高校智能机器人创意大赛",
+          "competitionId": "intelligent-robot-design",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B51",
+          "name": "中国好创意暨全国数字艺术设计大赛",
+          "competitionId": "china-creativity-digital-art",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B52",
+          "name": "中国机器人及人工智能大赛",
+          "competitionId": "china-robotics-ai",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B53",
+          "name": "全国大学生节能减排社会实践与科技竞赛",
+          "competitionId": "national-collegiate-energy-saving",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B54",
+          "name": "全国大学生数学竞赛",
+          "competitionId": "college-math-contest",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B55",
+          "name": "微软\"创新杯\"全球学生大赛（国际级）",
+          "competitionId": "imagine-cup",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B56",
+          "name": "微软\"创新杯\"全球学生大赛（中国区）",
+          "competitionId": "imagine-cup",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B57",
+          "name": "“21世纪杯”全国英语演讲比赛",
+          "competitionId": "century-cup-speech",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B58",
+          "name": "全国大学生创新发明大赛（原名：iCAN大学生创新创业大赛）",
+          "competitionId": "student-invention",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B59",
+          "name": "“工行杯”全国大学生金融科技创新大赛",
+          "competitionId": "icbc-fintech",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B60",
+          "name": "中华经典诵写讲大赛",
+          "competitionId": "classical-chinese-competition",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B61",
+          "name": "“外教社杯”全国高校学生跨文化能力大赛",
+          "competitionId": "sflep-intercultural",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B62",
+          "name": "百度之星·程序设计大赛",
+          "competitionId": "baidu-star",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B63",
+          "name": "全国大学生工业设计大赛",
+          "competitionId": "industrial-design-college",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B64",
+          "name": "全国大学生水利创新设计大赛",
+          "competitionId": "water-innovation",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B65",
+          "name": "全国大学生化工实验大赛",
+          "competitionId": "chemical-engineering-lab",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B66",
+          "name": "全国大学生化学实验创新设计大赛",
+          "competitionId": "chemistry-lab-innovation",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B67",
+          "name": "全国大学生计算机系统能力大赛",
+          "competitionId": "ncsc",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B68",
+          "name": "全国大学生花园设计建造竞赛",
+          "competitionId": "garden-design-build",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B69",
+          "name": "全国大学生物联网设计竞赛",
+          "competitionId": "iot-design",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B70",
+          "name": "全国大学生信息安全与对抗技术竞赛",
+          "competitionId": "iscc",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B71",
+          "name": "全国大学生测绘学科创新创业智能大赛",
+          "competitionId": "surveying-innovation",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B72",
+          "name": "全国大学生统计建模大赛",
+          "competitionId": "statistical-modeling",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B73",
+          "name": "全国大学生能源经济学术创意大赛",
+          "competitionId": "cncee",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B74",
+          "name": "全国大学生医学创新大赛暨“一带一路”国际竞赛（原名:全国大学生基础医学创新研究暨实验设计论坛）",
+          "competitionId": "medical-innovation",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B75",
+          "name": "全国大学生数字媒体科技作品及创意竞赛",
+          "competitionId": "digital-media-competition",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B76",
+          "name": "全国本科院校税收风险管控案例大赛",
+          "competitionId": "tax-risk-control",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B77",
+          "name": "全国企业竞争模拟大赛",
+          "competitionId": "enterprise-competition-simulation",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B78",
+          "name": "全国高等院校数智化企业经营沙盘大赛",
+          "competitionId": "digital-enterprise-sandbox",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B79",
+          "name": "全国数字建筑创新应用大赛",
+          "competitionId": "digital-building-innovation",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B80",
+          "name": "全球校园人工智能算法精英大赛",
+          "competitionId": "aigc-elite-algorithm",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B81",
+          "name": "国际大学生智能农业装备创新大赛",
+          "competitionId": "smart-agricultural-equipment",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "B82",
+          "name": "“科云杯”全国大学生财会职业能力大赛",
+          "competitionId": "keyun-accounting",
+          "summary": "全国一等奖或金奖计 5 分。集体奖限前三位，个人奖限获奖者。其他名次与奖级见 C1。"
+        },
+        {
+          "code": "C1",
+          "name": "A级、B级奖励加分项目中所列赛事",
+          "summary": "全国一等奖（排名非前四）奖励2分，全国二等奖（排名前四）奖励2分，全国二等奖（排名非前四）奖励1.5分，全国三等奖（排名前四）奖励1.5分，全国三等奖（排名非前四）奖励1分。"
+        },
+        {
+          "code": "C2",
+          "name": "全国机器人锦标赛",
+          "competitionId": "national-robot-championship",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C3",
+          "name": "全国机器人足球锦标赛",
+          "competitionId": "national-robot-football",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C4",
+          "name": "清华大学IE亮剑全国大学生工业工程应用案例大赛",
+          "competitionId": "tsinghua-ie-case",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C5",
+          "name": "全国海洋航行器设计与制作大赛",
+          "competitionId": "marine-vehicle-design",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C6",
+          "name": "瑞萨杯超级MCU模型车大赛",
+          "competitionId": "renesas-mcu",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C7",
+          "name": "全国大学生智能互联创新大赛",
+          "competitionId": "smart-interconnect",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C8",
+          "name": "世界大学生超级计算机竞赛(包括 ASC、 SC 、ISC)",
+          "competitionId": "student-supercomputing",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C9",
+          "name": "美新杯中国MEMS传感器应用大赛",
+          "competitionId": "mems-design",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C10",
+          "name": "全国大学生软件创新大赛",
+          "competitionId": "student-software-innovation",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C11",
+          "name": "全国高等院校斯维尔杯BIM软件建模大赛",
+          "competitionId": "thware-bim",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C12",
+          "name": "全国虚拟仪器设计大赛",
+          "competitionId": "virtual-instrument",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C13",
+          "name": "西门子杯全国大学生过程控制仿真挑战赛",
+          "competitionId": "process-control-simulation",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C14",
+          "name": "全国高校给水排水工程专业本科生科技创新竞赛",
+          "competitionId": "water-supply-drainage-innovation",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C15",
+          "name": "全国大学生基础力学实验竞赛",
+          "competitionId": "mechanics-experiment",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C16",
+          "name": "美国大学生数学建模竞赛",
+          "competitionId": "mcm-icm",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C17",
+          "name": "全国大学生物理学术竞赛（CUPT）",
+          "competitionId": "cupt",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C18",
+          "name": "国际遗传工程机器设计大赛（iGEM）",
+          "competitionId": "igem",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C19",
+          "name": "国际纳米生物分子设计大赛（BIOMOD）",
+          "competitionId": "biomod",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C20",
+          "name": "全国大学生生物医学工程创新设计竞赛",
+          "competitionId": "biomedical-engineering-design",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C21",
+          "name": "全国大学生基础医学创新论坛暨实验设计大赛",
+          "competitionId": "medical-innovation",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C22",
+          "name": "全国医学院校病案信息管理技能大赛",
+          "competitionId": "medical-records-skills",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C25",
+          "name": "U+L新思维全国大学生概念设计竞赛",
+          "competitionId": "ul-concept-design",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C26",
+          "name": "红点（Reddot）设计大赛（国际级）",
+          "competitionId": "red-dot",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C27",
+          "name": "国际工业设计大赛",
+          "competitionId": "international-industrial-design",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C28",
+          "name": "CIMA商业精英国际挑战赛",
+          "competitionId": "cima-business",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C29",
+          "name": "德勤税务精英挑战赛",
+          "competitionId": "deloitte-tax",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C30",
+          "name": "决战24H商业挑战赛",
+          "competitionId": "business-24h",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C31",
+          "name": "中国大学生公共关系策划大赛",
+          "competitionId": "public-relations",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C32",
+          "name": "全球华语大学生影视奖",
+          "competitionId": "global-chinese-student-film",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C35",
+          "name": "全国大学生英语竞赛",
+          "competitionId": "neccs",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。C35–C39 只取最高分。"
+        },
+        {
+          "code": "C36",
+          "name": "海峡两岸全国口译大赛",
+          "competitionId": "cross-strait-interpreting",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。C35–C39 只取最高分。"
+        },
+        {
+          "code": "C37",
+          "name": "中国模拟联合国大会",
+          "competitionId": "china-model-un",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。C35–C39 只取最高分。"
+        },
+        {
+          "code": "C38",
+          "name": "北京大学模拟联合国大会",
+          "competitionId": "pku-model-un",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。C35–C39 只取最高分。"
+        },
+        {
+          "code": "C39",
+          "name": "21世纪杯大学生英语演讲比赛",
+          "competitionId": "century-cup-speech",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 2、1.5、1 分，集体其余成员依次为 1.5、1、0.5 分。C35–C39 只取最高分。"
+        },
+        {
+          "code": "C43",
+          "name": "湖北省\"挑战杯\"大学生课外学术科技作品竞赛",
+          "competitionId": "challenge-cup-academic",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 1.5、1、0.5 分，集体其余成员依次为 1、0.5、0.25 分。"
+        },
+        {
+          "code": "C44",
+          "name": "湖北省\"挑战杯\"大学生创业计划竞赛",
+          "competitionId": "challenge-cup-venture",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 1.5、1、0.5 分，集体其余成员依次为 1、0.5、0.25 分。"
+        },
+        {
+          "code": "C45",
+          "name": "湖北省“互联网+”大学生创新创业大赛",
+          "competitionId": "hubei-college-innovation",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 1.5、1、0.5 分，集体其余成员依次为 1、0.5、0.25 分。"
+        },
+        {
+          "code": "C46",
+          "name": "湖北省大学生市场调查与分析大赛",
+          "competitionId": "hubei-market-survey",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 1.5、1、0.5 分，集体其余成员依次为 1、0.5、0.25 分。"
+        },
+        {
+          "code": "C47",
+          "name": "全国大学生数学竞赛湖北赛区赛",
+          "competitionId": "college-math-contest",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 1.5、1、0.5 分，集体其余成员依次为 1、0.5、0.25 分。"
+        },
+        {
+          "code": "C48",
+          "name": "全国大学生数学建模竞赛湖北赛区赛",
+          "competitionId": "cumcm",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 1.5、1、0.5 分，集体其余成员依次为 1、0.5、0.25 分。"
+        },
+        {
+          "code": "C49",
+          "name": "湖北省大学生物理实验创新设计竞赛",
+          "competitionId": "hubei-physics-experiment-innovation",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 1.5、1、0.5 分，集体其余成员依次为 1、0.5、0.25 分。"
+        },
+        {
+          "code": "C50",
+          "name": "湖北省高校大学生化学实验技能竞赛",
+          "competitionId": "hubei-chemistry-skills",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 1.5、1、0.5 分，集体其余成员依次为 1、0.5、0.25 分。"
+        },
+        {
+          "code": "C51",
+          "name": "湖北省大学生生物学实验技能竞赛",
+          "competitionId": "hubei-biology-skills",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 1.5、1、0.5 分，集体其余成员依次为 1、0.5、0.25 分。"
+        },
+        {
+          "code": "C52",
+          "name": "湖北省大学生工程训练综合能力竞赛",
+          "competitionId": "engineering-practice",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 1.5、1、0.5 分，集体其余成员依次为 1、0.5、0.25 分。"
+        },
+        {
+          "code": "C53",
+          "name": "湖北省大学生电子设计竞赛",
+          "competitionId": "hubei-electronics-design",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 1.5、1、0.5 分，集体其余成员依次为 1、0.5、0.25 分。"
+        },
+        {
+          "code": "C54",
+          "name": "全国大学生电子设计竞赛湖北赛区赛",
+          "competitionId": "nuedc",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 1.5、1、0.5 分，集体其余成员依次为 1、0.5、0.25 分。"
+        },
+        {
+          "code": "C55",
+          "name": "湖北省机械创新设计竞赛",
+          "competitionId": "mechanical-innovation",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 1.5、1、0.5 分，集体其余成员依次为 1、0.5、0.25 分。"
+        },
+        {
+          "code": "C56",
+          "name": "湖北省营销策划挑战赛",
+          "competitionId": "hubei-marketing",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 1.5、1、0.5 分，集体其余成员依次为 1、0.5、0.25 分。"
+        },
+        {
+          "code": "C57",
+          "name": "湖北省大学生社会调查大赛",
+          "competitionId": "hubei-social-survey",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 1.5、1、0.5 分，集体其余成员依次为 1、0.5、0.25 分。"
+        },
+        {
+          "code": "C58",
+          "name": "“华中杯”数学建模挑战赛",
+          "competitionId": "huazhong-math-modeling",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 1.5、1、0.5 分，集体其余成员依次为 1、0.5、0.25 分。"
+        },
+        {
+          "code": "C59",
+          "name": "湖北省能源经济学术创意大赛",
+          "competitionId": "hubei-cncee",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 1.5、1、0.5 分，集体其余成员依次为 1、0.5、0.25 分。"
+        },
+        {
+          "code": "C60",
+          "name": "湖北省大学生社会工作实务大赛",
+          "competitionId": "hubei-social-work",
+          "summary": "一、二、三等奖，个人或集体前四位依次为 1.5、1、0.5 分，集体其余成员依次为 1、0.5、0.25 分。"
+        }
       ]
     },
     {
@@ -782,7 +1669,7 @@
       "status": "published",
       "includedCategories": [],
       "precision": 2,
-      "verifiedAt": "2026-12-12",
+      "verifiedAt": "2026-12-13",
       "clauses": [
         {
           "sourceId": "pol-foreign-2027",
@@ -806,7 +1693,878 @@
         "仅适用于 2027 届。加权平均成绩加奖励分，奖励分最高 10 分且不超过综合成绩的 10%，综合成绩最高 99.9 分。封顶同分时按第四节比较原始分值。"
       ],
       "firstAcademicYears": 3,
-      "retake": "采用首次修读成绩"
+      "retake": "采用首次修读成绩",
+      "rewardRules": [
+        {
+          "code": "A1",
+          "name": "中国国际大学生创新大赛",
+          "competitionId": "china-college-innovation",
+          "summary": "限全国一等奖（金奖）排名前四位 8分。"
+        },
+        {
+          "code": "A2",
+          "name": "“挑战杯”全国大学生课外学术科技作品竞赛",
+          "competitionId": "challenge-cup-academic",
+          "summary": "限全国一等奖（金奖）排名前四位 8分。"
+        },
+        {
+          "code": "A3",
+          "name": "“挑战杯”中国大学生创业计划大赛",
+          "competitionId": "challenge-cup-venture",
+          "summary": "限全国一等奖（金奖）排名前四位 8分。"
+        },
+        {
+          "code": "B1-1",
+          "name": "外研社·国才杯全国大学生英语辩论赛（原表 B1）",
+          "competitionId": "fltrp-debate",
+          "summary": "全国特等奖（冠军、亚军、季军）5分。其他奖级核对 C1。"
+        },
+        {
+          "code": "B1-2",
+          "name": "“外研社·国才杯”“理解当代中国”全国大学生外语能力大赛（原表 B1）",
+          "competitionId": "fltrp-ucc",
+          "summary": "全国特等奖（冠军、亚军、季军）5分。其他奖级核对 C1。限英语组、多语种组。"
+        },
+        {
+          "code": "B2",
+          "name": "“21世纪杯”全国英语演讲比赛",
+          "competitionId": "century-cup-speech",
+          "summary": "全国特等奖（冠军、亚军、季军）5分。其他奖级核对 C1。"
+        },
+        {
+          "code": "B3",
+          "name": "ACM-ICPC国际大学生程序设计竞赛",
+          "competitionId": "icpc",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B4",
+          "name": "全国大学生数学建模竞赛",
+          "competitionId": "cumcm",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B5",
+          "name": "全国大学生电子设计竞赛",
+          "competitionId": "nuedc",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B6",
+          "name": "全国大学生化学实验竞赛",
+          "competitionId": "chemistry-experiment",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B7",
+          "name": "中国大学生医学技术技能大赛",
+          "competitionId": "medical-skills",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B8",
+          "name": "全国大学生机械创新设计大赛",
+          "competitionId": "mechanical-innovation",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B9",
+          "name": "全国大学生结构设计竞赛",
+          "competitionId": "national-structural-design",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B10",
+          "name": "全国大学生广告艺术大赛",
+          "competitionId": "ncda-advertising",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B11",
+          "name": "全国大学生智能汽车竞赛",
+          "competitionId": "smart-car",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B12",
+          "name": "全国大学生交通运输科技大赛",
+          "competitionId": "transportation-science",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B13",
+          "name": "全国大学生电子商务“创新、创意及创业”挑战赛",
+          "competitionId": "ecommerce-sanchuang",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B14",
+          "name": "中国大学生工程实践与创新能力大赛",
+          "competitionId": "engineering-practice",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B15",
+          "name": "全国大学生物流设计大赛",
+          "competitionId": "logistics-design",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B16",
+          "name": "两岸新锐设计竞赛·华灿奖",
+          "competitionId": "huacan-design",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B17",
+          "name": "全国大学生创新年会",
+          "competitionId": "student-innovation-annual",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B18",
+          "name": "全国大学生化工设计竞赛",
+          "competitionId": "chemical-design",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B19",
+          "name": "全国大学生机器人大赛(CURC)-RoboMaster",
+          "competitionId": "robomaster-rmuc",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B20",
+          "name": "全国大学生机器人大赛(CURC)-RoboCon",
+          "competitionId": "robocon",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B21",
+          "name": "全国大学生市场调查与分析大赛",
+          "competitionId": "market-survey",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B22",
+          "name": "全国大学生先进成图技术与产品信息建模创新大赛",
+          "competitionId": "engineering-drawing",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B23",
+          "name": "全国三维数字化创新设计大赛",
+          "competitionId": "national-3d-design",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B24",
+          "name": "“西门子杯”中国智能制造挑战赛",
+          "competitionId": "siemens-imc",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B25",
+          "name": "中国大学生服务外包创新创业大赛",
+          "competitionId": "service-outsourcing",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B26",
+          "name": "中国大学生计算机设计大赛",
+          "competitionId": "4c-computer-design",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B27",
+          "name": "中国高校计算机大赛-①大数据挑战赛、②团体程序设计天梯赛、③移动应用创新赛、④网络技术挑战赛、⑤人工智能创意赛",
+          "competitionId": "china-collegiate-computing",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B28",
+          "name": "蓝桥杯全国软件和信息技术专业人才大赛",
+          "competitionId": "lanqiao-cup",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B29",
+          "name": "米兰设计周--中国高校设计学科师生优秀作品展",
+          "competitionId": "milan-design-week",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B30",
+          "name": "全国大学生地质技能竞赛",
+          "competitionId": "geology-skills",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B31",
+          "name": "全国大学生光电设计竞赛",
+          "competitionId": "national-opto-design",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B32",
+          "name": "全国大学生集成电路创新创业大赛",
+          "competitionId": "ciciec",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B33",
+          "name": "全国大学生金相技能大赛",
+          "competitionId": "metallography",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B34",
+          "name": "全国大学生信息安全竞赛",
+          "competitionId": "ciscn",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B35",
+          "name": "未来设计师全国高校数字艺术设计大赛（含未来设计师·国际创新设计大赛）",
+          "competitionId": "ncda",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B36",
+          "name": "全国周培源大学生力学竞赛",
+          "competitionId": "zhou-peiyuan-mechanics",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B37",
+          "name": "中国大学生机械工程创新创意大赛（创新赛道、创意赛道、毕业设计赛道）—机械方向",
+          "competitionId": "mechanical-engineering-creativity",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B38",
+          "name": "中国大学生机械工程创新创意大赛（创新赛道、创意赛道、毕业设计赛道）—材料方向",
+          "competitionId": "mechanical-engineering-creativity",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B39",
+          "name": "中国机器人大赛暨RoboCup机器人世界杯中国赛",
+          "competitionId": "robocup-china",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B40",
+          "name": "“中国软件杯”大学生软件设计大赛",
+          "competitionId": "china-software-cup",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B41",
+          "name": "中美青年创客大赛",
+          "competitionId": "us-china-maker",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B42",
+          "name": "睿抗机器人开发者大赛（RAICOM）",
+          "competitionId": "raicom",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B43",
+          "name": "“大唐杯”全国大学生新一代信息通信技术大赛",
+          "competitionId": "datang-cup",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B44",
+          "name": "华为ICT大赛",
+          "competitionId": "huawei-ict-china",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B45",
+          "name": "全国大学生嵌入式芯片与系统设计竞赛",
+          "competitionId": "embedded-chip-design",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B46",
+          "name": "全国大学生生命科学竞赛（CULSC）",
+          "competitionId": "national-collegiate-life-sciences",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B47",
+          "name": "全国大学生物理实验竞赛",
+          "competitionId": "physics-experiment",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B48",
+          "name": "全国高校BIM毕业设计创新大赛",
+          "competitionId": "bim-graduation-design",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B49",
+          "name": "全国高校商业精英挑战赛①品牌策划竞赛、②文旅与会展创新创业实践竞赛、③国际贸易竞赛、④创新创业竞赛、⑤会计与商业管理案例竞赛",
+          "competitionId": "business-elite",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B50",
+          "name": "“学创杯”全国大学生创业综合模拟大赛",
+          "competitionId": "startup-simulation",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B51",
+          "name": "中国高校智能机器人创意大赛",
+          "competitionId": "intelligent-robot-design",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B52",
+          "name": "中国好创意暨全国数字艺术设计大赛",
+          "competitionId": "china-creativity-digital-art",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B53",
+          "name": "中国机器人及人工智能大赛",
+          "competitionId": "china-robotics-ai",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B54",
+          "name": "全国大学生节能减排社会实践与科技竞赛",
+          "competitionId": "national-collegiate-energy-saving",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B55",
+          "name": "全国大学生数学竞赛",
+          "competitionId": "college-math-contest",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B56",
+          "name": "微软\"创新杯\"全球学生大赛（国际级）",
+          "competitionId": "imagine-cup",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B57",
+          "name": "微软\"创新杯\"全球学生大赛（中国区）",
+          "competitionId": "imagine-cup",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B58",
+          "name": "全国大学生创新发明大赛",
+          "competitionId": "student-invention",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B59",
+          "name": "“工行杯”全国大学生金融科技创新大赛",
+          "competitionId": "icbc-fintech",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B60",
+          "name": "中华经典诵写讲大赛",
+          "competitionId": "classical-chinese-competition",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B61",
+          "name": "百度之星·程序设计大赛",
+          "competitionId": "baidu-star",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B62",
+          "name": "全国大学生工业设计大赛",
+          "competitionId": "industrial-design-college",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B63",
+          "name": "全国大学生水利创新设计大赛",
+          "competitionId": "water-innovation",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B64",
+          "name": "全国大学生化工实验大赛",
+          "competitionId": "chemical-engineering-lab",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B65",
+          "name": "全国大学生化学实验创新设计大赛",
+          "competitionId": "chemistry-lab-innovation",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B66",
+          "name": "全国大学生计算机系统能力大赛",
+          "competitionId": "ncsc",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B67",
+          "name": "全国大学生花园设计建造竞赛",
+          "competitionId": "garden-design-build",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B68",
+          "name": "全国大学生物联网设计竞赛",
+          "competitionId": "iot-design",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B69",
+          "name": "全国大学生信息安全与对抗技术竞赛",
+          "competitionId": "iscc",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B70",
+          "name": "全国大学生测绘学科创新创业智能大赛",
+          "competitionId": "surveying-innovation",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B71",
+          "name": "全国大学生统计建模大赛",
+          "competitionId": "statistical-modeling",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B72",
+          "name": "全国大学生能源经济学术创意大赛",
+          "competitionId": "cncee",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B73",
+          "name": "全国大学生医学创新大赛暨“一带一路”国际竞赛",
+          "competitionId": "medical-innovation",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B74",
+          "name": "全国大学生数字媒体科技作品及创意竞赛",
+          "competitionId": "digital-media-competition",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B75",
+          "name": "全国本科院校税收风险管控案例大赛",
+          "competitionId": "tax-risk-control",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B76",
+          "name": "全国企业竞争模拟大赛",
+          "competitionId": "enterprise-competition-simulation",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B77",
+          "name": "全国高等院校数智化企业经营沙盘大赛",
+          "competitionId": "digital-enterprise-sandbox",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B78",
+          "name": "全国数字建筑创新应用大赛",
+          "competitionId": "digital-building-innovation",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B79",
+          "name": "全球校园人工智能算法精英大赛",
+          "competitionId": "aigc-elite-algorithm",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B80",
+          "name": "国际大学生智能农业装备创新大赛",
+          "competitionId": "smart-agricultural-equipment",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B81",
+          "name": "“科云杯”全国大学生财会职业能力大赛",
+          "competitionId": "keyun-accounting",
+          "summary": "全国一等奖或金奖计 2 分。集体奖限前三位，个人奖限获奖者。较低奖级或靠后排名按 C1 审核。"
+        },
+        {
+          "code": "B82",
+          "name": "“外教社杯”全国高校学生跨文化能力大赛",
+          "competitionId": "sflep-intercultural",
+          "summary": "1）团队现场赛：全国特等奖（冠军、亚军、季军）排名第一3分，其他1.5分；普通特等奖排名第一2分，其他1分。 2）短视频大赛：全国特等奖排名第一2分，其他1分。"
+        },
+        {
+          "code": "C1",
+          "name": "A级、B级奖励加分项目中所列赛事",
+          "summary": "奖项排名靠后者或较低等级奖项获得者，须经学院专家审核小组认定，0-2分。 其中B1、B2项国赛金奖2分，银奖1.5分，铜奖1分；省赛金奖1分，银奖0.5分，铜奖0.3分。"
+        },
+        {
+          "code": "C2",
+          "name": "全国机器人锦标赛",
+          "competitionId": "national-robot-championship",
+          "summary": "须经学院专家审核小组认定。0.5分-1.5分。"
+        },
+        {
+          "code": "C3",
+          "name": "全国机器人足球锦标赛",
+          "competitionId": "national-robot-football",
+          "summary": "须经学院专家审核小组认定。0.5分-1.5分。"
+        },
+        {
+          "code": "C4",
+          "name": "清华大学IE亮剑全国大学生工业工程应用案例大赛",
+          "competitionId": "tsinghua-ie-case",
+          "summary": "须经学院专家审核小组认定。0.5分-1.5分。"
+        },
+        {
+          "code": "C5",
+          "name": "全国海洋航行器设计与制作大赛",
+          "competitionId": "marine-vehicle-design",
+          "summary": "须经学院专家审核小组认定。0.5分-1.5分。"
+        },
+        {
+          "code": "C6",
+          "name": "瑞萨杯超级MCU模型车大赛",
+          "competitionId": "renesas-mcu",
+          "summary": "须经学院专家审核小组认定。0.5分-1.5分。"
+        },
+        {
+          "code": "C7",
+          "name": "全国大学生智能互联创新大赛",
+          "competitionId": "smart-interconnect",
+          "summary": "须经学院专家审核小组认定。0.5分-1.5分。"
+        },
+        {
+          "code": "C8",
+          "name": "世界大学生超级计算机竞赛(包括ASC、SC、ISC)",
+          "competitionId": "student-supercomputing",
+          "summary": "须经学院专家审核小组认定。0.5分-1.5分。"
+        },
+        {
+          "code": "C9",
+          "name": "美新杯中国MEMS传感器应用大赛",
+          "competitionId": "mems-design",
+          "summary": "须经学院专家审核小组认定。0.5分-1.5分。"
+        },
+        {
+          "code": "C10",
+          "name": "全国大学生软件创新大赛",
+          "competitionId": "student-software-innovation",
+          "summary": "须经学院专家审核小组认定。0.5分-1.5分。"
+        },
+        {
+          "code": "C11",
+          "name": "全国高等院校斯维尔杯BIM软件建模大赛",
+          "competitionId": "thware-bim",
+          "summary": "须经学院专家审核小组认定。0.5分-1.5分。"
+        },
+        {
+          "code": "C12",
+          "name": "全国虚拟仪器设计大赛",
+          "competitionId": "virtual-instrument",
+          "summary": "须经学院专家审核小组认定。0.5分-1.5分。"
+        },
+        {
+          "code": "C13",
+          "name": "西门子杯全国大学生过程控制仿真挑战赛",
+          "competitionId": "process-control-simulation",
+          "summary": "须经学院专家审核小组认定。0.5分-1.5分。"
+        },
+        {
+          "code": "C14",
+          "name": "全国高校给水排水工程专业本科生科技创新竞赛",
+          "competitionId": "water-supply-drainage-innovation",
+          "summary": "须经学院专家审核小组认定。0.5分-1.5分。"
+        },
+        {
+          "code": "C15",
+          "name": "全国大学生基础力学实验竞赛",
+          "competitionId": "mechanics-experiment",
+          "summary": "须经学院专家审核小组认定。0.5分-1.5分。"
+        },
+        {
+          "code": "C16",
+          "name": "美国大学生数学建模竞赛",
+          "competitionId": "mcm-icm",
+          "summary": "须经学院专家审核小组认定。0.5分-1.5分。"
+        },
+        {
+          "code": "C17",
+          "name": "全国大学生物理学术竞赛（CUPT）",
+          "competitionId": "cupt",
+          "summary": "须经学院专家审核小组认定。0.5分-1.5分。"
+        },
+        {
+          "code": "C18",
+          "name": "国际遗传工程机器设计大赛（iGEM）",
+          "competitionId": "igem",
+          "summary": "须经学院专家审核小组认定。0.5分-1.5分。"
+        },
+        {
+          "code": "C19",
+          "name": "国际纳米生物分子设计大赛（BIOMOD）",
+          "competitionId": "biomod",
+          "summary": "须经学院专家审核小组认定。0.5分-1.5分。"
+        },
+        {
+          "code": "C20",
+          "name": "全国大学生生物医学工程创新设计竞赛",
+          "competitionId": "biomedical-engineering-design",
+          "summary": "须经学院专家审核小组认定。0.5分-1.5分。"
+        },
+        {
+          "code": "C21",
+          "name": "全国医学院校病案信息管理技能大赛",
+          "competitionId": "medical-records-skills",
+          "summary": "须经学院专家审核小组认定。0.5分-1.5分。"
+        },
+        {
+          "code": "C24",
+          "name": "U+L新思维全国大学生概念设计竞赛",
+          "competitionId": "ul-concept-design",
+          "summary": "须经学院专家审核小组认定。0.5分-1.5分。"
+        },
+        {
+          "code": "C25",
+          "name": "红点（Reddot）设计大赛（国际级）",
+          "competitionId": "red-dot",
+          "summary": "须经学院专家审核小组认定。0.5分-1.5分。"
+        },
+        {
+          "code": "C26",
+          "name": "国际工业设计大赛",
+          "competitionId": "international-industrial-design",
+          "summary": "须经学院专家审核小组认定。0.5分-1.5分。"
+        },
+        {
+          "code": "C27",
+          "name": "CIMA商业精英国际挑战赛",
+          "competitionId": "cima-business",
+          "summary": "须经学院专家审核小组认定。0.5分-1.5分。"
+        },
+        {
+          "code": "C28",
+          "name": "德勤税务精英挑战赛",
+          "competitionId": "deloitte-tax",
+          "summary": "须经学院专家审核小组认定。0.5分-1.5分。"
+        },
+        {
+          "code": "C29",
+          "name": "决战24H商业挑战赛",
+          "competitionId": "business-24h",
+          "summary": "须经学院专家审核小组认定。0.5分-1.5分。"
+        },
+        {
+          "code": "C30",
+          "name": "中国大学生公共关系策划大赛",
+          "competitionId": "public-relations",
+          "summary": "须经学院专家审核小组认定。0.5分-1.5分。"
+        },
+        {
+          "code": "C31",
+          "name": "全球华语大学生影视奖",
+          "competitionId": "global-chinese-student-film",
+          "summary": "须经学院专家审核小组认定。0.5分-1.5分。"
+        },
+        {
+          "code": "C34",
+          "name": "全国大学生英语竞赛（同一届比赛限最高奖项加分）",
+          "competitionId": "neccs",
+          "summary": "本比赛C类赛事限非英语语种，全国特等奖1分，全国一等奖0.8分。"
+        },
+        {
+          "code": "C35",
+          "name": "海峡两岸全国口译大赛（同一届比赛限最高奖项加分）",
+          "competitionId": "cross-strait-interpreting",
+          "summary": "全国一等奖2分。全国二等奖1.8分。全国三等奖、华中赛区特等奖1.6分。华中赛区一等奖1分。华中赛区二等奖0.8分。华中赛区三等奖、湖北省特等奖0.5分。湖北省一等奖0.3分。"
+        },
+        {
+          "code": "C36",
+          "name": "中国模拟联合国大会（同一届比赛限最高奖项加分）",
+          "competitionId": "china-model-un",
+          "summary": "最佳团队奖/最佳代表奖（全国特等奖）2分。杰出代表团奖/杰出代表奖（全国一等奖）1.8分。荣誉提名代表团奖/荣誉提名代表奖（全国二等奖）1分。最佳立场文件奖/最佳通讯社奖/最佳记者奖（全国二等奖）1分。杰出立场文件奖/杰出记者奖/杰出通讯社奖（全国三等奖）0.8分。"
+        },
+        {
+          "code": "C37",
+          "name": "北京大学模拟联合国大会（同一届比赛限最高奖项加分）",
+          "competitionId": "pku-model-un",
+          "summary": "最佳团队奖/最佳代表奖（全国特等奖）2分。杰出代表团奖/杰出代表奖（全国一等奖）1.8分。荣誉提名代表团奖/荣誉提名代表奖（全国二等奖）1分。最佳立场文件奖/最佳通讯社奖/最佳记者奖（全国二等奖）1分。杰出立场文件奖/杰出记者奖/杰出通讯社奖（全国三等奖）0.8分。"
+        },
+        {
+          "code": "C38",
+          "name": "全国口译大赛（同一届比赛限最高奖项加分）",
+          "competitionId": "national-interpreting",
+          "summary": "全国特等奖（冠亚季军）2分。英语交替传译全国一等奖1.8分。英语交替传译全国二等奖1.6分。英语交替传译全国三等奖、华中赛区特等奖1.4分。英语交替传译华中赛区一等奖1分。英语交替传译华中赛区二等奖0.8分。英语交替传译华中赛区三等奖、湖北省特等奖0.5分。湖北省一等奖0.3分。"
+        },
+        {
+          "code": "C39",
+          "name": "外研社杯全国大学生英语辩论赛（同一届比赛限最高奖项加分）",
+          "competitionId": "fltrp-debate",
+          "summary": "全国一等奖2分。全国二等奖1.5分。全国三等奖、区賽一等奖1分。区賽二等奖0.5分。区賽三等奖0.3分。"
+        },
+        {
+          "code": "C40",
+          "name": "“外研社·国才杯”“理解当代中国”大赛英语组国际传播综合能力赛； “外研社·国才杯”“理解当代中国”大赛英语组笔译赛； “外研社·国才杯”“理解当代中国”大赛英语组口译赛 （同一届比赛限最高奖项加分）",
+          "competitionId": "fltrp-ucc",
+          "summary": "全国金奖2分。全国银奖1.5分。全国铜奖、湖北省金奖1分。湖北省银奖0.5分。"
+        },
+        {
+          "code": "C41",
+          "name": "韩素音国际翻译大赛（同一届比赛限最高奖项加分）",
+          "competitionId": "han-suyin-translation",
+          "summary": "全国一等奖2分。全国二等奖1.5分。全国三等奖1分。"
+        },
+        {
+          "code": "C45",
+          "name": "全国高校德语专业大学生辩论赛（同一届比赛限最高奖项加分）",
+          "competitionId": "german-debate",
+          "summary": "全国冠军、亚军、一等奖2分。全国二等奖1.5分。全国三等奖1分。全国单项奖1.5分。"
+        },
+        {
+          "code": "C46",
+          "name": "海峡两岸全国大学生日语演讲比赛（同一届比赛限最高奖项加分）",
+          "competitionId": "cross-strait-japanese-speech",
+          "summary": "全国特等奖2分。全国一等奖1.5分。全国二等奖1分。全国三等奖0.5分。"
+        },
+        {
+          "code": "C47",
+          "name": "中华全国日语演讲大赛（同一届比赛限最高奖项加分）",
+          "competitionId": "national-japanese-speech",
+          "summary": "东京赛区一等奖2分。东京赛区二等奖1.8分。华中赛区特等奖1.5分。华中赛区一等奖1分。华中赛区二等奖0.8分。华中赛区三等奖0.5分。"
+        },
+        {
+          "code": "C48",
+          "name": "笹川杯全国高校日本知识大赛（同一届比赛限最高奖项加分）",
+          "competitionId": "sasakawa-japan-knowledge",
+          "summary": "全国团体/个体特等奖2分。全国团体/个人一等奖1.5分。全国团体/个人二等奖1分。全国个人三等奖0.5分。"
+        },
+        {
+          "code": "C49",
+          "name": "湖北省大学生日语作文比赛（同一届比赛限最高奖项加分）",
+          "competitionId": "hubei-japanese-writing",
+          "summary": "省级一等奖0.2分。省级二等奖0.1分。"
+        },
+        {
+          "code": "C50",
+          "name": "笹川杯作文大赛（同一届比赛限最高奖项加分）",
+          "competitionId": "sasakawa-writing",
+          "summary": "全国一等奖2分。全国二等奖1.5分。全国三等奖1分。"
+        },
+        {
+          "code": "C51",
+          "name": "“外教社杯”全国高校法语演讲比赛（同一届比赛限最高奖项加分）",
+          "competitionId": "sflep-french-speech",
+          "summary": "全国一等奖2分。全国二等奖1.5分。全国三等奖1分。"
+        },
+        {
+          "code": "C52",
+          "name": "中央电视台CGTN世界法语大赛（同一届比赛限最高奖项加分）",
+          "competitionId": "cgtn-french-contest",
+          "summary": "全球总决赛1-5名（特等奖）2分。中国赛区6强（一等奖）1.5分。中国赛区20强（二等奖）1分。"
+        },
+        {
+          "code": "C56",
+          "name": "湖北省\"挑战杯\"大学生课外学术科技作品竞赛",
+          "competitionId": "challenge-cup-academic",
+          "summary": "须经学院专家审核小组认定。0.2分-0.5分。"
+        },
+        {
+          "code": "C57",
+          "name": "湖北省\"挑战杯\"大学生创业计划竞赛",
+          "competitionId": "challenge-cup-venture",
+          "summary": "须经学院专家审核小组认定。0.2分-0.5分。"
+        },
+        {
+          "code": "C58",
+          "name": "全国大学生数学竞赛湖北赛区赛",
+          "competitionId": "college-math-contest",
+          "summary": "须经学院专家审核小组认定。0.2分-0.5分。"
+        },
+        {
+          "code": "C59",
+          "name": "全国大学生数学建模竞赛湖北赛区赛",
+          "competitionId": "cumcm",
+          "summary": "须经学院专家审核小组认定。0.2分-0.5分。"
+        },
+        {
+          "code": "C60",
+          "name": "湖北省大学生物理实验创新设计竞赛",
+          "competitionId": "hubei-physics-experiment-innovation",
+          "summary": "须经学院专家审核小组认定。0.2分-0.5分。"
+        },
+        {
+          "code": "C61",
+          "name": "湖北省高校大学生化学实验技能竞赛",
+          "competitionId": "hubei-chemistry-skills",
+          "summary": "须经学院专家审核小组认定。0.2分-0.5分。"
+        },
+        {
+          "code": "C62",
+          "name": "湖北省大学生生物学实验技能竞赛",
+          "competitionId": "hubei-biology-skills",
+          "summary": "须经学院专家审核小组认定。0.2分-0.5分。"
+        },
+        {
+          "code": "C63",
+          "name": "湖北省大学生工程训练综合能力竞赛",
+          "competitionId": "engineering-practice",
+          "summary": "须经学院专家审核小组认定。0.2分-0.5分。"
+        },
+        {
+          "code": "C64",
+          "name": "湖北省大学生电子设计竞赛",
+          "competitionId": "hubei-electronics-design",
+          "summary": "须经学院专家审核小组认定。0.2分-0.5分。"
+        },
+        {
+          "code": "C65",
+          "name": "全国大学生电子设计竞赛湖北赛区赛",
+          "competitionId": "nuedc",
+          "summary": "须经学院专家审核小组认定。0.2分-0.5分。"
+        },
+        {
+          "code": "C66",
+          "name": "湖北省机械创新设计竞赛",
+          "competitionId": "mechanical-innovation",
+          "summary": "须经学院专家审核小组认定。0.2分-0.5分。"
+        },
+        {
+          "code": "C67",
+          "name": "湖北省营销策划挑战赛",
+          "competitionId": "hubei-marketing",
+          "summary": "须经学院专家审核小组认定。0.2分-0.5分。"
+        },
+        {
+          "code": "C68",
+          "name": "湖北省大学生社会调查大赛",
+          "competitionId": "hubei-social-survey",
+          "summary": "须经学院专家审核小组认定。0.2分-0.5分。"
+        },
+        {
+          "code": "C69",
+          "name": "湖北省大学生社会工作实务大赛",
+          "competitionId": "hubei-social-work",
+          "summary": "须经学院专家审核小组认定。0.2分-0.5分。"
+        }
+      ]
     },
     {
       "id": "pol-law-2023",
@@ -949,7 +2707,7 @@
       "status": "published",
       "includedCategories": [],
       "precision": 2,
-      "verifiedAt": "2026-12-12",
+      "verifiedAt": "2026-12-13",
       "clauses": [
         {
           "sourceId": "pol-management-2027",
@@ -965,6 +2723,188 @@
       },
       "rewardNotes": [
         "A 级满分 10 分，B 级最高 5 分，C 级最高 2 分。获奖等级和团队成员顺位须按具体项目核对。"
+      ],
+      "rewardRules": [
+        {
+          "code": "A1",
+          "name": "中国国际“互联网+”大学生创新创业大赛",
+          "competitionId": "china-college-innovation",
+          "summary": "金奖前四名 10 分，其余成员 2 分。银奖 2 分，铜奖 1 分。表末另有 A 级满分说明，适用分值以学院审核为准。"
+        },
+        {
+          "code": "A2",
+          "name": "“挑战杯”全国大学生课外学术科技作品竞赛",
+          "competitionId": "challenge-cup-academic",
+          "summary": "金奖前四名 10 分，其余成员 2 分。银奖 2 分，铜奖 1 分。表末另有 A 级满分说明，适用分值以学院审核为准。"
+        },
+        {
+          "code": "A3",
+          "name": "“挑战杯”中国大学生创业计划竞赛",
+          "competitionId": "challenge-cup-venture",
+          "summary": "金奖前四名 10 分，其余成员 2 分。银奖 2 分，铜奖 1 分。表末另有 A 级满分说明，适用分值以学院审核为准。"
+        },
+        {
+          "code": "B1-1",
+          "name": "全国大学生数学建模竞赛",
+          "competitionId": "cumcm",
+          "summary": "全国一等奖或金奖，集体前三位或个人获奖者 5 分，集体其他成员 2 分。银奖 2 分，铜奖 1 分。"
+        },
+        {
+          "code": "B1-2",
+          "name": "中国大学生工程实践与创新能力大赛（原全国大学生工程训练综合能力竞赛）",
+          "competitionId": "engineering-practice",
+          "summary": "全国一等奖或金奖，集体前三位或个人获奖者 5 分，集体其他成员 2 分。银奖 2 分，铜奖 1 分。"
+        },
+        {
+          "code": "B1-3",
+          "name": "中国大学生计算机设计大赛",
+          "competitionId": "4c-computer-design",
+          "summary": "全国一等奖或金奖，集体前三位或个人获奖者 5 分，集体其他成员 2 分。银奖 2 分，铜奖 1 分。"
+        },
+        {
+          "code": "B1-4",
+          "name": "全国大学生物流设计大赛",
+          "competitionId": "logistics-design",
+          "summary": "全国一等奖或金奖，集体前三位或个人获奖者 5 分，集体其他成员 2 分。银奖 2 分，铜奖 1 分。"
+        },
+        {
+          "code": "B1-5",
+          "name": "全国大学生电子商务“创新、创意及创业”挑战赛",
+          "competitionId": "ecommerce-sanchuang",
+          "summary": "全国一等奖或金奖，集体前三位或个人获奖者 5 分，集体其他成员 2 分。银奖 2 分，铜奖 1 分。"
+        },
+        {
+          "code": "B1-6",
+          "name": "ACM-ICPC 国际大学生程序设计竞赛（亚洲区及以上）",
+          "competitionId": "icpc",
+          "summary": "全国一等奖或金奖，集体前三位或个人获奖者 5 分，集体其他成员 2 分。银奖 2 分，铜奖 1 分。"
+        },
+        {
+          "code": "B1-7",
+          "name": "全国大学生市场调查与分析大赛",
+          "competitionId": "market-survey",
+          "summary": "全国一等奖或金奖，集体前三位或个人获奖者 5 分，集体其他成员 2 分。银奖 2 分，铜奖 1 分。"
+        },
+        {
+          "code": "B1-8",
+          "name": "中国大学生服务外包创新创业大赛",
+          "competitionId": "service-outsourcing",
+          "summary": "全国一等奖或金奖，集体前三位或个人获奖者 5 分，集体其他成员 2 分。银奖 2 分，铜奖 1 分。"
+        },
+        {
+          "code": "B1-9",
+          "name": "中国高校计算机大赛-大数据挑战赛、团体程序设计天梯赛、移动应用创新赛、网络技术挑战赛、人工智能创意赛",
+          "competitionId": "china-collegiate-computing",
+          "summary": "全国一等奖或金奖，集体前三位或个人获奖者 5 分，集体其他成员 2 分。银奖 2 分，铜奖 1 分。"
+        },
+        {
+          "code": "B1-10",
+          "name": "全国高校商业精英挑战赛-品牌策划竞赛、会展专业创新创业实践竞赛、国际贸易竞赛、创新创业竞赛",
+          "competitionId": "business-elite",
+          "summary": "全国一等奖或金奖，集体前三位或个人获奖者 5 分，集体其他成员 2 分。银奖 2 分，铜奖 1 分。"
+        },
+        {
+          "code": "B1-11",
+          "name": "“学创杯”全国大学生创业综合模拟大赛",
+          "competitionId": "startup-simulation",
+          "summary": "全国一等奖或金奖，集体前三位或个人获奖者 5 分，集体其他成员 2 分。银奖 2 分，铜奖 1 分。"
+        },
+        {
+          "code": "B2-1",
+          "name": "全国大学生数学竞赛",
+          "competitionId": "college-math-contest",
+          "summary": "个人全国一等奖或金奖 4 分，银奖 1.5 分，铜奖 1 分。"
+        },
+        {
+          "code": "C1",
+          "name": "美国大学生数学建模竞赛",
+          "competitionId": "mcm-icm",
+          "summary": "特等奖 2 分，一等奖 1.5 分，二等奖 1 分。"
+        },
+        {
+          "code": "C2",
+          "name": "CIMA 商业精英国际挑战赛",
+          "competitionId": "cima-business",
+          "summary": "金、银、铜奖依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C3",
+          "name": "德勤税务精英挑战赛",
+          "competitionId": "deloitte-tax",
+          "summary": "金、银、铜奖依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C4",
+          "name": "决战 24H 商业挑战赛",
+          "competitionId": "business-24h",
+          "summary": "金、银、铜奖依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C5",
+          "name": "全国大学生英语竞赛",
+          "competitionId": "neccs",
+          "summary": "特等奖、一等奖、二等奖依次为 1、0.5、0.25 分。C5–C9 只取最高分。"
+        },
+        {
+          "code": "C6",
+          "name": "海峡两岸口译大赛",
+          "competitionId": "cross-strait-interpreting",
+          "summary": "金、银、铜奖依次为 1、0.5、0.25 分。C5–C9 只取最高分。"
+        },
+        {
+          "code": "C7",
+          "name": "中国模拟联合国大会",
+          "competitionId": "china-model-un",
+          "summary": "金、银、铜奖依次为 1、0.5、0.25 分。C5–C9 只取最高分。"
+        },
+        {
+          "code": "C8",
+          "name": "北京大学模拟联合国大会",
+          "competitionId": "pku-model-un",
+          "summary": "金、银、铜奖依次为 1、0.5、0.25 分。C5–C9 只取最高分。"
+        },
+        {
+          "code": "C9",
+          "name": "21世纪杯大学生英语演讲比赛",
+          "competitionId": "century-cup-speech",
+          "summary": "金、银、铜奖依次为 1、0.5、0.25 分。C5–C9 只取最高分。"
+        },
+        {
+          "code": "C12",
+          "name": "湖北省\"挑战杯\"大学生课外学术科技作品竞赛",
+          "competitionId": "challenge-cup-academic",
+          "summary": "湖北省一、二等奖，前三位分别为 1.5、1 分，其他成员为 1、0.5 分。同年度全国赛不重复计分。"
+        },
+        {
+          "code": "C13",
+          "name": "湖北省\"挑战杯\"大学生创业计划竞赛",
+          "competitionId": "challenge-cup-venture",
+          "summary": "湖北省一、二等奖，前三位分别为 1.5、1 分，其他成员为 1、0.5 分。同年度全国赛不重复计分。"
+        },
+        {
+          "code": "C14",
+          "name": "全国大学生数学竞赛湖北赛区赛",
+          "competitionId": "college-math-contest",
+          "summary": "金、银、铜奖依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C15",
+          "name": "全国大学生数学建模竞赛湖北赛区赛",
+          "competitionId": "cumcm",
+          "summary": "金、银、铜奖依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C16",
+          "name": "湖北省大学生工程训练综合能力竞赛",
+          "competitionId": "engineering-practice",
+          "summary": "金、银、铜奖依次为 1.5、1、0.5 分。"
+        },
+        {
+          "code": "C17",
+          "name": "全国大学生电子设计竞赛湖北赛区赛",
+          "competitionId": "nuedc",
+          "summary": "金、银、铜奖依次为 1.5、1、0.5 分。"
+        }
       ]
     },
     {

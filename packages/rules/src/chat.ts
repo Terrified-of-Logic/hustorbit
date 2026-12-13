@@ -1,6 +1,6 @@
 import { requiredAverage } from './academic';
 import type { RankedCompetition } from './competitions';
-import { reviewPriority } from './courses';
+import { EXAMPLE_REVIEW_HOURS, reviewDuration, reviewPriority, type ReviewOptions } from './courses';
 import type { AdmissionPolicy, CourseRecord, Curriculum, Profile } from './types';
 
 export interface ChatContext {
@@ -11,6 +11,7 @@ export interface ChatContext {
   ranked: RankedCompetition[];
   weighted: { weighted: number | null; countedCredits: number; countedCourses: number };
   target: number;
+  review?: Omit<ReviewOptions, 'target'>;
 }
 
 export const PRESET_QUESTIONS = [
@@ -78,13 +79,17 @@ function answerCompetitions(ctx: ChatContext): string {
 }
 
 function answerReview(ctx: ChatContext): string {
-  const items = reviewPriority(ctx.courses, ctx.policy, { target: ctx.target });
-  if (items.length === 0) return '本学期没有在修课程，无法排序。连接冰岩账号或手动添加课程后重试。';
-  const lines = items.slice(0, 3).map(
-    (item, index) =>
-      `${index + 1}. ${item.course.name}（${item.course.credits} 学分）：${item.reason}。期末周建议投入 ${item.suggestedDays} 天。`,
-  );
-  return `${lines.join('\n')}\n\n按学分权重、提分空间和挂科风险排序，挂科风险为估计值。`;
+  const items = reviewPriority(ctx.courses, ctx.policy, { ...ctx.review, target: ctx.target });
+  if (!items.length) return ctx.courses.some((course) => course.status === 'in_progress')
+    ? '暂无可安排的课程。请核对学分、加权范围和考试日期，考试当天及之后不再分配复习时间。'
+    : '本学期没有在修课程，无法排序。连接冰岩账号或手动添加课程后重试。';
+  const hours = ctx.review?.weeklyHours;
+  const budget = hours === undefined ? `以 ${EXAMPLE_REVIEW_HOURS} 小时为例` : `可用 ${hours} 小时`;
+  const lines = items.slice(0, 3).map((item, index) => {
+    const time = item.suggestedMinutes ? `建议投入 ${reviewDuration(item.suggestedMinutes)}` : '暂未分配时间';
+    return `${index + 1}. ${item.course.name}（${item.reason}），${time}。`;
+  });
+  return `未来 7 天${budget}，以目标加权 ${ctx.target} 分作参考。优先复习：\n${lines.join('\n')}`;
 }
 
 /** 三个预置问题的答案由规则引擎按当前画像生成，不是写死的文本。 */

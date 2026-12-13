@@ -55,6 +55,13 @@ describe('answerPreset', () => {
     expect(answerPreset('competitions', plain)).not.toContain('适合度');
   });
 
+  it('预置复习答复与课程规划共用时间和考试日限制', () => {
+    const next = { ...ctx, courses: [{ ...courses[1], examAt: '2026-12-09' }] };
+    expect(answerPreset('review', { ...next, review: { today, weeklyHours: 3.5 } })).toContain('建议投入 30 分钟');
+    expect(answerPreset('review', { ...next, review: { today, weeklyHours: 0 } })).toContain('暂未分配时间');
+    expect(answerPreset('review', { ...next, review: { today: '2026-12-09' } })).toContain('暂无可安排');
+  });
+
   it('没有课程时给出说明而不是空答案', () => {
     const empty: ChatContext = { ...ctx, courses: [], weighted: weightedScore([], pol) };
     expect(answerPreset('weighted', empty)).toContain('暂无已出分课程');

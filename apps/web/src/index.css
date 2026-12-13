@@ -996,6 +996,27 @@ input[type='checkbox']:focus-visible {
 
 .chat-transcript > * + * { margin-top: 8px; }
 
+.chat-writing .chat-markdown > :last-child:is(p, h1, h2, h3, h4, h5, h6)::after,
+.chat-writing .chat-markdown > :last-child:is(ul, ol) > li:last-child::after {
+  content: '';
+  display: inline-block;
+  width: 0.45em;
+  height: 0.45em;
+  margin-inline-start: 0.3em;
+  vertical-align: 0.12em;
+  border-radius: 50%;
+  background: var(--brand-deep);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chat-writing .chat-markdown > :last-child::after,
+  .chat-writing .chat-markdown > :last-child > li:last-child::after {
+    animation: chat-pulse 0.8s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes chat-pulse { to { opacity: 0.3; } }
+
 @media (min-width: 860px) {
   .dashboard-columns { grid-template-columns: minmax(0, 1.58fr) minmax(0, 1fr); }
 }

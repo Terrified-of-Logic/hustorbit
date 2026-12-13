@@ -13,9 +13,11 @@
 | [majors-pilot.json](academic/majors-pilot.json) | 另 6 个学院、11 个专业的 2026 级示例方案，附计算机、人工智能相关学院的 2 份 2027 届政策样本 | 演示专业切换和规则计算，含模拟课程、学分及规则 |
 | [recommendation-policies.json](academic/recommendation-policies.json) | 15 份政策记录，含 13 份 2027 届、1 份 2025 届和 1 份 2023 届文件，不含培养方案 | 单独更新政策，默认演示流程不导入此文件 |
 
-赛事快照对应 [hustorbit-data 的 e32ec65 版本](https://github.com/Terrified-of-Logic/hustorbit-data/commit/e32ec651eb342bab5f0bd519509df934f01e5b68)。其中 67 条记录有结构化年级条件，121 条记录的具体届次待核实。目录条数包含往届及时间待公布的记录，页面还会按学年、报名状态和专业筛选。详见[赛事字段与核验约定](competitions/README.md)。
+赛事快照基于 [hustorbit-data 的 e32ec65 版本](https://github.com/Terrified-of-Logic/hustorbit-data/commit/e32ec651eb342bab5f0bd519509df934f01e5b68)。其中 67 条记录有结构化年级条件，121 条记录的具体届次待核实。目录条数包含往届及时间待公布的记录，页面还会按学年、报名状态和专业筛选。详见[赛事字段与核验约定](competitions/README.md)。
 
 **入学年与毕业届别分别匹配。** 例如 2026 级物理学可以查看对应方案，但默认目标是 2030 届，物理学院的 2027 届样本未声明可沿用至该届。此时页面会提示学院口径待核实，并提供通用估算。实际培养要求和推免认定以适用的校院文件为准。
+
+2026-12-13 同步管理学院 30 条赛事认定，补齐外研社赛项说明。`academic/recommendation-policies.json` 含 15 份政策，新增外国语、经济、管理三院的 314 条奖励规则，限对应毕业届别。默认演示导入仍使用两份 pilot 文件。
 
 ## 导入演示库
 

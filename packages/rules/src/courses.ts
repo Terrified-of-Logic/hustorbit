@@ -1,28 +1,33 @@
+import { diffDays } from './date';
 import type { AdmissionPolicy, CourseRecord } from './types';
 
 export type RiskLevel = '高' | '中' | '低';
 
 export interface ReviewItem {
   course: CourseRecord;
-  /** 学分占本学期在修课程的比例 0..1 */
+  /** 占本次规划课程学分的比例 */
   weight: number;
-  /** 提分空间 */
-  room: number;
-  /** 保守估计分 */
-  estimate: number;
-  risk: RiskLevel;
-  /** 0..100 */
+  /** 与参考分的差距，未填预估时不推测 */
+  room: number | null;
+  estimate: number | null;
+  risk: RiskLevel | null;
+  daysToExam?: number;
+  /** 复习优先级占比，排期前计算 */
   priority: number;
-  suggestedDays: number;
+  suggestedMinutes: number;
   reason: string;
 }
 
 export interface ReviewOptions {
-  /** 单门课的目标分 */
+  /** 用目标加权作单科复习参考 */
   target?: number;
-  /** 期末周总天数 */
-  totalDays?: number;
+  today?: string;
+  term?: string;
+  weeklyHours?: number;
+  improveCourses?: string[];
 }
+
+export const EXAMPLE_REVIEW_HOURS = 7;
 
 /** 在修课程没有成绩、也没有单独预估时的默认估计分，和前端滑块的默认位置一致。 */
 export const DEFAULT_EXPECTED = 85;
@@ -51,48 +56,115 @@ export function estimateScore(course: CourseRecord): number {
   return course.expectedScore ?? DEFAULT_EXPECTED;
 }
 
-/** 挂科风险按已有成绩或保守估计推算，不是学校数据。 */
-export function riskOf(course: CourseRecord): RiskLevel {
-  const estimate = estimateScore(course);
+export function riskOf(course: CourseRecord): RiskLevel | null {
+  const estimate = course.score ?? course.expectedScore;
+  if (estimate == null) return null;
   if (estimate < 70) return '高';
   return estimate < 80 ? '中' : '低';
 }
 
-const RISK_FACTOR = { 高: 1.5, 中: 1, 低: 0.6 } as const;
+export function reviewMinutes(hours = EXAMPLE_REVIEW_HOURS): number {
+  return Number.isFinite(hours) ? Math.floor(Math.max(0, Math.min(60, hours)) * 60 + 1e-9) : 0;
+}
 
-/** 复习优先级 = 学分权重 × 提分空间 × 挂科风险。 */
+export function reviewDuration(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return [hours && `${hours} 小时`, rest && `${rest} 分钟`].filter(Boolean).join(' ') || '0 分钟';
+}
+
+function courseKey(value: string) {
+  return value.normalize('NFKC').replace(/\s/g, '').toLowerCase();
+}
+
+/** 最大余数法，避免逐门四舍五入后超过总量。 */
+function distribute(weights: number[], budget: number) {
+  const sum = weights.reduce((total, value) => total + value, 0);
+  const exact = weights.map((value) => budget * value / sum);
+  const result = exact.map(Math.floor);
+  const left = budget - result.reduce((total, value) => total + value, 0);
+  const fractions = exact.map((value, i) => ({ i, fraction: value - result[i] }));
+  fractions.sort((a, b) => b.fraction - a.fraction);
+  for (const { i } of fractions.slice(0, left)) result[i]++;
+  return result;
+}
+
+/** 每天可用时间相同。先锁定考前时间不足的一组课，余量再按权重分给其余课。 */
+function schedule(weights: number[], deadlines: number[], budget: number) {
+  const result = weights.map(() => 0);
+  function allocate(indices: number[], start: number, end: number) {
+    if (!indices.length) return;
+    // 时间充足时优先给出易于执行的 5 分钟整段，小额或有零头时精确到分钟。
+    const span = end - start;
+    const unit = span % 5 === 0 && span >= indices.length * 5 ? 5 : 1;
+    const shares = distribute(indices.map((i) => weights[i]), span / unit).map((value) => value * unit);
+    // 按考前可用量与需求的比例选最紧张的截止日，避免后考课程被提前占满的时间挤掉。
+    let cutoff = 0;
+    let minRatio = 1;
+    for (let day = 1; day < 7; day++) {
+      const available = Math.floor(budget * day / 7) - start;
+      const wanted = indices.reduce((sum, i, j) => sum + (deadlines[i] <= day ? shares[j] : 0), 0);
+      if (wanted > 0 && available >= 0 && available / wanted < minRatio) {
+        minRatio = available / wanted;
+        cutoff = day;
+      }
+    }
+    if (cutoff) {
+      const split = Math.floor(budget * cutoff / 7);
+      allocate(indices.filter((i) => deadlines[i] <= cutoff), start, split);
+      allocate(indices.filter((i) => deadlines[i] > cutoff), split, end);
+      return;
+    }
+    indices.forEach((i, j) => { result[i] = shares[j]; });
+  }
+  allocate(weights.map((_, i) => i), 0, budget);
+  return result;
+}
+
 export function reviewPriority(
   courses: CourseRecord[],
   policy: AdmissionPolicy,
   options: ReviewOptions = {},
 ): ReviewItem[] {
-  const target = options.target ?? 85;
-  const totalDays = options.totalDays ?? 14;
-  const list = countedCourses(courses, policy).filter((course) => course.status === 'in_progress');
+  const today = options.today ?? new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date());
+  const target = options.target ?? DEFAULT_EXPECTED;
+  const focus = new Set(options.improveCourses?.map(courseKey));
+  const active = countedCourses(courses, policy).filter((course) =>
+    course.status === 'in_progress' && (!course.creditStatus || course.creditStatus === 'confirmed') &&
+    (!options.term || !course.term || !/^\d{4}[12]$/.test(course.term) || course.term === options.term));
+  // 有实际在修记录时，推断课程只有在用户填过预估分后才分配时间。
+  const hasActual = active.some((course) => !course.assumed);
+  const list = active.filter((course) => (!course.examAt || course.examAt.slice(0, 10) > today) &&
+    (!hasActual || !course.assumed || course.expectedScore != null));
+  if (!list.length) return [];
   const totalCredits = list.reduce((sum, course) => sum + course.credits, 0);
-  if (list.length === 0 || totalCredits === 0) return [];
-
-  const raw = list.map((course) => {
+  const ranked = list.map((course) => {
     const weight = course.credits / totalCredits;
-    const estimate = estimateScore(course);
-    const room = Math.max(0, target - estimate);
+    const estimate = course.score ?? course.expectedScore ?? null;
+    const room = estimate === null ? null : Math.max(0, target - estimate);
     const risk = riskOf(course);
-    return { course, weight, estimate, room, risk, value: weight * room * RISK_FACTOR[risk] };
-  });
-  const total = raw.reduce((sum, item) => sum + item.value, 0);
+    const daysToExam = course.examAt ? diffDays(course.examAt.slice(0, 10), today) : undefined;
+    const soon = daysToExam !== undefined && daysToExam > 0 && daysToExam <= 7;
+    const preferred = focus.has(courseKey(course.name));
+    // 保留按学分分配的基础复习量，限制分差加成，避免一门低分课挤掉其余课。
+    const gap = Math.min(room ?? 0, 20) / 10;
+    const riskBoost = risk === '高' ? 1 : risk === '中' ? 0.5 : 0;
+    const urgency = soon ? (8 - daysToExam) / 7 : 0;
+    const value = weight * (1 + gap + riskBoost + (preferred ? 0.5 : 0)) * (1 + urgency);
+    const reason = [
+      `${course.credits} 学分`,
+      course.assumed ? '培养方案推断' : '',
+      estimate === null ? '未填预估分' : `预估 ${estimate} 分`,
+      room ? `距参考分 ${Number(room.toFixed(1))} 分` : '',
+      risk && risk !== '低' ? `${risk}风险` : '',
+      preferred ? '想提升的课程' : '',
+      daysToExam === 1 ? '明天考试' : soon ? `${daysToExam} 天后考试` : '',
+    ].filter(Boolean).join(' · ');
+    return { course, weight, estimate, room, risk, daysToExam, value, reason };
+  }).sort((a, b) => b.value - a.value || b.course.credits - a.course.credits || a.course.id.localeCompare(b.course.id));
 
-  return raw
-    .map((item) => ({
-      course: item.course,
-      weight: item.weight,
-      room: item.room,
-      estimate: item.estimate,
-      risk: item.risk,
-      priority: total > 0 ? Math.round((100 * item.value) / total) : Math.round(100 / raw.length),
-      suggestedDays: total > 0 ? Math.max(1, Math.round((totalDays * item.value) / total)) : 1,
-      reason: `${item.course.credits} 学分占本学期 ${Math.round(item.weight * 100)}%，按${
-        item.course.score !== null ? '已有成绩' : '保守估计'
-      }估计 ${Math.round(item.estimate)} 分，提分空间约 ${Math.round(item.room)} 分，${item.risk}风险`,
-    }))
-    .sort((a, b) => b.priority - a.priority || b.course.credits - a.course.credits);
+  const weights = ranked.map((item) => item.value);
+  const priorities = distribute(weights, 100);
+  const minutes = schedule(weights, ranked.map((item) => item.daysToExam ?? 7), reviewMinutes(options.weeklyHours));
+  return ranked.map(({ value, ...item }, i) => ({ ...item, priority: priorities[i], suggestedMinutes: minutes[i] }));
 }

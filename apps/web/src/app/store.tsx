@@ -27,6 +27,7 @@ interface LocalData {
   difficulty: Record<string, Difficulty>;
   /** 在修课程的本人预估分，键是课程 id，值 0..100 */
   expected: Record<string, number>;
+  reviewHours?: number;
 }
 
 const EMPTY: LocalData = { manualCourses: [], difficulty: {}, expected: {} };
@@ -262,6 +263,7 @@ function useAppValue() {
     setTermId: (id: string) => setTerm({ accountId: accountId ?? '', id }),
     setDifficulty,
     setExpectedScore,
+    setReviewHours: (reviewHours?: number) => updateLocal((current) => ({ ...current, reviewHours })),
     addManualCourse, removeManualCourse, saveGrade,
     favorites, favoriteItems, toggleFavorite, favoriteError: favoriteFailure?.accountId === accountId ? favoriteFailure?.message : undefined,
     sessionStatus: backend.startup.status,

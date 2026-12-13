@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
+import { lazy, Suspense, type ReactNode, useCallback, useLayoutEffect, useId, useRef, useState } from 'react';
 import { cn } from 'cn';
 import { Copy, Maximize2, MoreHorizontal, Pencil, Send, Sparkles, Square, Trash2, X } from 'lucide-react';
 import { PRESET_QUESTIONS } from '@hustorbit/rules';
@@ -37,10 +37,16 @@ export function ChatPanel({ modal = false, onExpand, page = false, pageActions, 
   const headingID = useId();
   const starterPrompts = preset ? PRESET_QUESTIONS : QUICK_PROMPTS.map((question) => ({ question, id: undefined }));
   const prompts = guideProfile ? [{ question: '帮我完善个人资料', id: undefined }, ...starterPrompts] : starterPrompts;
+  const followLatest = useRef(true);
+  const streaming = messages.some((message) => message.streaming);
   const scrollToLatest = useCallback(() => {
-    if (transcript.current) transcript.current.scrollTop = transcript.current.scrollHeight;
+    if (followLatest.current && transcript.current) transcript.current.scrollTop = transcript.current.scrollHeight;
   }, []);
-  useEffect(() => { scrollToLatest(); }, [messages.length, pending, error, scrollToLatest]);
+  useLayoutEffect(() => { followLatest.current = true; }, [sessionId]);
+  useLayoutEffect(() => {
+    if (pending) followLatest.current = true;
+  }, [pending]);
+  useLayoutEffect(scrollToLatest, [messages.length, messages.at(-1)?.content, pending, error, scrollToLatest]);
 
   function submitInput() {
     // 首页预览态：发送后直接进对话页（同一个会话，消息和回答都在那边继续）
@@ -108,7 +114,10 @@ export function ChatPanel({ modal = false, onExpand, page = false, pageActions, 
         description="当前对话的全部消息和未发送的草稿将被清除，清除后无法恢复。"
         busy={clearing || !canSend} onCancel={() => { if (!clearing) setClearTarget(null); }} onConfirm={confirmClear} />
       <div className="chat-panel-content">
-        <div ref={transcript} role="log" aria-label="对话记录" aria-live="polite" className="chat-transcript">
+        <div ref={transcript} role="log" aria-label="对话记录" aria-live="polite" aria-busy={pending} className="chat-transcript"
+          onScroll={({ currentTarget: el }) => {
+            followLatest.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+          }}>
           {restored.loading ? <p role="status" className="text-sm text-ink-2">正在读取对话…</p> : null}
           {restored.error ? <p role="alert" className="text-sm text-destructive-ink">
             {restored.error} <Button variant="outline" size="sm" onClick={restored.reload}>重试</Button>{' '}
@@ -126,9 +135,9 @@ export function ChatPanel({ modal = false, onExpand, page = false, pageActions, 
               </div>
             </div>
           ) : null}
-          {messages.map(({ id, role, question, content, sources, scenarioDraft, planDraft }) => (
+          {messages.map(({ id, role, question, content, sources, scenarioDraft, planDraft, streaming: writing }) => (
             <div key={id} className={cn('chat-message-in flex flex-col gap-1.5', role === 'user' ? 'items-end' : 'items-start')}>
-              <div className={cn('min-w-0 max-w-[94%] text-sm',
+              <div className={cn('min-w-0 max-w-[94%] text-sm', writing && 'chat-writing',
                 page ? (role === 'user' ? 'chat-user-bubble text-base' : 'py-1 text-base')
                   : ['px-3 py-2', role === 'user' ? 'bg-brand-deep text-white' : 'bg-paper text-ink'])}>
                 {role === 'assistant' ? (
@@ -137,7 +146,7 @@ export function ChatPanel({ modal = false, onExpand, page = false, pageActions, 
                   </Suspense>
                 ) : <p className="whitespace-pre-wrap wrap-break-word">{content}</p>}
               </div>
-              {page && role === 'assistant' ? <div className="flex items-center gap-1 pt-1">
+              {page && role === 'assistant' && !writing ? <div className="flex items-center gap-1 pt-1">
                 <Button type="button" variant="ghost" size="icon-sm" aria-label="复制回答"
                   onClick={() => void navigator.clipboard?.writeText(String(content))}><Copy aria-hidden className="size-4" /></Button>
                 <Button type="button" variant="ghost" size="icon-sm" aria-label="重新生成" title="重新生成"
@@ -163,7 +172,9 @@ export function ChatPanel({ modal = false, onExpand, page = false, pageActions, 
               {planDraft ? <PlanDraftCard draft={planDraft} /> : null}
             </div>
           ))}
-          {pending ? <p role="status" className="text-sm text-ink-2">正在回答…</p> : null}
+          {pending && !streaming ? <p role="status" className="flex items-center gap-2 text-sm text-ink-2">
+            <Sparkles aria-hidden className="size-4 motion-safe:animate-pulse" />星伴正在思考…
+          </p> : null}
           {error ? <p role="alert" className="text-sm text-destructive-ink">{error}</p> : null}
           {retry ? <Button size="sm" variant="outline" onClick={() => void send(retry, academic)} disabled={!canSend}>重试上一条</Button> : null}
         </div>
