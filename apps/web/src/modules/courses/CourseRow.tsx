@@ -1,3 +1,4 @@
+import { wikiSearch } from './materials';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { ChevronDown, Ellipsis, FileText, PenLine, Sparkles, Trash2 } from 'lucide-react';
@@ -13,7 +14,7 @@ import { signed } from '@/lib/format';
 import { semesterLabel } from './CourseEditor';
 
 export const RESOURCE_LABEL = { evaluation: '课程评价', materials: '资料' } as const;
-export type Resource = { id: string; name: string; mode: keyof typeof RESOURCE_LABEL };
+export type Resource = { id: string; manual?: boolean; name: string; mode: keyof typeof RESOURCE_LABEL };
 
 interface Actions {
   status: Binding['status'];
@@ -58,15 +59,7 @@ function CourseActions({ course, actions }: { course: CourseRecord; actions: Act
   function resource(mode: Resource['mode']) {
     if (syncedId && menu.current) actions.showResource({ id: syncedId, name, mode }, menu.current);
   }
-  // 没有冰岩课程编号（手动添加）时，资料用课程名直接搜 1037wiki。
-  // 搜索词去掉（一）（B）（上）这类学期/班型后缀，只留课程本名。
-  const wikiKeyword = name
-    .replace(/[（(][^）)]*[）)]/g, '')
-    .replace(/[（(].*$/, '')
-    .trim()
-    .replace(/[上下]$/, '')
-    .trim() || name;
-  const wikiSearch = `https://1037.wiki/search?q=${encodeURIComponent(wikiKeyword)}`;
+  const manual = current && course.source === 'manual' && !syncedId && actions.status === 'connected';
 
   return <div className="flex flex-wrap items-center gap-1">
     <Button size="sm" variant="default" className="icon-button-compact" aria-label={course.score == null ? '录入成绩' : '编辑成绩'}
@@ -74,10 +67,10 @@ function CourseActions({ course, actions }: { course: CourseRecord; actions: Act
       <PenLine aria-hidden className="size-4 lg:hidden" />
       <span className="max-lg:hidden">{course.score == null ? '录入成绩' : '编辑成绩'}</span>
     </Button>
-    {resources ? <Button size="sm" variant="outline" className="icon-button-compact" aria-label="课程资料" onClick={() => resource('materials')}>
+    {resources || manual ? <Button size="sm" variant="outline" className="icon-button-compact" aria-label="课程资料" onClick={event => actions.showResource({ id: syncedId ?? course.id, manual, name, mode: 'materials' }, event.currentTarget)}>
       <FileText aria-hidden className="size-4 lg:hidden" /><span className="max-lg:hidden">资料</span>
     </Button>
-      : <Button size="sm" variant="outline" asChild className="icon-button-compact" aria-label="课程资料"><a href={wikiSearch} target="_blank" rel="noreferrer">
+      : <Button size="sm" variant="outline" asChild className="icon-button-compact" aria-label="课程资料"><a href={wikiSearch(name)} target="_blank" rel="noreferrer">
         <FileText aria-hidden className="size-4 lg:hidden" /><span className="max-lg:hidden">资料</span>
       </a></Button>}
     {current ? <Button size="sm" variant="ghost" asChild><Link to="/app/chat" state={{ prompt }} aria-label="问星伴"><Sparkles aria-hidden className="size-4" style={{ color: 'var(--warning-ink)' }} /></Link></Button> : null}

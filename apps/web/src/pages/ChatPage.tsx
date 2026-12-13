@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { ArrowLeft, History, MessageSquarePlus, MoreHorizontal, Pencil, Pin, Trash2 } from 'lucide-react';
+import { ArrowLeft, History, MessageSquarePlus, MoreHorizontal, PanelLeft, Pencil, Pin, Trash2 } from 'lucide-react';
 import { useAgentChat } from '@/app/agent-chat';
 import { describeError } from '@/app/api';
 import { useResource } from '@/app/resources';
 import { useApp } from '@/app/store';
+import { Logo } from '@/components/Logo';
 import { ChatPanel } from '@/components/ChatPanel';
 import { ConfirmDialog } from '@/components/common';
 import { Button } from '@/components/ui/button';
@@ -82,6 +83,7 @@ export function ChatPage() {
   const sessions = useResource<{ items: ChatSession[] }>(api,
     account ? '/ai/sessions' : null, `${account?.id}:${savedRevision}`);
   const [prefs, setPrefs] = useState<ChatPrefs>(() => readPrefs(account?.id));
+  const [collapsed, setCollapsed] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [renaming, setRenaming] = useState<ChatSession | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
@@ -212,6 +214,16 @@ export function ChatPage() {
     </>
   );
 
+  const toggleSidebar = (
+    <Button variant="ghost" size="icon-sm" className="hidden lg:inline-flex" aria-controls="chat-history"
+      aria-expanded={!collapsed} aria-label={collapsed ? '展开历史对话' : '收起历史对话'}
+      onClick={() => setCollapsed(value => !value)}><PanelLeft aria-hidden /></Button>
+  );
+  const newChat = (
+    <Button size="sm" variant="ghost" className="chat-create min-w-11" title="新对话" onClick={startNew}>
+      <MessageSquarePlus aria-hidden /><span className="max-[22rem]:sr-only">新对话</span>
+    </Button>
+  );
   const mobileActions = (
     <div className="flex gap-1 lg:hidden">
       <Sheet open={historyOpen} onOpenChange={setHistoryOpen}>
@@ -226,13 +238,17 @@ export function ChatPage() {
           <div className="chat-sidebar chat-history-list">{history}</div>
         </SheetContent>
       </Sheet>
-      <Button size="sm" variant="outline" className="min-w-11" title="新对话" onClick={startNew}><MessageSquarePlus aria-hidden /><span className="max-[22rem]:sr-only">新对话</span></Button>
+      {newChat}
     </div>
   );
 
   return (
-    <div className="chat-workspace">
-      <aside className="chat-sidebar" aria-label="星伴会话">
+    <div className={collapsed ? 'chat-workspace is-collapsed' : 'chat-workspace'}>
+      <aside id="chat-history" className="chat-sidebar" aria-label="星伴会话">
+        <div className="chat-brand">
+          <Link to="/app/home"><Logo /></Link>
+          {toggleSidebar}
+        </div>
         <Button variant="outline" className="chat-new-chat" onClick={startNew}>
           <MessageSquarePlus aria-hidden className="size-4" />开启新对话
         </Button>
@@ -248,7 +264,10 @@ export function ChatPage() {
             <Button size="sm" variant="ghost" onClick={() => setSuggestion('')}>忽略</Button>
           </div>
         ) : null}
-        <ChatPanel key={sessionId} className="chat-panel-page" page pageActions={mobileActions} />
+        <ChatPanel key={sessionId} className="chat-panel-page" page pageActions={<>
+          {collapsed ? <div className="hidden gap-1 lg:flex">{toggleSidebar}{newChat}</div> : null}
+          {mobileActions}
+        </>} />
       </section>
 
       <Dialog open={renaming !== null} onOpenChange={(open) => { if (!open) setRenaming(null); }}>
