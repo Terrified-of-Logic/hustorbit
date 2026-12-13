@@ -137,7 +137,7 @@ export function ProfileFields({ value, onChange, essentialsOnly = false }: { val
         </div>
 
         <details className="border-t border-line pt-4" open={moreSelected > 0 || undefined}>
-          <DisclosureSummary className="text-sm font-medium">更多偏好 · 素养与发展目标</DisclosureSummary>
+          <DisclosureSummary className="text-sm font-medium">更多偏好 素养与发展目标</DisclosureSummary>
           <div className="space-y-2 pt-3">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
               {moreItems.map(renderChip)}

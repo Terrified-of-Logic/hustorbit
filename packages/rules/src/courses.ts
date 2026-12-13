@@ -9,6 +9,8 @@ export interface ReviewItem {
   weight: number;
   /** 与参考分的差距，未填预估时不推测 */
   room: number | null;
+  /** 预估分 - 参考分，正数高于参考、负数低于参考；未填预估时为 null */
+  gap: number | null;
   estimate: number | null;
   risk: RiskLevel | null;
   daysToExam?: number;
@@ -142,6 +144,7 @@ export function reviewPriority(
     const weight = course.credits / totalCredits;
     const estimate = course.score ?? course.expectedScore ?? null;
     const room = estimate === null ? null : Math.max(0, target - estimate);
+    const scoreGap = estimate === null ? null : Number((estimate - target).toFixed(1));
     const risk = riskOf(course);
     const daysToExam = course.examAt ? diffDays(course.examAt.slice(0, 10), today) : undefined;
     const soon = daysToExam !== undefined && daysToExam > 0 && daysToExam <= 7;
@@ -154,13 +157,12 @@ export function reviewPriority(
     const reason = [
       `${course.credits} 学分`,
       course.assumed ? '培养方案推断' : '',
-      estimate === null ? '未填预估分' : `预估 ${estimate} 分`,
-      room ? `距参考分 ${Number(room.toFixed(1))} 分` : '',
+      estimate === null ? '' : `预估 ${estimate} 分`,
       risk && risk !== '低' ? `${risk}风险` : '',
       preferred ? '想提升的课程' : '',
       daysToExam === 1 ? '明天考试' : soon ? `${daysToExam} 天后考试` : '',
-    ].filter(Boolean).join(' · ');
-    return { course, weight, estimate, room, risk, daysToExam, value, reason };
+    ].filter(Boolean).join(' ');
+    return { course, weight, estimate, room, gap: scoreGap, risk, daysToExam, value, reason };
   }).sort((a, b) => b.value - a.value || b.course.credits - a.course.credits || a.course.id.localeCompare(b.course.id));
 
   const weights = ranked.map((item) => item.value);

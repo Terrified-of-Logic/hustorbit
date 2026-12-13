@@ -1,6 +1,4 @@
 import { useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
-import { Minus, Plus } from 'lucide-react';
-import { Button } from './ui/button';
 import { Input } from './ui/input';
 
 interface ScoreControlProps {
@@ -23,11 +21,6 @@ export function ScoreControl({ label, value, onChange, min = 0, max = 100, step 
   const track = useRef<HTMLDivElement>(null);
   const cleanup = useRef<(() => void) | null>(null);
 
-  function adjust(delta: number) {
-    setDraft(undefined);
-    setInvalid(false);
-    onChange(Math.min(max, Math.max(min, value + delta)));
-  }
 
   function valueAt(clientX: number) {
     const rect = track.current?.getBoundingClientRect();
@@ -84,11 +77,9 @@ export function ScoreControl({ label, value, onChange, min = 0, max = 100, step 
         aria-valuemin={min} aria-valuemax={max} aria-valuenow={value} aria-valuetext={`${value} 分`}
         style={{ '--score-pct': `${percent}%` } as CSSProperties}
         onPointerDown={startDrag} onKeyDown={keyDown} />
-      <div className="flex items-center justify-center gap-2">
-        <Button type="button" size="icon" variant="outline" aria-label={`${label}减${step}`} disabled={value <= min}
-          onClick={() => adjust(-step)}><Minus /></Button>
+      <div className="flex items-center justify-center gap-1.5">
         <Input type="number" inputMode={integer ? 'numeric' : 'decimal'} min={min} max={max} step={!integer && step === 1 ? 'any' : step}
-          className="w-18 px-1 text-center text-base tabular-nums" aria-label={`${label}数值`}
+          className="h-8 w-14 px-1 text-center text-sm tabular-nums" aria-label={`${label}数值`}
           value={draft ?? value} onFocus={(event) => event.currentTarget.select()}
           onChange={(event) => {
             const input = event.currentTarget;
@@ -106,8 +97,6 @@ export function ScoreControl({ label, value, onChange, min = 0, max = 100, step 
               event.currentTarget.blur();
             }
           }} />
-        <Button type="button" size="icon" variant="outline" aria-label={`${label}加${step}`} disabled={value >= max}
-          onClick={() => adjust(step)}><Plus /></Button>
       </div>
     </div>
     {invalid ? <p role="alert" className="text-sm text-destructive-ink">请输入 {min}–{max} 之间的{integer ? '整数' : '分数'}{step !== 1 ? `（按 ${step} 递增）` : ''}，已恢复为 {value}。</p> : null}

@@ -30,7 +30,7 @@ function displayValue(field: CandidateField, value: CandidateValue | undefined) 
 
 function candidateTitle(item: Candidate) {
   const week = item.scope === 'week' ? `本周（${item.weekStart ?? ''} 起）` : '';
-  return `${week}${labels[item.field]} · ${opLabels[item.op]}`;
+  return `${week}${labels[item.field]} ${opLabels[item.op]}`;
 }
 
 export function ProfileAISummary() {
@@ -57,7 +57,7 @@ export function ProfileAISummary() {
     {pendingCount ? <div className="mt-3 space-y-2 border-t border-line/60 pt-3 text-sm">
       <h3 className="font-medium">待确认建议 <span className="text-ink-2">{pendingCount} 项</span></h3>
       <ul className="space-y-1 text-ink-2">
-        {items?.slice(0, 3).map((item) => <li key={item.id}>{labels[item.field]} · {displayValue(item.field, item.value)}</li>)}
+        {items?.slice(0, 3).map((item) => <li key={item.id}>{labels[item.field]} {displayValue(item.field, item.value)}</li>)}
       </ul>
     </div> : null}
     {clarifications.length ? <p className="mt-2 text-sm text-ink-2">{clarifications.length} 项需补充</p> : null}

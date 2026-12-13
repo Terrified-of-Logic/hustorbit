@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { ChevronRight, Trash2 } from 'lucide-react';
 import { Link } from 'react-router';
-import { addDays, diffDays, type Competition } from '@hustorbit/rules';
+import { diffDays, type Competition } from '@hustorbit/rules';
 import { ApiError, describeError, type PlanRecord, type PlanTask } from '@/app/api';
 import { useResource } from '@/app/resources';
 import { useApp, useData } from '@/app/store';
@@ -11,7 +11,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { uid } from '@/lib/format';
 
 interface Editor {
   tasks: PlanTask[];
@@ -96,6 +95,7 @@ export function PlanItem({ competition, onRemove }: { competition: Competition; 
   const completed = tasks.filter((task) => task.done);
   const percent = tasks.length ? Math.round(100 * completed.length / tasks.length) : 0;
   const changed = record?.officialNodes.filter((node) => node.changed) ?? [];
+  const deadlineDays = competition.registrationEnd ? diffDays(competition.registrationEnd, today) : null;
 
   function start(tasks: PlanTask[], existing = false) {
     if (!record) return;
@@ -132,18 +132,11 @@ export function PlanItem({ competition, onRemove }: { competition: Competition; 
     setError('');
     try {
       await api<void>(`${path}/acknowledge`, { method: 'POST' });
-      setFeedback({ message: '已确认节点变更' });
+      setFeedback({ message: '已确认时间节点变更' });
       plan.reload();
       refreshHome();
     } catch (cause) { setError(describeError(cause)); }
     finally { setBusy(false); }
-  }
-  function suggest() {
-    const anchor = record?.officialNodes.find((node) => node.date && node.date === competition.registrationEnd);
-    start(['核对报名资格与材料', '完成报名'].map((title, index) => ({
-      id: uid(), title, done: false, affectedBy: anchor?.id ?? null,
-      dueDate: anchor?.date ? addDays(anchor.date, index ? 0 : -7) : null,
-    })));
   }
   const disabled = busy || plan.loading || conflict;
   function row(task: PlanTask) {
@@ -163,29 +156,32 @@ export function PlanItem({ competition, onRemove }: { competition: Competition; 
         <span className="min-w-0 wrap-anywhere">
           <span className={task.done ? 'text-ink-2 line-through' : 'text-base font-medium'}>{task.title}</span>
           {!task.done && days !== undefined ? <span className={`block text-sm ${days <= 1 ? 'text-destructive-ink' : 'text-ink-2'}`}>
-            {task.dueDate} · {days < 0 ? `已逾期 ${-days} 天` : days === 0 ? '今天截止' : days === 1 ? '明天截止' : `还有 ${days} 天`}
+            {task.dueDate} {days < 0 ? `已逾期 ${-days} 天` : days === 0 ? '今天截止' : days === 1 ? '明天截止' : `还有 ${days} 天`}
           </span> : null}
-          {changed.some((node) => node.id === task.affectedBy) ? <span className="block text-sm text-warning-ink">关联节点有变更，请核对</span> : null}
+          {changed.some((node) => node.id === task.affectedBy) ? <span className="block text-sm text-warning-ink">关联时间节点有变更，请核对</span> : null}
         </span><ChevronRight aria-hidden className="size-4 shrink-0 text-ink-2" />
       </button>
     </li>;
   }
 
   return <div id={competition.id} className="scroll-mt-18"><SectionCard title={competition.name} accent="competition"
-    description={competition.registrationEnd ? `报名截止 ${competition.registrationEnd}` : '报名截止时间待公布'}>
-    <p className="mb-2 text-sm text-ink-2">加入计划不等于报名，请到主办方网站确认。</p>
+>
     {plan.loading && !record ? <p role="status">正在读取计划…</p> : null}
     {plan.error ? <p role="alert">{plan.error} <Button variant="outline" size="sm" onClick={plan.reload}>重试</Button></p> : null}
     {record ? <div className="space-y-3">
       {changed.length ? <div className="space-y-1 bg-warning-soft p-3">
-        <p>官方节点时间有变化</p>
-        {changed.map((node) => <p key={node.id}>{node.label} · {node.date ?? '待公布'}</p>)}
+        <p>时间节点有变化</p>
+        {changed.map((node) => <p key={node.id}>{node.label} {node.date ?? '待公布'}</p>)}
         <Button size="sm" variant="outline" disabled={disabled} onClick={() => void acknowledge()}>确认已查看</Button>
       </div> : null}
-      {record.officialNodes.length ? <details>
-        <DisclosureSummary>官方节点（{record.officialNodes.length}）</DisclosureSummary>
-        <ul className="space-y-1 text-sm">{record.officialNodes.map((node) => <li key={node.id}>{node.label} · {node.date ?? '待公布'}</li>)}</ul>
-      </details> : <p className="text-sm text-muted-foreground">暂无已公布节点</p>}
+      <p className="text-sm">
+        <span className="font-semibold" style={{ color: 'var(--competition)' }}>
+          {competition.registrationEnd ? `报名截止 ${competition.registrationEnd}` : '报名截止时间待公布'}
+        </span>
+        {deadlineDays !== null && competition.registrationEnd ? <span className="ml-2 text-ink-2">
+          {deadlineDays > 0 ? `还有 ${deadlineDays} 天` : deadlineDays === 0 ? '今天截止' : '已截止'}
+        </span> : null}
+      </p>
       {tasks.length ? <div className="flex items-center gap-3"><Progress value={percent} aria-label={`完成度 ${percent}%`} />
         <span className="shrink-0 text-sm tabular-nums">已完成 {completed.length}/{tasks.length}</span></div> : null}
       <ul>{tasks.filter((task) => !task.done).map(row)}</ul>
@@ -196,12 +192,8 @@ export function PlanItem({ competition, onRemove }: { competition: Competition; 
         <span className="py-2">{busy ? '保存中…' : feedback?.message}</span>
         {!busy && feedback?.undo ? <Button size="sm" variant="link" disabled={disabled} onClick={() => void save(feedback.undo!, '已撤销', false)}>撤销</Button> : null}
       </div> : null}
-      <div className="flex flex-wrap gap-2">
-        <Button disabled={disabled} onClick={(event) => { trigger.current = event.currentTarget; start([{ id: uid(), title: '', dueDate: null, done: false, affectedBy: null }]); }}>新增任务</Button>
-        {!tasks.length ? <Button variant="outline" disabled={disabled} onClick={(event) => { trigger.current = event.currentTarget; suggest(); }}>生成建议任务</Button> : null}
-      </div>
     </div> : null}
-    <div className="mt-3 flex flex-wrap justify-between gap-2 border-t border-line/45 pt-2">
+    <div className="mt-8 flex flex-wrap justify-between gap-2 border-t border-line/45 pt-2">
       <Button asChild size="sm" variant="link"><Link to={`/app/competitions?view=all&detail=${encodeURIComponent(competition.id)}`}>查看赛事与报名</Link></Button>
       <Button variant="ghost" size="sm" disabled={busy} onClick={() => setRemoving(true)}>移出计划</Button>
     </div>

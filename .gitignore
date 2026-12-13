@@ -73,3 +73,6 @@ AGENTS.md
 # ---- 本地登录调试页（含 JWT，绝不入库） ----
 apps/web/.tmp-login*.html
 apps/web/.tmp-logout.html
+
+# ---- 本地 SQLite 运行数据（线上库在 /var/lib/hustorbit） ----
+/data/

@@ -1,8 +1,9 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, matchPath, useLocation } from 'react-router';
 import { cn } from 'cn';
 import { useDestination } from '@/app/workspace-navigation';
 
-type Item = { to: string; label: string; end?: boolean };
+type Item = { to: string; label: string; end?: boolean; mobileOnly?: boolean };
 
 const GROUPS: Record<'competitions' | 'academic' | 'courses', Item[]> = {
   competitions: [
@@ -18,6 +19,8 @@ const GROUPS: Record<'competitions' | 'academic' | 'courses', Item[]> = {
   courses: [
     { to: '/app/courses', label: '在修课程', end: true },
     { to: '/app/courses/completed', label: '已修课程' },
+    { to: '/app/courses/pending', label: '未修课程' },
+    { to: '/app/courses/review', label: '复习规划', mobileOnly: true },
   ],
 };
 
@@ -28,14 +31,46 @@ export function SubNav({ group }: { group: keyof typeof GROUPS }) {
   // 公开赛事与备战计划也属于对应的二级栏目。
   const current = pathname === '/competitions' ? '/app/competitions'
     : pathname === '/app/plan' ? '/app/competitions/joined' : pathname;
+  const items = GROUPS[group];
+  const activeIndex = items.findIndex((item) => matchPath({ path: item.to, end: item.end ?? false }, current));
+  const navRef = useRef<HTMLElement>(null);
+  const linkRefs = useRef<Array<HTMLAnchorElement | null>>([]);
+  const [bar, setBar] = useState<{ left: number; top: number; width: number } | null>(null);
+
+  // 高亮条按当前项实测位置摆放，切换栏目时滑过去，而不是只在原地淡入淡出。
+  const measure = useCallback(() => {
+    const nav = navRef.current;
+    const link = activeIndex >= 0 ? linkRefs.current[activeIndex] : null;
+    if (!nav || !link) {
+      setBar(null);
+      return;
+    }
+    const navBox = nav.getBoundingClientRect();
+    const box = link.getBoundingClientRect();
+    setBar({
+      left: box.left - navBox.left + nav.scrollLeft,
+      top: box.bottom - navBox.top - 2 + nav.scrollTop,
+      width: box.width,
+    });
+  }, [activeIndex]);
+
+  useLayoutEffect(() => { measure(); }, [measure, pathname]);
+
+  useEffect(() => {
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [measure]);
+
   return (
-    <nav aria-label={group === 'academic' ? '学业' : group === 'courses' ? '课程' : '比赛'} className="subnav">
-      {GROUPS[group].map((item) => {
+    <nav ref={navRef} aria-label={group === 'academic' ? '学业' : group === 'courses' ? '课程' : '比赛'} className="subnav">
+      {bar ? <span aria-hidden className="subnav-indicator" style={{ transform: `translate(${bar.left}px, ${bar.top}px)`, width: bar.width }} /> : null}
+      {items.map((item, index) => {
         const active = matchPath({ path: item.to, end: item.end ?? false }, current);
         return (
           <Link key={item.to} to={pathname === '/competitions' && active ? pathname : destination(item.to)} state={{ restoreView: true }}
             aria-current={active ? 'page' : undefined}
-            className={cn('subnav-item', active && 'subnav-item-active')}>
+            ref={(node) => { linkRefs.current[index] = node; }}
+            className={cn('subnav-item', active && 'subnav-item-active', item.mobileOnly && 'subnav-item-mobile-only')}>
             {item.label}
           </Link>
         );

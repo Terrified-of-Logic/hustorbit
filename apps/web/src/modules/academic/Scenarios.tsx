@@ -169,7 +169,7 @@ export function Scenarios({ editor, adjustable, estimates, policyId, blocked }: 
 
   return <>
     <details ref={records} id="scenarios" className="scroll-mt-2 bg-card lg:scroll-mt-20">
-      <DisclosureSummary className="min-h-14 px-4 text-base">保存的推演 · {scenarios.loading ? '读取中' : scenarios.error ? '读取失败' : `${items.length} 个`}</DisclosureSummary>
+      <DisclosureSummary className="min-h-14 px-4 text-base">保存的推演 {scenarios.loading ? '读取中' : scenarios.error ? '读取失败' : `${items.length} 个`}</DisclosureSummary>
       <div className="space-y-2 border-t border-line p-4 wrap-anywhere">
         {feedback ? <p role="status" className="text-sm text-academic-ink">{feedback}</p> : null}
         {listError}
@@ -179,7 +179,7 @@ export function Scenarios({ editor, adjustable, estimates, policyId, blocked }: 
             {items.map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
               <div className="min-w-0">
                 <p className="text-base font-medium">{item.name}</p>
-                <p className="text-sm text-ink-2">{Object.keys(item.expected).length} 门课程{item.stale ? ' · 成绩已变动，请核对后重新保存' : ''}</p>
+                <p className="text-sm text-ink-2">{Object.keys(item.expected).length} 门课程{item.stale ? ' 成绩已变动，请核对后重新保存' : ''}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
                 <Button size="sm" variant="outline" disabled={busy || blocked} onClick={() => draft.dirty ? setPending({ type: 'load', item }) : loadScenario(item)}>载入推演</Button>

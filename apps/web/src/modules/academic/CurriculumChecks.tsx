@@ -27,7 +27,7 @@ export function CurriculumMemberships() {
   return <SectionCard title="课程归属">
     {memberships.error || error ? <p role="alert">{error || memberships.error} <Button size="sm" onClick={memberships.reload}>重试</Button></p> : null}
     {courses.length > 0 ? <details className="space-y-2" open={pending.length > 0 || undefined}>
-      <DisclosureSummary>{pending.length} 门待核对 · 展开课程</DisclosureSummary>
+      <DisclosureSummary>展开课程</DisclosureSummary>
       <ul className="divide-y">
         {[...pending, ...courses.filter((course) => course.moduleId)].map((course) => {
           const id = courseMembershipID(course);
@@ -77,7 +77,7 @@ export function ExtracurricularCredits() {
     finally { setBusy(false); }
   }
   return <SectionCard title="课外学分" description="仅填写已认定的活动或实践学分">
-    <p className="text-sm">必修 {total('required')}/{required.requiredCredits} 学分 · 选修 {total('elective')}/{required.electiveMinCredits} 学分</p>
+    <p className="text-sm">必修 {total('required')}/{required.requiredCredits} 学分 选修 {total('elective')}/{required.electiveMinCredits} 学分</p>
     <form className="mt-3 space-y-2" onSubmit={(event) => { event.preventDefault(); void save(); }}>
       <fieldset className="grid min-w-0 gap-3 sm:grid-cols-3" disabled={busy}>
         <Label className="flex flex-col items-start">活动名称<Input required maxLength={80} value={name} onChange={(event) => setName(event.target.value)} /></Label>
@@ -92,7 +92,7 @@ export function ExtracurricularCredits() {
     </form>
     {list.error || error ? <p role="alert">{error || list.error} <Button size="sm" onClick={list.reload}>重试</Button></p> : null}
     <ul className="divide-y">{items.map((item) => <li className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm" key={item.id}>
-      <span className="min-w-0 flex-1 wrap-anywhere">{item.name} · {item.credits} 学分 · {item.pool === 'required' ? '必修' : '选修'}</span>
+      <span className="min-w-0 flex-1 wrap-anywhere">{item.name} {item.credits} 学分 {item.pool === 'required' ? '必修' : '选修'}</span>
       <Button size="sm" variant="ghost" disabled={busy} aria-label={`删除学分记录 ${item.name}`} onClick={() => void save(item.id)}>删除</Button>
     </li>)}</ul>
   </SectionCard>;

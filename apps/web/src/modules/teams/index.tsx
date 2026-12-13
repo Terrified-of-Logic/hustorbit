@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from 'cn';
-import { Check, Circle, Copy, Plus, UserPlus, X } from 'lucide-react';
+import { Check, Circle, Copy, Plus, Trophy, UserPlus, X } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import { INTERESTS } from '@hustorbit/data';
 import { buildPrepTimeline, competitionStatus } from '@hustorbit/rules';
@@ -8,7 +8,7 @@ import type { Competition, Interest } from '@hustorbit/rules';
 import { useApp, useData } from '@/app/store';
 import { describeError } from '@/app/api';
 import { useResource } from '@/app/resources';
-import { ConfirmDialog, EmptyState, Reveal, StateBanner } from '@/components/common';
+import { ConfirmDialog, EmptyState, PageTitle, Reveal, StateBanner } from '@/components/common';
 import { SubNav } from '@/components/SubNav';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -125,7 +125,7 @@ function MyTeamCard({
           {competition ? <Badge variant="outline">{STATUS_LABEL[competitionStatus(competition, today)]}</Badge> : null}
         </CardTitle>
         <CardDescription>
-          {competition ? `${competition.name} · 报名截止 ${competition.registrationEnd}` : '比赛信息暂缺'}
+          {competition ? `${competition.name} 报名截止 ${competition.registrationEnd}` : '比赛信息暂缺'}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -150,7 +150,7 @@ function MyTeamCard({
                   <div className="truncate text-sm">
                     {member.nickname}
                     {member.id === meId ? '（我）' : ''}
-                    {member.role === '队长' ? ' · 队长' : ''}
+                    {member.role === '队长' ? ' 队长' : ''}
                   </div>
                 </div>
               </li>
@@ -213,7 +213,7 @@ function MyTeamCard({
         ) : null}
 
         <div className="space-y-2">
-          <h3 className="text-sm font-medium">任务{team.tasks.length ? ` · 已完成 ${team.tasks.length - openTasks} / ${team.tasks.length}` : ''}</h3>
+          <h3 className="text-sm font-medium">任务{team.tasks.length ? ` 已完成 ${team.tasks.length - openTasks} / ${team.tasks.length}` : ''}</h3>
           {team.tasks.length === 0 ? (
             <p className="text-sm text-muted-foreground">还没有任务</p>
           ) : (
@@ -316,7 +316,7 @@ function RecruitCard({
       <CardHeader>
         <CardTitle className="text-base">{team.name}</CardTitle>
         <CardDescription>
-          {competition ? `${competition.name} · ${STATUS_LABEL[competitionStatus(competition, today)]}` : '比赛信息暂缺'}
+          {competition ? `${competition.name} ${STATUS_LABEL[competitionStatus(competition, today)]}` : '比赛信息暂缺'}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-3">
@@ -325,7 +325,7 @@ function RecruitCard({
           <div className="flex items-center gap-2">
             <Avatar member={owner} />
             <span className="min-w-0 text-sm wrap-anywhere">
-              {owner.nickname} 发起 · {owner.college} · {owner.grade}
+              {owner.nickname} 发起 {owner.college} {owner.grade}
             </span>
           </div>
         ) : null}
@@ -333,7 +333,7 @@ function RecruitCard({
           <span>
             {memberCount} / {team.maxSize} 人
           </span>
-          <span>·</span>
+          <span> </span>
           <span>{team.neededRoles.length > 0 ? `缺 ${team.neededRoles.join('、')}` : '角色已齐'}</span>
         </div>
         <div className="mt-auto">
@@ -559,17 +559,8 @@ export function TeamsPage() {
   return (
     <div className="space-y-6">
       <header className="titled-subnav-header">
-        <h1 className="h2 flex items-center gap-3">
-          <span aria-hidden className="w-1.5 self-stretch min-h-10" style={{ backgroundColor: 'var(--competition)' }} />比赛
-        </h1>
+        <PageTitle accent="competition" icon={<Trophy />}>比赛</PageTitle>
         <SubNav group="competitions" />
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <Button variant="outline" disabled={busy || list.loading} onClick={list.reload}>刷新</Button>
-          <Button data-action="create-team" disabled={busy} onClick={() => setCreateOpen(true)}>
-            <Plus className="size-4" />
-            创建队伍
-          </Button>
-        </div>
       </header>
 
       {list.loading ? <p role="status" className="text-sm">正在读取队伍…</p> : null}
@@ -584,7 +575,7 @@ export function TeamsPage() {
       <section className="space-y-3" data-reveal>
         <h2 className="text-base font-semibold">我的队伍</h2>
         {myTeams.length === 0 ? (
-          <EmptyState title="还没有加入队伍" description="申请加入招募中的队伍，或创建自己的队伍" />
+          <EmptyState title="还没有加入队伍" />
         ) : (
           <div className="grid gap-4 xl:grid-cols-2">
             {myTeams.map((team, index) => (
@@ -649,7 +640,7 @@ export function TeamsPage() {
         {recruiting.length === 0 ? (
           <EmptyState
             title="没有符合条件的队伍"
-            description={filterId ? '这个比赛还没有队伍' : '现在没有招募中的队伍'}
+            description={filterId ? '这个比赛还没有队伍' : undefined}
             action={
               <Button size="sm" disabled={busy} onClick={() => setCreateOpen(true)}>
                 创建队伍

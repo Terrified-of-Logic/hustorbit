@@ -43,7 +43,7 @@ function AcademicProgress({ progress, loading, courses }: { progress: HomeData['
   const { choices, items, details, policy, published, curriculum, assigned, modules, precision } = useAcademicCatalog();
   const semester = semesterOfEnrollment(profileRecord?.enrollmentYear);
   const counted = policyRecords(matchCurriculum(courses, curriculum, assigned, modules, semester), published, profileRecord?.enrollmentYear);
-  const { weighted, countedCourses, countedCredits } = weightedScore(counted, policy);
+  const { weighted } = weightedScore(counted, policy);
 
   return (
     <DashboardPanel title="学业进度" accent="academic" action={<DashboardLink to="/app/academic">查看与推演</DashboardLink>}>
@@ -53,9 +53,7 @@ function AcademicProgress({ progress, loading, courses }: { progress: HomeData['
           <p className="text-sm text-ink-2">{progress.gap ? `差 ${credit.format(progress.gap)} 学分` : '已达学分门槛'}</p>
         </div>
         <progress aria-label="已修学分进度" value={progress.earned} max={progress.earned + progress.gap || 1} className="dashboard-progress" />
-        <div className="flex flex-wrap justify-between gap-2 text-sm text-ink-2">
-          <span>{progress.title}</span><span>在修 {credit.format(progress.inProgress)} 学分</span>
-        </div>
+        <p className="text-sm text-ink-2">在修 {credit.format(progress.inProgress)} 学分</p>
       </> : <p className="text-sm text-ink-2">
         {loading || choices.loading || details.loading ? '正在读取学分…' : choices.error || details.error ? '培养方案读取失败'
           : details.data ? '暂无学分进度' : items.length > 1 ? '选择班型后查看进度' : '暂无适用培养方案'}
@@ -64,9 +62,6 @@ function AcademicProgress({ progress, loading, courses }: { progress: HomeData['
         <p className="flex flex-wrap gap-x-3">
           <span>已录入成绩加权 <strong className="text-academic">{score(weighted, precision)}</strong></span>
           <span>目标 <strong className="text-academic">{target}</strong></span>
-        </p>
-        <p className="text-xs text-ink-2">
-          {weighted === null ? '暂无可计入的成绩' : `计入 ${countedCourses} 门 · ${credit.format(countedCredits)} 学分`}
         </p>
       </div>
     </DashboardPanel>
@@ -98,7 +93,7 @@ export function HomePage() {
   const courseLoading = feed.loading || draftCourses.loading || grades.loading;
   const courseError = feed.error ?? draftCourses.error ?? grades.error;
   const open = catalog.competitions.filter((item) => isOpen(presentCompetition(item, catalog.today))).length;
-  const context = [record?.college, record?.major, record?.grade].filter(Boolean).join(' · ');
+  const context = [record?.college, record?.major, record?.grade].filter(Boolean) as string[];
 
   async function hide(id: string) {
     setHiding(id);
@@ -153,7 +148,7 @@ export function HomePage() {
         </>}
         title={`${greeting(new Date())}，${account?.nickname ?? '同学'}`}
         seed={account?.nickname}
-        context={context.split(' · ').filter(Boolean)}
+        context={context}
       />
 
       {home.error ? <StateBanner kind="error" title="工作台读取失败" description={home.error}
@@ -163,7 +158,8 @@ export function HomePage() {
       <HomeAgenda today={catalog.today} courses={matched} todos={home.data?.todos ?? []}
         loading={courseLoading || (home.loading && !home.data)} failed={Boolean(courseError)} connected={status === 'connected'}
         weighted={courseError || courseLoading ? null : weighted.weighted} target={target} precision={precision}
-        earned={home.data?.progress?.earned} inProgress={current.length} open={catalog.loading || catalog.error ? undefined : open} />
+        earned={home.data?.progress?.earned} inProgress={current.length} open={catalog.loading || catalog.error ? undefined : open}
+        composite={courseError || courseLoading ? null : composite} />
 
       <div className="dashboard-top">
         <DashboardPanel title="推免综合成绩" accent="home" className="dashboard-panel-stretch"
@@ -175,9 +171,9 @@ export function HomePage() {
           {composite ? <div className="text-center">
             <p className="text-[clamp(30px,3vw,44px)] leading-none font-semibold tabular-nums">{composite.total.toFixed(2)}</p>
             <p className="mt-2 text-sm text-ink-2 tabular-nums">
-              加权 {score(weighted.weighted, precision)} × 0.9
+              {score(weighted.weighted, precision)} × 0.9
               <span className="mx-2 text-line-strong">+</span>
-              竞赛加分 <span style={{ color: 'var(--competition)' }}>{composite.bonus}</span>
+              <span style={{ color: 'var(--competition)' }}>{composite.bonus}</span>
             </p>
           </div> : <p className="text-sm text-ink-2">录入成绩后可查看</p>}
         </DashboardPanel>
@@ -220,12 +216,6 @@ export function HomePage() {
           </DashboardPanel>
 
           <div className="max-[860px]:hidden"><AcademicProgress progress={home.data?.progress} loading={home.loading && !home.data} courses={courses} /></div>
-          <details className="dashboard-panel px-4 min-[860px]:hidden">
-            <summary className="disclosure-summary">推免综合成绩估算</summary>
-            <p className="pb-4 text-sm tabular-nums">{composite ? `综合 ${composite.total.toFixed(2)} · 加权 ${score(weighted.weighted, precision)} × 0.9 + 竞赛加分 ${composite.bonus}` : '录入成绩后可查看'}
-              <Link className="block py-3 text-brand-deep underline" to="/app/recommendation">核对学院认定口径</Link>
-            </p>
-          </details>
 
           {catalog.crawledAt ? <p className="meta-zh min-[860px]:hidden">赛事数据截至 {shortDate(catalog.crawledAt)}</p> : null}
           <DashboardPanel title={home.data?.personalized ? '推荐比赛' : '可报名比赛'} accent="competition"
@@ -236,7 +226,6 @@ export function HomePage() {
               <li key={card.id} className="dashboard-row">
                 <div className="min-w-0">
                   <Link className="font-medium hover:underline" to={`/app/competitions?detail=${encodeURIComponent(card.targetId)}`}>{card.title}</Link>
-                  {home.data?.personalized && card.reason ? <p className="text-ink-2">{card.reason}</p> : null}
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
                   {card.dueDate ? <span className="text-ink-2">{shortDate(card.dueDate)} 截止</span> : null}
@@ -248,7 +237,7 @@ export function HomePage() {
               <button type="button" aria-expanded={hiddenOpen}
                 className="text-ink-2 underline-offset-4 hover:text-ink hover:underline"
                 onClick={() => setHiddenOpen((open) => !open)}>
-                {hiddenItems.length} 条推荐已隐藏{hiddenOpen ? ' · 收起' : ' · 恢复'}
+                {hiddenItems.length} 条推荐已隐藏{hiddenOpen ? ' 收起' : ' 恢复'}
               </button>
               {hiddenOpen ? <ul className="mt-2 space-y-1">
                 {hiddenItems.map((id) => <li key={id} className="flex items-center justify-between gap-2">

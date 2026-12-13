@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { ArrowUp, Pin, Plus, X } from 'lucide-react';
+import { ArrowUp, Pin, Plus, Trophy, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { ConfirmDialog, SectionCard } from '@/components/common';
+import { ConfirmDialog, PageTitle, SectionCard } from '@/components/common';
 import { SubNav } from '@/components/SubNav';
 import { FieldSelect } from '@/components/FieldSelect';
 import { useApp, useData } from '@/app/store';
@@ -13,7 +13,7 @@ import {
   participatedFromCompetition, participatedId, readParticipated, writeParticipated,
   type ParticipatedCompetition,
 } from '@/app/participated';
-import { PlanSection } from './index';
+import { PlanList } from './index';
 
 const LEVELS = ['国际级', '国家级', '省级', '校级', '未识别', '自行记录'];
 
@@ -23,20 +23,6 @@ const blankRecord = (): ParticipatedCompetition => ({
   category: '', organizer: '', edition: undefined,
   registrationStart: '', registrationEnd: '', eventStart: '', eventEnd: '', entryUrl: '',
 });
-
-function metaOf(item: ParticipatedCompetition) {
-  const span = item.eventStart
-    ? item.eventEnd && item.eventEnd !== item.eventStart ? `${item.eventStart} ~ ${item.eventEnd}` : item.eventStart
-    : undefined;
-  const register = item.registrationStart
-    ? item.registrationEnd && item.registrationEnd !== item.registrationStart
-      ? `报名 ${item.registrationStart} ~ ${item.registrationEnd}`
-      : `报名 ${item.registrationStart}`
-    : undefined;
-  return [item.level, item.category, item.edition ? `${item.edition} 届` : undefined, span, register, item.organizer]
-    .filter(Boolean)
-    .join(' · ');
-}
 
 /** 名称框 + 始终可见的下拉候选；选中库里赛事时其余字段只读。 */
 function CompetitionPicker({
@@ -60,7 +46,7 @@ function CompetitionPicker({
       onBlur={() => window.setTimeout(() => setOpen(false), 120)}
       onChange={(event) => { onInput(event.target.value); onClear(); setOpen(true); }}
     />
-    {open ? <ul className="absolute z-20 mt-1 max-h-60 w-full overflow-auto border border-line-strong bg-card">
+    {open ? <ul className="absolute z-20 mt-1 max-h-60 w-full overflow-auto border border-line-strong bg-card animate-in fade-in-0 slide-in-from-top-1 duration-150">
       {options.length ? options.map((item) => (
         <li key={item.id}>
           <button type="button" className="block w-full px-3 py-2 text-left text-sm hover:bg-paper-2"
@@ -94,7 +80,7 @@ function ParticipatedForm({ initial, onSave, onClose }: {
       return;
     }
     const snapshot = participatedFromCompetition(competition as typeof competition & { edition?: number }, draft.award);
-    setDraft({ ...snapshot, award: draft.award, addedAt: initial?.addedAt ?? snapshot.addedAt });
+    setDraft({ ...snapshot, award: draft.award, bonus: draft.bonus, addedAt: initial?.addedAt ?? snapshot.addedAt });
     setLibraryId(competition.id);
   }
 
@@ -107,7 +93,11 @@ function ParticipatedForm({ initial, onSave, onClose }: {
         const snapshot = competition
           ? participatedFromCompetition(competition as typeof competition & { edition?: number }, draft.award.trim())
           : draft;
-        return { ...snapshot, id: libraryId, addedAt: initial?.addedAt ?? snapshot.addedAt };
+        // 赛事库快照里没有加分和获奖情况，这两项是学生自己填的，必须从草稿带回来。
+        return {
+          ...snapshot, id: libraryId, award: draft.award.trim(), bonus: draft.bonus,
+          addedAt: initial?.addedAt ?? snapshot.addedAt,
+        };
       })()
       : {
         ...draft,
@@ -216,69 +206,71 @@ export function JoinedCompetitionsPage() {
   return (
     <div className="space-y-6">
       <header className="titled-subnav-header">
-        <h1 className="h2 flex items-center gap-3">
-          <span aria-hidden className="w-1.5 self-stretch min-h-10" style={{ backgroundColor: 'var(--competition)' }} />比赛
-        </h1>
+        <PageTitle accent="competition" icon={<Trophy />}>比赛</PageTitle>
         <SubNav group="competitions" />
       </header>
 
-      <Card style={{ borderTop: '2px solid var(--competition)' }}>
-        <CardContent className="flex flex-wrap items-baseline justify-between gap-2 sm:items-end sm:gap-6">
-          <div>
-            <div className="meta-zh max-sm:inline">合计加分</div>
-            <p className="mt-2 flex items-baseline gap-2 leading-none tabular-nums max-sm:ml-2 max-sm:inline-flex">
-              <span className="text-2xl font-normal sm:text-[56px]" style={{ color: 'var(--competition)' }}>{bonus}</span>
-              <span className="text-base text-ink-2">分</span>
-            </p>
-          </div>
-          <p className="text-sm text-ink-2">来自 {history.length} 项参加记录</p>
-        </CardContent>
-      </Card>
-
-      <section className="space-y-3">
-        <PlanSection />
-      </section>
-
-      <SectionCard title="参加过的比赛" accent="competition"
-        description={history.length ? `共 ${history.length} 项 · 仅保存在本浏览器` : '记录参加经历与加分，仅保存在本浏览器'}
-        actions={
-        <Button size="sm" className="gap-1.5" onClick={() => setEditor({ mode: 'add' })}>
-          <Plus aria-hidden className="size-4" />添加比赛
-        </Button>
-      }>
-        <div>
-          {history.length ? <ul className="divide-y divide-line-strong">
-            {history.map((item, index) => (
-              <li key={item.id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 py-5 first:pt-1">
-                <div className="min-w-0">
-                  <p className="text-base leading-6 font-medium wrap-anywhere">{item.name}</p>
-                  <p className="meta-zh mt-1">{metaOf(item)}</p>
-                  <p className="mt-2 text-sm">
-                    <span className="text-ink-2">获奖情况：</span>
-                    {item.award || <span className="text-ink-2">未填写</span>}
-                    {item.bonus ? <span className="ml-2" style={{ color: 'var(--competition)' }}>· 加分 {item.bonus} 分</span> : null}
-                  </p>
-                </div>
-                <div className="flex shrink-0 items-center gap-1">
-                  <Button size="icon-sm" variant="ghost" aria-label={`上移 ${item.name}`} disabled={index === 0}
-                    onClick={() => move(index, index - 1)}>
-                    <ArrowUp aria-hidden className="size-4" />
-                  </Button>
-                  <Button size="icon-sm" variant="ghost" aria-label={`置顶 ${item.name}`} disabled={index === 0}
-                    onClick={() => move(index, 0)}>
-                    <Pin aria-hidden className="size-4" />
-                  </Button>
-                  <Button size="sm" variant="outline" onClick={() => setEditor({ mode: 'edit', id: item.id })}>编辑</Button>
-                  <Button size="sm" variant="ghost" aria-label={`删除 ${item.name}`}
-                    onClick={() => setPendingDelete(item)}>
-                    <X aria-hidden className="size-4" />
-                  </Button>
-                </div>
-              </li>
-            ))}
-          </ul> : <p className="text-base text-ink-2">还没有记录参加过的比赛</p>}
+      <div className="workspace-split lg:grid-cols-[minmax(0,3fr)_minmax(17rem,2fr)]">
+        <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-1">
+          <PlanList />
         </div>
-      </SectionCard>
+
+        <div className="min-w-0 space-y-4 lg:col-start-2 lg:row-start-1">
+          <Card style={{ borderTop: '2px solid var(--competition)' }}>
+            <CardContent className="flex flex-wrap items-baseline justify-between gap-2 sm:items-end sm:gap-6">
+              <div>
+                <div className="meta-zh max-sm:inline">合计加分</div>
+                <p className="mt-2 flex items-baseline gap-2 leading-none tabular-nums max-sm:ml-2 max-sm:inline-flex">
+                  <span className="text-2xl font-normal sm:text-[56px]" style={{ color: 'var(--competition)' }}>{bonus}</span>
+                  <span className="text-base text-ink-2">分</span>
+                </p>
+              </div>
+              
+            </CardContent>
+          </Card>
+
+          <SectionCard title="参加过的比赛" accent="competition"
+            description={history.length ? `共 ${history.length} 项 仅保存在本浏览器` : '记录参加经历与加分，仅保存在本浏览器'}
+            actions={
+            <Button size="sm" className="gap-1.5" onClick={() => setEditor({ mode: 'add' })}>
+              <Plus aria-hidden className="size-4" />添加比赛
+            </Button>
+          }>
+            <div>
+              {history.length ? <ul className="divide-y divide-line-strong">
+                {history.map((item, index) => (
+                  <li key={item.id} className="flex items-start justify-between gap-4 py-5 first:pt-1">
+                    <div className="min-w-0">
+                      <p className="text-sm leading-5 font-medium wrap-anywhere sm:text-base sm:leading-6">{item.name}</p>
+                      <p className="mt-1 min-h-5 text-sm">
+                        {item.award ? <><span className="text-ink-2">获奖情况：</span>{item.award}</> : null}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 flex-col items-end gap-2">
+                      {item.bonus ? <span className="text-2xl leading-6 font-semibold tabular-nums" style={{ color: 'var(--competition)' }}>{item.bonus} 分</span> : null}
+                      <div className="flex items-center gap-1">
+                        <Button size="icon-sm" variant="ghost" aria-label={`上移 ${item.name}`} disabled={index === 0}
+                          onClick={() => move(index, index - 1)}>
+                          <ArrowUp aria-hidden className="size-4" />
+                        </Button>
+                        <Button size="icon-sm" variant="ghost" aria-label={`置顶 ${item.name}`} disabled={index === 0}
+                          onClick={() => move(index, 0)}>
+                          <Pin aria-hidden className="size-4" />
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={() => setEditor({ mode: 'edit', id: item.id })}>编辑</Button>
+                        <Button size="sm" variant="ghost" aria-label={`删除 ${item.name}`}
+                          onClick={() => setPendingDelete(item)}>
+                          <X aria-hidden className="size-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul> : <p className="text-base text-ink-2">还没有记录参加过的比赛</p>}
+            </div>
+          </SectionCard>
+        </div>
+      </div>
 
       <ConfirmDialog open={pendingDelete !== null}
         title={`删除「${pendingDelete?.name ?? ''}」`}

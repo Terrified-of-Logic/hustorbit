@@ -73,7 +73,7 @@ const BLOCKS = [
     color: 'var(--course)',
     ink: 'var(--course-ink)',
     art: MiniBars,
-    points: ['连接冰岩后列出全部课程', '每门课直达 1037wiki 对应页面', '综合各项因素排出复习优先级'],
+    points: ['连接冰岩后列出全部课程', '每门课直达课程资料页', '综合各项因素排出复习优先级'],
   },
   {
     title: '学业',
@@ -214,7 +214,7 @@ function MobileOverview() {
             <DialogTitle>数据信息</DialogTitle>
             <DialogDescription>三步启动</DialogDescription>
             <ol className="list-decimal space-y-2 pl-5">
-              {STEPS.map(step => <li key={step.title}>{step.title} · {step.description}</li>)}
+              {STEPS.map(step => <li key={step.title}>{step.title} {step.description}</li>)}
             </ol>
             <DataInfo />
           </DialogContent>
@@ -317,7 +317,7 @@ export function LandingPage() {
       <footer className="border-t border-line py-6">
         <div className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center justify-between gap-3 px-6 lg:px-10">
           <p className="meta-zh">
-            Hustorbit · <Link to="/competitions" className="underline underline-offset-4">公开竞赛</Link>
+            Hustorbit <Link to="/competitions" className="underline underline-offset-4">公开竞赛</Link>
           </p>
           <p className="kicker text-ink-3">HUSTORBIT / 2026</p>
         </div>

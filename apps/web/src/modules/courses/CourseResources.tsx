@@ -25,7 +25,7 @@ function ReviewItem({ review }: { review: Review }) {
   const thread = useResource<{ replies: Reply[] }>(api, open ? `/bingyan/courses/reviews/${encodeURIComponent(review.id)}` : null, account?.id);
   const count = review.replyCount ?? review.reply_count ?? 0;
   return <li className="space-y-2 py-2">
-    <p className="text-sm"><strong>{review.author || '匿名'}</strong> · {review.rating}</p>
+    <p className="text-sm"><strong>{review.author || '匿名'}</strong> {review.rating}</p>
     <p className="whitespace-pre-wrap break-words text-sm">{review.content}</p>
     {count > 0 ? <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(!open)}>{open ? '收起回复' : `查看 ${count} 条回复`}</Button> : null}
     {thread.loading ? <p role="status">正在读取回复…</p> : null}
@@ -45,7 +45,7 @@ function CourseEvaluation({ path }: { path: string }) {
   if (!reviews.length) return <p className="text-sm text-muted-foreground">暂无相关课程评价</p>;
   return <div className="space-y-2">
     <p className="text-sm text-muted-foreground">{result.reviewCount ?? result.review_count ?? 0} 条评价
-      {result.quality != null ? ` · 质量 ${result.quality.toFixed(2)}（1–3，越低越好）` : ''}</p>
+      {result.quality != null ? ` 质量 ${result.quality.toFixed(2)}（1–3，越低越好）` : ''}</p>
     <ul className="divide-y">{reviews.map((review) => <ReviewItem key={review.id} review={review} />)}</ul>
   </div>;
 }
@@ -66,7 +66,7 @@ function CourseMaterials({ path }: { path: string }) {
     {materials.loading && !materials.data ? <p role="status">正在读取…</p> : null}
     {materials.data ? (materials.data.items.length ? <ul className="space-y-2">{materials.data.items.map((item) => <li key={item.id}>
       <a href={item.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center wrap-anywhere underline">{item.title}</a>
-      {item.category ? <span className="text-muted-foreground"> · {item.category}</span> : null}
+      {item.category ? <span className="text-muted-foreground"> {item.category}</span> : null}
     </li>)}</ul> : <p className="text-muted-foreground">暂无匹配资料</p>) : null}
     <div className="flex gap-2">
       <Button size="sm" variant="outline" disabled={page === 1 || materials.loading} onClick={() => setPage(page - 1)}>上一页</Button>

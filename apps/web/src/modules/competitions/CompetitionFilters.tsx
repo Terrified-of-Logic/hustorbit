@@ -1,7 +1,7 @@
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
-import { Search, SlidersHorizontal, X } from 'lucide-react';
-import { FieldSelect } from '@/components/FieldSelect';
+import { Fragment, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { LEVELS } from './labels';
@@ -20,11 +20,9 @@ interface Props {
   disabled: boolean;
   preview: (draft: Filters) => number | undefined;
   onChange: (filters: Filters, query: string) => void;
-  /** 数据状态（截至日期、场次），放在卡片右下角。 */
-  status?: ReactNode;
 }
 
-export function CompetitionFilters({ filters, query, currentYear, signedIn, scope, disabled, preview, onChange, status }: Props) {
+export function CompetitionFilters({ filters, query, currentYear, signedIn, scope, disabled, preview, onChange }: Props) {
   const [text, setText] = useState(query);
   const [composing, setComposing] = useState(false);
   const search = useRef<HTMLInputElement>(null);
@@ -50,9 +48,9 @@ export function CompetitionFilters({ filters, query, currentYear, signedIn, scop
     { key: 'level', label: '级别', options: levels }, { key: 'sort', label: '排序方式', options: sorting });
   const total = draft && query === text ? preview(draft) : undefined;
 
-  return <div className="space-y-2 border border-line bg-card p-3 sm:p-4">
-    <div className="flex flex-col gap-2 xl:flex-row xl:items-center">
-      <div className="flex min-w-0 items-center gap-2 xl:flex-1">
+  return <div className="space-y-2 border border-line bg-card p-3 sm:px-5 sm:py-4">
+    <div className="flex flex-col gap-2 md:flex-row md:items-center">
+      <div className="flex min-w-0 items-center gap-2 md:flex-1">
         <div className="relative min-w-0 flex-1">
           <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-ink-2" />
           <Input ref={search} aria-label="搜索比赛" placeholder="搜索比赛" enterKeyHint="search" className="competition-search pr-12"
@@ -88,20 +86,32 @@ export function CompetitionFilters({ filters, query, currentYear, signedIn, scop
             <SheetFooter className="shrink-0 flex-row border-t">
               <Button variant="outline" onClick={() => setDraft(reset)}>重置</Button>
               <Button className="min-w-0 flex-1 whitespace-normal" onClick={() => { if (draft) onChange(draft, text); setDraft(null); }}>
-                {total === undefined ? '应用筛选' : `应用筛选 · ${total} 场`}
+                {total === undefined ? '应用筛选' : `应用筛选 ${total} 场`}
               </Button>
             </SheetFooter>
           </SheetContent>
         </Sheet>
       </div>
-      <div className="hidden min-w-0 flex-wrap gap-2 md:flex xl:items-center">
-        {fields.map(({ key, label, options }) => key === 'sort' ? <div className="flex gap-1" role="group" aria-label={label} key={key}>
-          {options.map((option) => <Button key={option.value} variant="choice" aria-pressed={filters.sort === option.value}
-            onClick={() => onChange({ ...filters, sort: option.value }, text)}>{option.label}</Button>)}
-        </div> : <FieldSelect key={key} className="w-auto min-w-28" label={key === 'view' ? label : `按${label}筛选`}
-          value={filters[key]} options={options} onChange={(value) => onChange({ ...filters, [key]: value }, text)} />)}
+      <div className="hidden items-center gap-2 md:flex">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="gap-2 px-3">
+              <SlidersHorizontal aria-hidden className="size-4" />筛选
+              <ChevronDown aria-hidden className="size-4 text-ink-2" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            {fields.map(({ key, label, options }) => <Fragment key={key}>
+              <DropdownMenuLabel>{label}</DropdownMenuLabel>
+              <DropdownMenuRadioGroup value={filters[key]} onValueChange={(value) => onChange({ ...filters, [key]: value }, text)}>
+                {options.map((option) => <DropdownMenuRadioItem key={option.value} value={option.value}>{option.label}</DropdownMenuRadioItem>)}
+              </DropdownMenuRadioGroup>
+              <DropdownMenuSeparator />
+            </Fragment>)}
+            <DropdownMenuItem onSelect={() => onChange(reset, text)}>重置筛选</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </div>
-    {status ? <div className="flex justify-end">{status}</div> : null}
   </div>;
 }

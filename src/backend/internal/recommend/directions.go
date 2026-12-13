@@ -234,9 +234,9 @@ func directionComponents(student Student, c Competition) []component {
 			major.caveats = []string{"暂未发现与专业或兴趣直接相关的方向"}
 		}
 		if major.score > 0 && major.score < .5 {
-			major.matches = []string{"与" + student.Major + "专业有一定交叉"}
+			major.matches = []string{"与你的专业有一定交叉"}
 		} else if major.score > 0 {
-			major.matches = []string{"与" + student.Major + "专业相关"}
+			major.matches = []string{"与你的专业相关"}
 		}
 		for _, s := range student.Background.subjects {
 			// Only direct evidence counts as experience, never an adjacent field.

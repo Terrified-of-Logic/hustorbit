@@ -14,18 +14,18 @@ export function isOpen(item: RankedCompetition): boolean {
 }
 
 export function teamLabel(competition: Competition) {
-  if (!competition.teamModeKnown || !competition.teamMode) return '组队方式待核实';
+  if (!competition.teamModeKnown || !competition.teamMode) return '';
   return { solo: '个人', team: '组队', both: '个人或组队' }[competition.teamMode];
 }
 
 export function recognitionLabel(competition: Competition) {
-  if (!competition.recognized) return '加分待核实';
+  if (!competition.recognized) return '';
   return competition.recognitionReference ? '往届加分参考' : '加分细则列明';
 }
 
 export function eligibilityLabel(eligible: RankedCompetition['eligible']) {
   if (eligible === false) return '不符合报名条件';
-  return eligible === null ? '报名资格待核实' : '符合已知报名条件';
+  return eligible === null ? '' : '符合已知报名条件';
 }
 
 export function canPrepare(item: RankedCompetition) {

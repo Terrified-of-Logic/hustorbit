@@ -1,6 +1,6 @@
 import { CurriculumMemberships } from '@/modules/academic/CurriculumChecks';
 import { useEffect, useRef, useState } from 'react';
-import { LogOut } from 'lucide-react';
+import { LogOut, Settings } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router';
 import { describeError, type ProfileInput } from '@/app/api';
 import { useApp, useBingyan, useProfile, useSettings } from '@/app/store';
@@ -71,7 +71,7 @@ export function AccountPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="个人设置" accent="brown" />
+      <PageHeader title="个人设置" accent="brown" icon={<Settings />} />
 
       <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
         <TabsList className="w-full sm:w-fit">
@@ -88,7 +88,7 @@ export function AccountPage() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
                   <div><dt className="meta-zh">昵称</dt><dd>{account?.nickname}</dd></div>
-                  <div><dt className="meta-zh">年级与届别</dt><dd>{draft ? gradeOf(draft.enrollmentYear) || '—' : record?.grade} · {(draft ? draft.targetCohort : record?.targetCohort) || '—'} 届</dd></div>
+                  <div><dt className="meta-zh">年级与届别</dt><dd>{draft ? gradeOf(draft.enrollmentYear) || '—' : record?.grade} {(draft ? draft.targetCohort : record?.targetCohort) || '—'} 届</dd></div>
                 </dl>
                 <Button
                   variant="outline"

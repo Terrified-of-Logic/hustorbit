@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { SlidersHorizontal } from 'lucide-react';
 import { describeError } from '@/app/api';
 import { useResource } from '@/app/resources';
 import { useApp } from '@/app/store';
@@ -17,7 +18,7 @@ type Summary = { id: string; status: string; title: string };
 type CatalogAudit = { id: number; actor: string; action: string; kind: string; entityId: string; createdAt: string };
 type CatalogDetail = { live: { status?: string; publication_status?: string } | null; draft: { payload: object; status: string; version: number } | null; history: CatalogAudit[] };
 const states: Record<string, string> = { draft: '草稿', pending_review: '待审核', approved: '已审核',
-  published: '已发布', cancelled: '已取消', expired: '已下线', withdrawn: '已下线', unverified: '待核实' };
+  published: '已发布', cancelled: '已取消', expired: '已下线', withdrawn: '已下线', unverified: '未审核' };
 const actions: Record<string, string> = {
   draft: '保存草稿', submit: '提交审核', approve: '通过审核', reopen: '退回草稿', publish: '发布内容', expire: '下线内容',
   rollback: '回滚版本', review: '处理线索',
@@ -82,7 +83,7 @@ function CatalogEditor({ kind, id, onChange }: { kind: Kind; id: string; onChang
       </div>
       {feedback ? <p role="status" className="text-sm">{feedback}</p> : null}
       {details.data?.history.length ? <ul className="divide-y">{details.data.history.map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between py-2 text-sm">
-        <span>{item.actor} · {actions[item.action] ?? item.action} · {dateTime(item.createdAt)}</span>
+        <span>{item.actor} {actions[item.action] ?? item.action} {dateTime(item.createdAt)}</span>
         {roles.includes('admin') && ['publish', 'expire', 'rollback'].includes(item.action) ?
           <Button size="sm" variant="outline" disabled={busy} onClick={() => {
             if (window.confirm('确认恢复此操作之前的线上版本？')) void mutate('rollback', item.id);
@@ -141,7 +142,7 @@ function CatalogUpdates({ kind, onStage }: { kind: Kind; onStage: () => void }) 
       </div>
       {message ? <p role="status" className="text-sm">{message}</p> : null}
       {items.length ? <ul className="max-h-48 divide-y overflow-auto text-sm">{items.map((item) => <li key={item.id} className="break-words py-1">
-        <p>{item.id} · {labels[item.action]}{item.college ? ` · ${item.college}` : ''}{item.major ? ` · ${item.major}` : ''}{item.cohort ? ` · ${item.cohort}` : ''}</p>
+        <p>{item.id} {labels[item.action]}{item.college ? ` ${item.college}` : ''}{item.major ? ` ${item.major}` : ''}{item.cohort ? ` ${item.cohort}` : ''}</p>
         {item.fields?.length ? <p className="text-xs text-muted-foreground">变更字段 {item.fields.join('、')}</p> : null}
       </li>)}</ul> : null}
     </details>
@@ -187,7 +188,7 @@ export function AdminPage() {
   const active = kind === 'leads' ? leads : kind === 'audit' ? audit : list;
   const visible = (items: Summary[]) => items.filter((item) => `${item.title} ${item.id}`.toLowerCase().includes(filter.trim().toLowerCase()));
   return <div className="space-y-6">
-    <PageHeader title="运营后台" />
+    <PageHeader title="运营后台" icon={<SlidersHorizontal />} />
     <div role="group" aria-label="运营模块" className="flex flex-wrap gap-2">
       {Object.entries({ ...kinds, leads: '学生线索', audit: '审计记录' }).map(([key, label]) => <Button key={key} size="sm"
         variant="choice" aria-pressed={kind === key} onClick={() => { setKind(key as typeof kind); setID(undefined); setFilter(''); }}>{label}</Button>)}
@@ -199,7 +200,7 @@ export function AdminPage() {
       {leads.data?.items.map((item) => <LeadReview key={item.id} item={item} refresh={leads.reload} />)}
     </SectionCard> : kind === 'audit' ? <SectionCard title="审计记录"><ul className="divide-y">
       {(audit.data?.items ?? []).map((item) => <li key={item.id} className="break-words py-2 text-sm">
-        {dateTime(item.createdAt)} · {item.actor} · {actions[item.action] ?? item.action} · {item.entityId}
+        {dateTime(item.createdAt)} {item.actor} {actions[item.action] ?? item.action} {item.entityId}
       </li>)}
     </ul></SectionCard> : <>
       <CatalogUpdates key={kind} kind={kind} onStage={list.reload} />
@@ -208,7 +209,7 @@ export function AdminPage() {
           <Input aria-label="搜索内容" value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="按名称或 ID 搜索" />
           <ul className="mt-2 max-h-72 divide-y overflow-auto">
             {[...visible(list.data?.drafts ?? []), ...visible(list.data?.items ?? [])].map((item, index) => <li key={`${item.id}:${index}`} className="flex items-center justify-between gap-2 py-2 text-sm">
-              <span className="min-w-0 break-words">{item.title} · {states[item.status] ?? item.status}</span>
+              <span className="min-w-0 break-words">{item.title} {states[item.status] ?? item.status}</span>
               <Button size="sm" variant="outline" onClick={() => setID(item.id)}>查看内容</Button>
             </li>)}
           </ul>
