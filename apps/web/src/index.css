@@ -116,7 +116,7 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* 纸面：主纸是暖奶油，次级纸用《Composition VIII》的灰绿白做冷暖对照 */
-  --paper: #edece9;
+  --paper: #f0ece6;
   --paper-2: #dcddc8;
   --card: #f6f6f5;
   --ink: #2a201c;
@@ -129,9 +129,9 @@
   --card-border: #8f8068;
 
   /* 环境底：取自《Several Circles》画布背景的奶油，比原冷白暖、比纯土黄收敛 */
-  --canvas-top: #f3f2f0;
-  --canvas-mid: #edece9;
-  --canvas-bottom: #e4e2df;
+  --canvas-top: #f5f2ee;
+  --canvas-mid: #f0ede6;
+  --canvas-bottom: #e9e4da;
 
   /* 登录、画像、落地页沿用更暖的纸面（S 30%）；工作区用上面 10% 的一套 */
   --paper-warm: #f1ede5;
