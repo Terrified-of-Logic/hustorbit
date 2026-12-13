@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "mock:api": "node scripts/mock-api.mjs",
     "typecheck": "tsc -b",
+    "test": "node --test scripts/materials.test.mjs",
     "check:type": "node scripts/check-typography.mjs"
   },
   "dependencies": {

@@ -1,3 +1,4 @@
+import { materialsPath, type Material } from './materials';
 import { useState } from 'react';
 import { useApp } from '@/app/store';
 import { useResource } from '@/app/resources';
@@ -6,7 +7,7 @@ import { Button } from '@/components/ui/button';
 interface Reply { id: string; author: string; content: string; replies?: Reply[] }
 interface Review extends Reply { rating: string; replyCount?: number; reply_count?: number }
 interface Evaluation { quality: number | null; reviewCount?: number; review_count?: number; reviews: Review[] }
-interface Material { id: string; title: string; url: string; category?: string }
+
 
 export const CREDIT_SOURCES: Record<string, string> = {
   transcript: '成绩记录', curriculum: '培养方案', catalog: '课程库', user: '本人确认',
@@ -51,15 +52,15 @@ function CourseEvaluation({ path }: { path: string }) {
 }
 
 /** 面板内容本身不带卡片：标题和关闭由 Sheet 提供，之前插在页面中段时结果出现在视口之外。 */
-export function CourseResources({ id, mode }: { id: string; mode: 'materials' | 'evaluation' }) {
+export function CourseResources({ id, mode, manual = false }: { id: string; manual?: boolean; mode: 'materials' | 'evaluation' }) {
   const path = `/courses/${encodeURIComponent(id)}`;
-  return mode === 'evaluation' ? <CourseEvaluation path={`${path}/evaluation`} /> : <CourseMaterials path={path} />;
+  return mode === 'evaluation' ? <CourseEvaluation path={`${path}/evaluation`} /> : <CourseMaterials id={id} manual={manual} />;
 }
 
-function CourseMaterials({ path }: { path: string }) {
+function CourseMaterials({ id, manual }: { id: string; manual: boolean }) {
   const { api, account } = useApp();
   const [page, setPage] = useState(1);
-  const materials = useResource<{ items: Material[]; hasMore: boolean }>(api, `${path}/materials?page=${page}`, account?.id);
+  const materials = useResource<{ items: Material[]; hasMore: boolean }>(api, materialsPath(id, manual, page), account?.id);
 
   return <div className="space-y-3 text-sm">
     {materials.error ? <p role="alert">{materials.error} <Button size="sm" onClick={materials.reload}>重试</Button></p> : null}

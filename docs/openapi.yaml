@@ -365,6 +365,7 @@ paths:
       tags: [courses]
       summary: 1037wiki 资料，按课程名查
       parameters:
+        - { name: source, in: query, description: 手动录入的课程传 manual，省略时使用同步课程编号, schema: { type: string, enum: [manual] } }
         - $ref: '#/components/parameters/CourseId'
         - { name: page, in: query, schema: { type: integer, default: 1 } }
         - { name: pageSize, in: query, schema: { type: integer, default: 5, maximum: 20 } }
@@ -1135,8 +1136,9 @@ components:
         completed: { type: array, items: { $ref: '#/components/schemas/CourseItem' } }
     MaterialItem:
       type: object
-      required: [id, title, url, tags, downloadCount, updatedAt]
+      required: [id, title, url, tags, downloadCount, updatedAt, matchScore]
       properties:
+        matchScore: { type: integer, minimum: 0, description: 同一课程下的资料匹配分，0 表示仅在完整搜索结果展示 }
         id: { type: string }
         title: { type: string }
         url: { type: string, format: uri, description: 1037wiki 资料详情页 }

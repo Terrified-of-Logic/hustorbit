@@ -13,6 +13,8 @@ import { StateBanner } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { score, shortDate } from '@/lib/format';
 import { isOpen } from '@/modules/competitions/labels';
+import { HomeMaterials } from './HomeMaterials';
+import { materialGroups } from '@/modules/courses/materials';
 import { HomeAgenda, type HomeTodo } from './HomeAgenda';
 
 type HomeCard = { id: string; type: 'competition' | 'material'; title: string; targetId: string; reason: string; dueDate?: string; url?: string };
@@ -73,7 +75,7 @@ export function HomePage() {
   const { api, account, target, planningRevision, homeRevision, recommendationScope } = useApp();
   const { record } = useProfile();
   const catalog = useData();
-  const { courses, status, feed, draftCourses, grades } = useBingyan();
+  const { courses, status, updatedAt, feed, draftCourses, grades } = useBingyan();
   const home = useResource<HomeData>(api, '/home', `${recommendationScope}:${planningRevision}:${homeRevision}`);
   const hidden = useResource<{ items: string[] }>(api, account ? '/recommendations/hidden' : null, recommendationScope);
   const [error, setError] = useState('');
@@ -81,10 +83,10 @@ export function HomePage() {
   const [hiddenOpen, setHiddenOpen] = useState(false);
   const cards = home.data?.cards ?? [];
   const competitions = cards.filter((card) => card.type === 'competition');
-  const materials = cards.filter((card) => card.type === 'material');
   const { policy, published, curriculum, assigned, modules, precision } = useAcademicCatalog();
   const matched = matchCurriculum(courses, curriculum, assigned, modules, semesterOfEnrollment(record?.enrollmentYear));
   const current = matched.filter((course) => course.status === 'in_progress');
+  const groups = materialGroups(current, status === 'connected');
   const bonusItems = readParticipated(account?.id);
   const bonus = bonusTotal(bonusItems);
   const counted = policyRecords(matched, published, record?.enrollmentYear);
@@ -100,7 +102,7 @@ export function HomePage() {
     setError('');
     try {
       await api(`/recommendations/${encodeURIComponent(id)}/hide`, { method: 'POST' });
-      home.reload();
+      if (id.startsWith('competition:')) home.reload();
       hidden.reload();
     } catch (cause) {
       setError(describeError(cause));
@@ -115,7 +117,7 @@ export function HomePage() {
     try {
       await api(`/recommendations/${encodeURIComponent(id)}/hide`, { method: 'DELETE' });
       hidden.reload();
-      home.reload();
+      if (id.startsWith('competition:')) home.reload();
     } catch (cause) {
       setError(describeError(cause));
     } finally {
@@ -134,7 +136,7 @@ export function HomePage() {
 
   const hiddenItems = hidden.data?.items ?? [];
 
-  function hideButton(card: HomeCard) {
+  function hideButton(card: Pick<HomeCard, 'id' | 'title'>) {
     return <Button size="icon-sm" variant="ghost" className="text-ink-2" disabled={Boolean(hiding)}
       aria-label={`隐藏推荐 ${card.title}`} title="隐藏推荐" onClick={() => void hide(card.id)}><EyeOff /></Button>;
   }
@@ -192,7 +194,7 @@ export function HomePage() {
 
         <div className="dashboard-column">
 
-          <DashboardPanel title="在修课程" accent="course" className={current.length || materials.length || courseError ? '' : 'max-[860px]:hidden'}
+          <DashboardPanel title="在修课程" accent="course" className={current.length || courseError ? '' : 'max-[860px]:hidden'}
             action={<DashboardLink to="/app/courses">全部课程</DashboardLink>}>
             {courseError ? <p role="alert" className="text-sm text-destructive-ink">{courseError}
               <Button size="sm" variant="outline" onClick={() => { feed.reload(); grades.reload(); draftCourses.reload(); }}>重试</Button></p> : null}
@@ -205,14 +207,8 @@ export function HomePage() {
               <Link className="inline-flex min-h-11 items-center font-medium hover:underline" to={`/app/courses?course=${encodeURIComponent(course.id)}`}>{course.name}</Link>
               <span className="shrink-0 text-ink-2">{course.credits ? `${course.credits} 学分` : course.creditCandidate !== undefined ? `参考 ${course.creditCandidate} 学分` : '暂无匹配学分'}</span>
             </li>)}</ul> : null}
-            {materials.length ? <div className="mt-4 border-t border-line/45 pt-3">
-              <h3 className="mb-1 text-sm font-semibold">本学期资料</h3>
-              <ul className="dashboard-list">{materials.map((card) => <li key={card.id} className="dashboard-row">
-                {card.url ? <a className="font-medium underline-offset-4 hover:underline" href={card.url} target="_blank" rel="noreferrer">{card.title}</a>
-                  : <Link className="font-medium hover:underline" to="/app/courses">{card.title}</Link>}
-                {hideButton(card)}
-              </li>)}</ul>
-            </div> : null}
+            {groups.length && !courseLoading ? <HomeMaterials key={JSON.stringify([recommendationScope, updatedAt, groups])}
+              groups={groups} hidden={hiddenItems} hideButton={hideButton} /> : null}
           </DashboardPanel>
 
           <div className="max-[860px]:hidden"><AcademicProgress progress={home.data?.progress} loading={home.loading && !home.data} courses={courses} /></div>
