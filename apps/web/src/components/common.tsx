@@ -164,20 +164,23 @@ export function Metric({
   value,
   hint,
   tone = 'default',
+  size = 'default',
   className,
 }: {
   className?: string;
-  label: string;
+  label: ReactNode;
   value: ReactNode;
   hint?: ReactNode;
   tone?: 'default' | 'positive' | 'negative';
+  size?: 'default' | 'large';
 }) {
   return (
     <div className={cn('min-w-0 space-y-1.5', className)}>
       <div className="meta-zh">{label}</div>
       <div
         className={cn(
-          'text-[30px] leading-9 font-normal tabular sm:text-[40px] sm:leading-[44px]',
+          size === 'large' ? 'text-[40px] leading-[44px] font-normal tabular sm:text-[56px] sm:leading-[60px]'
+            : 'text-[30px] leading-9 font-normal tabular sm:text-[40px] sm:leading-[44px]',
           tone === 'positive' && 'text-success-ink',
           tone === 'negative' && 'text-destructive-ink',
         )}
