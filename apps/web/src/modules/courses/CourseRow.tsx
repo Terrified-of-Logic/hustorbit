@@ -126,8 +126,9 @@ export function CourseRow({ course, actions, today, review, example, leverage = 
   const { localData } = useApp();
   const metadata = [course.assumed && course.status === 'in_progress' ? '培养方案推断' : undefined, course.instructor, semesterLabel(course.term), course.code].filter(Boolean).join(' · ');
   const category = course.extracurricular ? '课外必修' : course.categoryKnown === false ? '类别待核对' : course.category;
+  // 学分待核对时什么都不显示；只有冰岩给了候选学分才提示去确认。
   const credits = course.credits > 0 ? <span className="shrink-0 font-medium whitespace-nowrap tabular">{course.credits} 学分</span>
-    : <span className="text-sm font-medium text-warning-ink">{course.creditCandidate !== undefined ? '待确认学分' : '学分待核对'}</span>;
+    : course.creditCandidate !== undefined ? <span className="text-sm font-medium text-warning-ink">待确认学分</span> : null;
   const title = <span className="min-w-0 flex-1 wrap-anywhere text-base font-semibold">{course.name}</span>;
   const id = `course-${course.id}`;
 
@@ -180,8 +181,7 @@ export function CourseRow({ course, actions, today, review, example, leverage = 
             <span className="mx-1 text-base font-semibold tabular-nums text-ink">1</span>分，预计总加权
             <span className="ml-1.5 text-base font-semibold tabular-nums" style={{ color: 'var(--academic)' }}>{signed(leverage / 10)}</span>
           </p> : null}
-        </> : course.creditCandidate !== undefined ? <ConfirmCredits course={course} actions={actions} />
-          : <p className="text-sm text-ink-2">暂无匹配学分，录入成绩时可填写。</p>}
+        </> : course.creditCandidate !== undefined ? <ConfirmCredits course={course} actions={actions} /> : null}
             <CourseActions course={course} actions={actions} />
           </div>
         </div>

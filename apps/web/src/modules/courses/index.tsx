@@ -64,7 +64,7 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
     : defaultHours !== record?.weeklyHours ? '本周安排' : '每周偏好';
   const { today } = useData();
   const { status, courses, feed, grades, draftCourses, removeManualCourse, dismissCourse, setExpectedScore, expectedScores, confirmCatalogCredits } = useBingyan();
-  const { choices, details, items, selected, policy, curriculum, published, assigned, modules, policies, general, memberships, precision } = useAcademicCatalog();
+  const { choices, details, policy, curriculum, published, assigned, modules, policies, general, memberships, precision } = useAcademicCatalog();
   const enrollmentYear = record?.enrollmentYear;
   const { inProgress, completed, leverage, review, reviewById, weighted } = useMemo(() => {
     const matched = matchCurriculum(courses, curriculum, assigned, modules, semesterOfEnrollment(enrollmentYear))
@@ -82,7 +82,6 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
       weighted: weightedScore(eligible, policy).weighted,
     };
   }, [courses, curriculum, assigned, modules, enrollmentYear, published, policy, target, expectedScores, today, hours, record?.improveCourses]);
-  const unresolved = inProgress.filter((course) => course.source === 'bingyan' && !course.credits && course.creditCandidate === undefined).length;
   const connected = status === 'connected';
   const loading = feed.loading || draftCourses.loading || grades.loading || choices.loading || details.loading;
   const reliable = !loading && !feed.error && !feed.data?.stale && !draftCourses.error && !grades.error
@@ -229,13 +228,6 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
         {current && connected && feed.data && !feed.data.term && !feed.data.schedule.length ? (
           <p className="mb-3 bg-course-soft px-3 py-2 text-sm">冰岩还没有你的课表。在 Houstoday App 的「设置 → 课表云同步」上传本学期课表后，这里会显示在修课程。</p>
         ) : null}
-        {current && unresolved > 0 ? <div className="mb-3 flex flex-wrap items-center justify-between gap-2 bg-course-soft px-3 py-2 text-sm">
-          <span>{unresolved} 门暂未匹配学分{choices.loading || details.loading ? ' · 正在读取培养方案'
-            : choices.error || details.error ? ' · 培养方案读取失败'
-              : !items.length ? ' · 暂无适用培养方案' : !selected ? ' · 选择班型后自动匹配' : ''}</span>
-          {choices.error || details.error ? <Button size="sm" variant="outline" onClick={choices.error ? choices.reload : details.reload}>重试</Button>
-            : !selected && !choices.loading ? <Link to="/app/academic/curriculum" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">查看培养方案</Link> : null}
-        </div> : null}
         {!current ? <Input type="search" aria-label="搜索已修课程" placeholder="输入课程名称或课程代码"
           className="mb-3 h-12 border-line-strong bg-paper px-3 text-base" value={completedQuery}
           onChange={(event) => setCompletedQuery(event.target.value)} /> : null}
@@ -276,7 +268,7 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
           <SyncPanel onChanged={() => { setResource(undefined); setFeedback(''); }} />
         </section>
         <section id="courses-review">
-          <ReviewPlan review={review} target={target} loading={loading} hours={hours} onChange={setReviewHours}
+          <ReviewPlan review={review} loading={loading} hours={hours} onChange={setReviewHours}
             source={hoursSource} />
         </section>
       </div>
