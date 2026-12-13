@@ -104,10 +104,10 @@ location / {
 <details>
 <summary>部署到 /hustorbit/ 子路径</summary>
 
-在仓库根目录用以下命令替代 `pnpm build`。Vite 的 `--base` 控制资源路径，React Router 默认沿用该路径。`VITE_API_BASE` 在构建时写入前端。
+在仓库根目录用以下命令替代 `pnpm build`。Vite 的 `--base` 控制资源路径，React Router 通过 `VITE_ROUTER_BASE` 设置同一路径。`VITE_API_BASE` 在构建时写入前端。
 
 ```bash
-VITE_API_BASE=/hustorbit/api/v1 pnpm --filter @hustorbit/web exec vite build --base=/hustorbit/
+VITE_ROUTER_BASE=/hustorbit/ VITE_API_BASE=/hustorbit/api/v1 pnpm --filter @hustorbit/web exec vite build --base=/hustorbit/
 ```
 
 将产物放入 `/srv/hustorbit/web/hustorbit/`。在同一 `root` 下用以下规则替换上面的两个 `location`。代理会将 `/hustorbit/api/v1/ping` 转成后端的 `/api/v1/ping`。

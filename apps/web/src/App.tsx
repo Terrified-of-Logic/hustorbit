@@ -58,7 +58,7 @@ function PublicLayout({ children }: { children: ReactNode }) {
   return (
     <SiteCanvas>
       <PublicHeader />
-      <main className="site-width site-main page-enter">{children}</main>
+      <main className="site-width site-main">{children}</main>
     </SiteCanvas>
   );
 }
@@ -93,7 +93,7 @@ export default function App() {
     <AppProvider>
       <AcademicCatalogProvider>
         <DataProvider>
-          <BrowserRouter basename={import.meta.env.VITE_ROUTER_BASE || import.meta.env.BASE_URL}>
+          <BrowserRouter basename={import.meta.env.VITE_ROUTER_BASE || undefined}>
             <Routes>
               <Route path="/" element={<LandingPage />} />
               <Route path="/competitions" element={<PublicLayout><CompetitionsPage /></PublicLayout>} />
@@ -123,6 +123,7 @@ export default function App() {
                 <Route path="competitions/joined" element={<JoinedCompetitionsPage />} />
                 <Route path="plan" element={<PlanPage />} />
                 <Route path="courses" element={<CoursesPage />} />
+            <Route path="courses/completed" element={<CoursesPage view="completed" />} />
                 <Route path="recommendation" element={<RecommendationPage />} />
                 <Route path="academic" element={<AcademicPage />} />
                 <Route path="academic/curriculum" element={<AcademicPage view="curriculum" />} />

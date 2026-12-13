@@ -101,7 +101,8 @@ function useAcademicCatalogValue() {
       college: profileRecord.college, major: profileRecord.major, enrollmentYear: String(profileRecord.enrollmentYear),
     })}` : null, curriculumScope);
   const items = choices.data?.items ?? [];
-  const selected = items.find((item) => item.selected) ?? (items.length === 1 ? items[0] : undefined);
+  // 没显式选过班型时默认用第一套方案，不逼用户先选。
+  const selected = items.find((item) => item.selected) ?? items[0];
   const details = useResource<CurriculumDetails>(api, selected ? `/curricula/${encodeURIComponent(selected.id)}` : null, scope);
   const policyScope = JSON.stringify([scope, profileRecord?.college, profileRecord?.targetCohort]);
   const policies = useResource<{ items: PolicyRecord[] }>(api, profileRecord
@@ -239,17 +240,31 @@ function matchTimetableCourse(record: CourseRecord, curriculum: Curriculum) {
   return matching.length === 1 ? matching[0] : undefined;
 }
 
+/** 课程实际覆盖的学期：优先用学期列表，其次用起止学期。 */
+function courseSemesters(course: Curriculum['courses'][number]): number[] {
+  if (course.semesterList?.length) return course.semesterList;
+  const start = course.semester;
+  if (start < 1) return [];
+  const end = Math.max(start, course.semesterEnd ?? start);
+  return Array.from({ length: end - start + 1 }, (_, index) => start + index);
+}
+
 /**
- * 没有课表/成绩数据时的推断：培养方案里建议修读学期早于当前学期的课程，视为已经修过。
+ * 没有课表/成绩数据时按培养方案推荐学期推断：
+ * 早于当前学期的课程算已修，当前学期（含跨到当前学期的课）算在修。
  * 只用于学分进度，不参与加权（没有分数）。
  */
-export function assumedCompletedCourses(curriculum: Curriculum, semester: number): CourseRecord[] {
+export function inferredCurriculumCourses(curriculum: Curriculum, semester: number): CourseRecord[] {
   const current = Math.max(1, Math.trunc(semester));
-  const assumed: CourseRecord[] = [];
+  const inferred: CourseRecord[] = [];
   for (const course of curriculum.courses) {
-    const first = course.semesterList?.length ? Math.min(...course.semesterList) : course.semester;
-    if (first < 1 || first >= current) continue;
-    const assumedCourse: CourseRecord = {
+    const semesters = courseSemesters(course);
+    if (!semesters.length) continue;
+    const first = Math.min(...semesters);
+    const inProgress = semesters.includes(current);
+    const completed = first < current && !inProgress;
+    if (!inProgress && !completed) continue;
+    inferred.push({
       id: `cur-assumed:${course.code || course.name}`,
       code: course.code,
       name: course.name,
@@ -259,16 +274,15 @@ export function assumedCompletedCourses(curriculum: Curriculum, semester: number
       categorySource: 'curriculum',
       moduleId: course.moduleId,
       semester: first,
-      status: 'completed',
+      status: inProgress ? 'in_progress' : 'completed',
       score: null,
       assumed: true,
       creditStatus: 'confirmed',
       creditSource: 'curriculum',
       source: 'manual',
-    };
-    assumed.push(assumedCourse);
+    });
   }
-  return assumed;
+  return inferred;
 }
 
 export function matchCurriculum(
@@ -300,10 +314,14 @@ export function matchCurriculum(
     };
   });
   if (!semester) return records;
-  // 培养方案里的早学期课程按已修补上，已有同名/同代码记录的不重复加。
+  // 冰岩已经同步出在修课程时，在修以同步结果为准，不再按培养方案推断；
+  // 推断只补早学期的已修课程。
+  const syncedInProgress = courses.some((course) => course.status === 'in_progress' && course.source === 'bingyan');
+  // 早学期课按已修、当前学期课按在修补上，已有同名/同代码记录的不重复加。
   const knownCodes = new Set(records.map((course) => course.code).filter(Boolean));
   const knownNames = new Set(records.map((course) => normalizedName(course.name)));
-  for (const course of assumedCompletedCourses(curriculum, semester)) {
+  for (const course of inferredCurriculumCourses(curriculum, semester)) {
+    if (syncedInProgress && course.status === 'in_progress') continue;
     if ((course.code && knownCodes.has(course.code)) || knownNames.has(normalizedName(course.name))) continue;
     records.push(course);
   }

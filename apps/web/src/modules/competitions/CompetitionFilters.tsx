@@ -1,6 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
-import { DesktopFilters, type FilterField } from '@/components/DesktopFilters';
 import { FieldSelect } from '@/components/FieldSelect';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,7 +8,6 @@ import { LEVELS } from './labels';
 import type { Filters } from './competition-results';
 
 const scopes = [{ value: 'recognized', label: '本专业加分相关' }, { value: 'all', label: '全部比赛' }];
-const teams = [{ value: '', label: '全部组队' }, { value: 'solo', label: '个人' }, { value: 'team', label: '组队' }, { value: 'both', label: '个人或组队' }];
 const levels = LEVELS.map((label) => label === '全部' ? { value: '', label: '全部级别' } : { value: label, label });
 const sorting = [{ value: 'default', label: '默认排序' }, { value: 'time', label: '按截止时间' }];
 
@@ -20,12 +18,13 @@ interface Props {
   signedIn: boolean;
   scope: string;
   disabled: boolean;
-  tools?: ReactNode;
   preview: (draft: Filters) => number | undefined;
   onChange: (filters: Filters, query: string) => void;
+  /** 数据状态（截至日期、场次），放在卡片右下角。 */
+  status?: ReactNode;
 }
 
-export function CompetitionFilters({ filters, query, currentYear, signedIn, scope, disabled, preview, onChange, tools }: Props) {
+export function CompetitionFilters({ filters, query, currentYear, signedIn, scope, disabled, preview, onChange, status }: Props) {
   const [text, setText] = useState(query);
   const [composing, setComposing] = useState(false);
   const search = useRef<HTMLInputElement>(null);
@@ -45,42 +44,34 @@ export function CompetitionFilters({ filters, query, currentYear, signedIn, scop
     return { value, label: `${value} 学年` };
   });
   if (!years.some(({ value }) => value === filters.year)) years.push({ value: filters.year, label: `${filters.year} 学年` });
-  const fields: FilterField<keyof Filters>[] = [];
+  const fields: { key: keyof Filters; label: string; options: typeof scopes }[] = [];
   if (signedIn) fields.push({ key: 'view', label: '赛事范围', options: scopes });
-  fields.push({ key: 'year', label: '学年', options: years }, { key: 'team', label: '组队方式', options: teams },
+  fields.push({ key: 'year', label: '学年', options: years },
     { key: 'level', label: '级别', options: levels }, { key: 'sort', label: '排序方式', options: sorting });
+  const total = draft && query === text ? preview(draft) : undefined;
 
-  const searchField = <div className="relative min-w-0 flex-1">
+  return <div className="space-y-2 border border-line bg-card p-3 sm:p-4">
+    <div className="flex flex-col gap-2 xl:flex-row xl:items-center">
+      <div className="flex min-w-0 items-center gap-2 xl:flex-1">
+        <div className="relative min-w-0 flex-1">
           <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-ink-2" />
-          <Input ref={search} aria-label="搜索比赛" aria-keyshortcuts={tools ? '/' : undefined} placeholder="搜索比赛"
-            enterKeyHint="search" className={tools ? 'competition-search h-10! pr-10' : 'competition-search pr-12'}
+          <Input ref={search} aria-label="搜索比赛" placeholder="搜索比赛" enterKeyHint="search" className="competition-search pr-12"
             value={text} onChange={(event) => setText(event.target.value)}
             onCompositionStart={() => setComposing(true)} onCompositionEnd={() => setComposing(false)}
             onKeyDown={(event) => {
               if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
               if (query !== text) onChange(filters, text);
-              if (!tools) event.currentTarget.blur();
+              event.currentTarget.blur();
             }} />
           {text ? <Button variant="ghost" size="icon" aria-label="清空搜索" className="absolute top-1/2 right-0 -translate-y-1/2"
             onClick={() => { setText(''); onChange(filters, ''); search.current?.focus(); }}><X /></Button> : null}
-        </div>;
-  if (tools) return <div role="search" aria-label="赛事搜索" className="flex items-center gap-3 bg-card p-3">
-    {searchField}
-    <DesktopFilters label="筛选比赛" fields={fields} value={filters} defaults={reset} onChange={(next) => onChange(next, text)} />
-    {tools}
-  </div>;
-  const chips = fields.filter(({ key }) => filters[key] !== reset[key]);
-  const total = draft && query === text ? preview(draft) : undefined;
-  return <div className="space-y-2 border border-line bg-card p-3 sm:p-4">
-    <div className="flex flex-col gap-2 xl:flex-row xl:items-center">
-      <div className="flex min-w-0 items-center gap-2 xl:flex-1">
-        {searchField}
+        </div>
         <Sheet open={Boolean(draft)} onOpenChange={(value) => setDraft(value ? filters : null)}>
           <SheetTrigger asChild><Button variant="outline" className="min-h-11 gap-1 px-2 md:hidden"><SlidersHorizontal />筛选</Button></SheetTrigger>
           <SheetContent side="bottom" className="max-h-[90dvh] gap-0">
             <SheetHeader className="shrink-0 border-b pr-14">
               <SheetTitle>筛选比赛</SheetTitle>
-              <SheetDescription className="sr-only">按报名截止日划分学年</SheetDescription>
+              <SheetDescription>按报名截止日划分学年。重置筛选会保留搜索词。</SheetDescription>
             </SheetHeader>
             {draft ? <div className="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-4">
               {fields.map(({ key, label, options }) => <fieldset className="min-w-0" key={key}>
@@ -91,7 +82,7 @@ export function CompetitionFilters({ filters, query, currentYear, signedIn, scop
                     {option.label}
                   </Button>)}
                 </div>
-                {key === 'view' && draft.view === 'recognized' ? <p className="mt-2 text-sm text-ink-2">{scope} · 含往届参考</p> : null}
+                {key === 'view' ? <p className="mt-2 text-sm text-ink-2">专业加分：{scope}，含往届参考，不代表一定加分。</p> : null}
               </fieldset>)}
             </div> : null}
             <SheetFooter className="shrink-0 flex-row border-t">
@@ -111,16 +102,6 @@ export function CompetitionFilters({ filters, query, currentYear, signedIn, scop
           value={filters[key]} options={options} onChange={(value) => onChange({ ...filters, [key]: value }, text)} />)}
       </div>
     </div>
-    <div className="flex flex-wrap items-center gap-1.5">
-      {chips.map(({ key, options }) => {
-        const label = options.find((option) => option.value === filters[key])?.label;
-        return <Button key={key} variant="secondary" size="sm" aria-label={`移除${label}`} className="gap-1 bg-competition-soft text-competition-ink max-md:min-h-11"
-          onClick={() => onChange({ ...filters, [key]: reset[key] }, text)}>{label}<X aria-hidden /></Button>;
-      })}
-      {filters.view === 'all' ? <span className="text-sm text-ink-2">全部比赛</span> : null}
-      {filters.year === currentYear ? <span className="text-sm text-ink-2">{currentYear} 学年</span> : null}
-      {chips.length ? <Button variant="link" size="sm" className="ml-auto max-md:min-h-11" onClick={() => onChange(reset, text)}>重置</Button> : null}
-    </div>
-    {filters.view === 'recognized' ? <p className="text-sm wrap-anywhere text-ink-2">{scope} · 含往届参考</p> : null}
+    {status ? <div className="flex justify-end">{status}</div> : null}
   </div>;
 }

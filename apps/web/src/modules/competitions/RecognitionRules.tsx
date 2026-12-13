@@ -3,7 +3,6 @@ import { ChevronDown } from 'lucide-react';
 import type { Recognition } from '@/app/competition-data';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Collapse } from '@/components/motion';
 
 const statuses = { listed: '规则列明', applicable: '满足条件可申请', excluded: '规则明确排除', unverified: '待核实' };
 
@@ -11,7 +10,7 @@ const statuses = { listed: '规则列明', applicable: '满足条件可申请', 
 const CLAUSE_NUMBER = /^(?:[A-Za-z]{1,2}\d{1,3}|\d{1,3})(?:-\d{1,3}){0,2}$/;
 
 /** 从「计算机学院奖励加分表 · B14-1」里取「·」后的编号；不是编号就不显示，不猜。 */
-function clauseNumber(section?: string): string | null {
+export function clauseNumber(section?: string): string | null {
   if (!section) return null;
   const parts = section.normalize('NFKC').split(/[·•‧∙・]/);
   if (parts.length < 2) return null;
@@ -53,14 +52,14 @@ export function RecognitionRules({ items, names = false }: { items: Recognition[
           <ChevronDown aria-hidden className={`size-4 transition-transform ${expanded ? 'rotate-180' : ''}`} />
         </Button> : null}
       </div>
-      <Collapse open={expanded}><div className="mt-2 space-y-2">
+      {expanded ? <div className="mt-2 space-y-2">
         {rule.conditions?.length ? <ul className="list-disc space-y-1 pl-4">{rule.conditions.map((condition) => <li key={condition}>{condition}</li>)}</ul> : null}
         {rule.mutuallyExclusiveWith?.length ? <p className="text-muted-foreground">互斥条款：{rule.mutuallyExclusiveWith.join('、')}</p> : null}
         {rule.clause?.quote ? <blockquote className="border-l-2 border-line-strong pl-3 text-ink-2">{rule.clause.quote}</blockquote> : null}
         {rule.clause?.sourceUrl ? <a className="inline-block underline underline-offset-4" href={rule.clause.sourceUrl} target="_blank" rel="noreferrer">
           {rule.clause.section || '查看规则条款'}{rule.clause.page ? ` · 第 ${rule.clause.page} 页` : ''}
         </a> : null}
-      </div></Collapse>
+      </div> : null}
     </li>;
   })}</ul>;
 }
