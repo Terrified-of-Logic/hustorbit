@@ -2,7 +2,6 @@ import { CurriculumMemberships } from '@/modules/academic/CurriculumChecks';
 import { useEffect, useRef, useState } from 'react';
 import { LogOut } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router';
-import { useResource } from '@/app/resources';
 import { describeError, type ProfileInput } from '@/app/api';
 import { useApp, useBingyan, useProfile, useSettings } from '@/app/store';
 import { DisclosureSummary, PageHeader, SectionCard } from '@/components/common';
@@ -32,7 +31,7 @@ type Tab = 'profile' | 'connect' | 'courses' | 'ai' | 'data';
 const TAB_BY_HASH: Record<string, Tab> = { '#edit-profile': 'profile', '#ai-profile': 'ai', '#course-memberships': 'courses' };
 
 export function AccountPage() {
-  const { account, api, logout, consent, setAIConsent, revertPreference, personalization, setPersonalization } = useApp();
+  const { account, logout, consent, setAIConsent, revertPreference, personalization, setPersonalization } = useApp();
   const { record, busy, saveProfile } = useProfile();
   const { target } = useSettings();
   const { status, keyMasked, connect, disconnect, bindingPending } = useBingyan();
@@ -51,8 +50,6 @@ export function AccountPage() {
   const [revertMessage, setRevertMessage] = useState('');
   const [consentError, setConsentError] = useState('');
   const [consentBusy, setConsentBusy] = useState(false);
-  const [showBingyanProfile, setShowBingyanProfile] = useState(false);
-  const suggestion = useResource<{ major?: string }>(api, showBingyanProfile && status === 'connected' ? '/bingyan/me' : null, account?.id);
   const [keyError, setKeyError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -110,15 +107,6 @@ export function AccountPage() {
             <ProfileAISummary />
           </div>
           <div id="edit-profile" className="min-w-0 scroll-mt-20 lg:col-start-2 lg:row-span-2 lg:row-start-1"><SectionCard title="个人资料">
-            {status === 'connected' ? <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
-              <Button size="sm" variant="outline" onClick={() => setShowBingyanProfile(true)}>读取冰岩专业</Button>
-              {suggestion.loading ? <span role="status">正在读取冰岩资料…</span> : null}
-              {suggestion.error ? <span role="alert">{suggestion.error} <Button size="sm" onClick={suggestion.reload}>重试</Button></span> : null}
-              {suggestion.data?.major ? <><span>冰岩提供：{suggestion.data.major}</span>
-                <Button size="sm" variant="outline" onClick={() => {
-                  editProfile({ ...(draft ?? profileDraft(record)), major: suggestion.data?.major ?? '' });
-                }}>填入专业</Button></> : suggestion.data ? <span>冰岩资料未填写专业。</span> : null}
-            </div> : null}
             <form id="account-profile" className="space-y-4" onSubmit={async (event) => {
               event.preventDefault();
               if (!draft || !draftBase.current) return;

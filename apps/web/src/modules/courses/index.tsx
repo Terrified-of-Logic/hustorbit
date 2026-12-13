@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
-import { RefreshCw } from 'lucide-react';
 import { courseLeverage, reviewPriority, weightedScore, type CourseRecord, type ReviewItem } from '@hustorbit/rules';
 import { describeError } from '@/app/api';
 import { semesterOfEnrollment, useBingyan, useData, useProfile, useSettings } from '@/app/store';
@@ -36,12 +35,7 @@ function SyncPanel({ onChanged }: { onChanged: () => void }) {
 
   return <div className="space-y-2 border-t-2 border-course bg-card p-4">
     {connected ? <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold">冰岩同步</h2>
-        <Button size="sm" disabled={feed.loading || bindingPending} onClick={feed.reload}>
-          <RefreshCw aria-hidden="true" />{feed.loading ? '同步中…' : '立即同步'}
-        </Button>
-      </div>
+      <h2 className="text-base font-semibold">冰岩同步</h2>
       <BingyanStatus status={status} keyMasked={keyMasked} pending={bindingPending} onDisconnect={() => void changeBinding()} />
       {feed.data?.term ? <p className="meta-zh wrap-anywhere">{feed.data.term.name}</p> : null}
       <Button asChild variant="link" className="lg:hidden"><Link to="/app/courses">查看在修课程</Link></Button>
