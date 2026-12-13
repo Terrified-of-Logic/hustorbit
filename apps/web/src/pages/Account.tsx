@@ -1,3 +1,4 @@
+import { InstallApp } from '@/components/InstallApp';
 import { CurriculumMemberships } from '@/modules/academic/CurriculumChecks';
 import { useEffect, useRef, useState } from 'react';
 import { LogOut, Settings } from 'lucide-react';
@@ -71,7 +72,7 @@ export function AccountPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="个人设置" accent="brown" icon={<Settings />} />
+      <PageHeader title="个人设置" actions={<InstallApp />} accent="brown" icon={<Settings />} />
 
       <Tabs value={tab} onValueChange={(value) => setTab(value as Tab)}>
         <TabsList className="w-full sm:w-fit">

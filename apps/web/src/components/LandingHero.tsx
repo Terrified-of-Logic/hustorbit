@@ -1,3 +1,4 @@
+import { InstallApp } from '@/components/InstallApp';
 import { useEffect, useRef, useState, type ReactNode, type CSSProperties, type MouseEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import heroGrain from '@/assets/hero-grain.png';
@@ -66,6 +67,7 @@ export function LandingHero({ children }: { children: ReactNode }) {
             </span>
             <span className="rule" />
             <span className="author">Terrified of Logic</span>
+            <InstallApp />
           </div>
 
           <div className="mid">
