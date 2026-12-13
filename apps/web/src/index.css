@@ -542,6 +542,11 @@ input[type='checkbox']:focus-visible {
   color: var(--ink-2);
 }
 
+/* 电脑端把这类小标题放大一号：12 -> 14 */
+@media (min-width: 64rem) {
+  .site-main .meta-zh { font-size: .875rem; line-height: 1.5; }
+}
+
 .tabular {
   font-variant-numeric: tabular-nums;
 }
