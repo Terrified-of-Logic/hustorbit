@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { ChevronDown, Ellipsis, Trash2 } from 'lucide-react';
-import { DEFAULT_EXPECTED, type CourseRecord, type ReviewItem } from '@hustorbit/rules';
+import { DEFAULT_EXPECTED, diffDays, reviewDuration, type CourseRecord, type ReviewItem } from '@hustorbit/rules';
 import { describeError, type Binding } from '@/app/api';
 import { useApp } from '@/app/store';
 import { cn } from 'cn';
@@ -20,7 +20,7 @@ interface Actions {
   removeManualCourse: (id: string) => Promise<void>;
   dismissCourse: (id: string) => Promise<void>;
   confirmCatalogCredits: (id: string, credits: number) => Promise<void>;
-  setExpectedScore: (id: string, value: number) => void;
+  setExpectedScore: (id: string, value?: number) => void;
   edit: (course: CourseRecord, trigger: HTMLButtonElement) => void;
   showResource: (resource: Resource, trigger: HTMLButtonElement) => void;
   onDeleted: (course: CourseRecord) => void;
@@ -119,12 +119,12 @@ function ConfirmCredits({ course, actions }: { course: CourseRecord; actions: Ac
   </div>;
 }
 
-export function CourseRow({ course, actions, today, review, leverage = 0 }: {
-  course: CourseRecord; actions: Actions; today: string; review?: ReviewItem; leverage?: number;
+export function CourseRow({ course, actions, today, review, example, leverage = 0 }: {
+  course: CourseRecord; actions: Actions; today: string; review?: ReviewItem; example: boolean; leverage?: number;
 }) {
   const [expanded, setExpanded] = useState(false);
   const { localData } = useApp();
-  const metadata = [course.instructor, semesterLabel(course.term), course.code].filter(Boolean).join(' · ');
+  const metadata = [course.assumed && course.status === 'in_progress' ? '培养方案推断' : undefined, course.instructor, semesterLabel(course.term), course.code].filter(Boolean).join(' · ');
   const category = course.extracurricular ? '课外必修' : course.categoryKnown === false ? '类别待核对' : course.category;
   const credits = course.credits > 0 ? <span className="shrink-0 font-medium whitespace-nowrap tabular">{course.credits} 学分</span>
     : <span className="text-sm font-medium text-warning-ink">{course.creditCandidate !== undefined ? '待确认学分' : '学分待核对'}</span>;
@@ -146,9 +146,9 @@ export function CourseRow({ course, actions, today, review, leverage = 0 }: {
     <CourseActions course={course} actions={actions} />
   </li>;
 
-  const days = course.examAt ? (Date.parse(course.examAt) - Date.parse(today)) / 86_400_000 : undefined;
+  const days = course.examAt ? diffDays(course.examAt, today) : undefined;
   const soon = days !== undefined && days >= 0 && days <= 7;
-  const urgent = review && (review.risk === '高' || (review.room > 0 && (review.priority >= 30 || (soon && review.suggestedDays >= days))));
+  const urgent = review && (review.risk === '高' || soon || ((review.room ?? 0) > 0 && review.priority >= 30));
   return <li id={id}>
     <div className={cn('border bg-paper', expanded ? 'border-course/50' : 'border-line')}>
       <button type="button" aria-expanded={expanded} onClick={() => setExpanded((open) => !open)}
@@ -156,8 +156,9 @@ export function CourseRow({ course, actions, today, review, leverage = 0 }: {
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">{title}{credits}</span>
           {soon || urgent ? <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm">
-            {soon ? <span className="text-destructive-ink">{days === 0 ? '今天考试' : `${days} 天后考试`} · {course.examAt?.slice(5)}</span> : null}
-            {urgent && review ? <span className="text-warning-ink">优先复习 · 建议 {review.suggestedDays} 天</span> : null}
+            {soon ? <span className="text-destructive-ink">{days === 0 ? '今天考试' : days === 1 ? '明天考试' : `${days} 天后考试`} · {course.examAt?.slice(5)}</span> : null}
+            {urgent && review ? <span className="text-warning-ink">优先复习
+              {review.suggestedMinutes > 0 ? ` · ${soon ? '考前' : '未来 7 天'}${example ? '示例' : '建议'} ${reviewDuration(review.suggestedMinutes)}` : ''}</span> : null}
           </span> : null}
         </span>
         <ChevronDown aria-hidden className={cn('disclosure-chevron size-4 shrink-0 text-ink-2', expanded && 'rotate-180')} />
@@ -170,7 +171,8 @@ export function CourseRow({ course, actions, today, review, leverage = 0 }: {
         {course.credits ? <>
           <div className="space-y-1">
             <div className="flex flex-wrap items-baseline justify-between gap-1"><span className="text-base font-medium">预估分</span>
-              <span className="meta-zh">仅保存在本机</span></div>
+              {course.expectedScore == null ? <span className="meta-zh">未填 · 默认 {DEFAULT_EXPECTED} 分</span> :
+                <Button size="sm" variant="link" onClick={() => actions.setExpectedScore(course.id)}>清除本机预估</Button>}</div>
             <ScoreControl label={`${course.name}的预估分`} value={localData.expected[course.id] ?? course.expectedScore ?? DEFAULT_EXPECTED} integer
               onChange={(value) => actions.setExpectedScore(course.id, value)} />
           </div>

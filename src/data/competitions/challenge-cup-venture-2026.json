@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "publication_status": "published",
-  "verified_on": "2026-12-12",
+  "verified_on": "2026-12-13",
   "competition_id": "challenge-cup-venture",
   "edition_id": "challenge-cup-venture-2026",
   "name": "“挑战杯”中国大学生创业计划竞赛",
@@ -91,6 +91,13 @@
       "publisher": "华中科技大学环境科学与工程学院",
       "url": "https://ese.hust.edu.cn/info/1030/1779.htm",
       "published_on": "2022-09-15"
+    },
+    {
+      "id": "management-rules-2027",
+      "title": "管理学院2027届本科毕业生推荐免试攻读研究生工作的实施办法（附件 6）",
+      "publisher": "华中科技大学管理学院",
+      "url": "https://cm.hust.edu.cn/info/2231/38430.htm",
+      "published_on": "2026-09-14"
     }
   ],
   "windows": [
@@ -314,6 +321,36 @@
         "page": 1
       },
       "publishedYear": 2022
+    },
+    {
+      "id": "management-2027-a3",
+      "college": "管理学院",
+      "cohort": 2027,
+      "status": "listed",
+      "conditions": [
+        "原表列名为「“挑战杯”中国大学生创业计划竞赛」。",
+        "金奖前四名 10 分，其余成员 2 分。银奖 2 分，铜奖 1 分。表末另有 A 级满分说明，适用分值以学院审核为准。"
+      ],
+      "clause": {
+        "sourceId": "management-rules-2027",
+        "section": "管理学院附件 6 · A3"
+      },
+      "publishedYear": 2026
+    },
+    {
+      "id": "management-2027-c13",
+      "college": "管理学院",
+      "cohort": 2027,
+      "status": "listed",
+      "conditions": [
+        "原表列名为「湖北省\"挑战杯\"大学生创业计划竞赛」。",
+        "湖北省一、二等奖，前三位分别为 1.5、1 分，其他成员为 1、0.5 分。同年度全国赛不重复计分。"
+      ],
+      "clause": {
+        "sourceId": "management-rules-2027",
+        "section": "管理学院附件 6 · C13"
+      },
+      "publishedYear": 2026
     }
   ],
   "category": "创新创业",

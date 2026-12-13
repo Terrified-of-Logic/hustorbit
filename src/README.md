@@ -82,6 +82,8 @@ go run . import-academic ../data/academic/physics-pilot.json
 - 星伴可以按用户授权查询学业页的加权和学分缺口、做指定在修课的分数推演，以及查询原文支持的竞赛认定。备赛草稿使用已核验的官方节点。推演和备赛草稿在对话中确认后保存。
 - AI 未配置时，`/ai/chat` 返回 503；其余功能不受影响。
 
+星伴调用 `POST /ai/chat` 时发送 `Accept: application/x-ndjson`。浏览器按行读取 JSON，收到 `delta` 时追加正文，收到 `reset` 时清空当前临时回答。只有 `done.result` 包含最终回答和来源、草稿等信息。若收到 `error` 或连接提前关闭，可重试当前问题。反向代理应关闭该接口的响应缓冲。
+
 ## 本地命令
 
 ```bash

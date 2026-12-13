@@ -154,7 +154,40 @@ func (a *api) chat(c *gin.Context) {
 		a.fail(c, err)
 		return
 	}
-	answer, err := a.agent.Run(ctx, sessionID, profileQuestionSystem(questions), input.Message, history, tools, checkConsent)
+	stream := c.GetHeader("Accept") == "application/x-ndjson"
+	writeEvent := func(event gin.H) error {
+		if !c.Writer.Written() {
+			c.Header("Content-Type", "application/x-ndjson; charset=utf-8")
+			c.Header("X-Accel-Buffering", "no")
+			c.Header("Cache-Control", "no-store, no-transform")
+		}
+		if err := json.NewEncoder(c.Writer).Encode(event); err != nil {
+			return err
+		}
+		c.Writer.Flush()
+		return nil
+	}
+	var emit agent.TextDelta
+	if stream {
+		emit = func(delta string) error {
+			if delta == "" {
+				return writeEvent(gin.H{"type": "reset"})
+			}
+			return writeEvent(gin.H{"type": "delta", "text": delta})
+		}
+	}
+	chatError := func(status int, code, message string) {
+		if c.Writer.Written() {
+			_ = writeEvent(gin.H{"type": "error", "status": status, "code": code, "message": message})
+			return
+		}
+		respondError(c, status, code, message)
+	}
+	internalError := func(err error) {
+		a.logger.Error("chat request failed", "error", err)
+		chatError(http.StatusInternalServerError, "INTERNAL", "服务暂不可用")
+	}
+	answer, err := a.agent.RunStream(ctx, sessionID, profileQuestionSystem(questions), input.Message, history, tools, checkConsent, emit)
 	switch {
 	case err == nil:
 		answer.Text = addProfileQuestion(answer.Text, input.Message, history, questions)
@@ -169,7 +202,7 @@ func (a *api) chat(c *gin.Context) {
 		}
 		if err != nil {
 			if ctx.Err() == nil {
-				a.fail(c, err)
+				internalError(err)
 			}
 			return
 		}
@@ -182,7 +215,7 @@ func (a *api) chat(c *gin.Context) {
 				a.logger.Warn("profile extraction could not be queued")
 			}
 		}
-		c.JSON(http.StatusOK, struct {
+		result := struct {
 			agent.Answer
 			aiDrafts
 			Model        string `json:"model"`
@@ -190,22 +223,27 @@ func (a *api) chat(c *gin.Context) {
 			MessageID    string `json:"messageId"`
 			HistoryProof string `json:"historyProof"`
 		}{answer, drafts, a.agent.Model(), input.SessionID, input.MessageID,
-			hex.EncodeToString(a.signAIHistory(sessionID, input.Message, aiHistoryReply(answer.Text)))})
+			hex.EncodeToString(a.signAIHistory(sessionID, input.Message, aiHistoryReply(answer.Text)))}
+		if stream {
+			_ = writeEvent(gin.H{"type": "done", "result": result})
+		} else {
+			c.JSON(http.StatusOK, result)
+		}
 	case errors.Is(err, errAIConsentChanged):
-		respondError(c, http.StatusConflict, "AI_CONSENT_CHANGED", "AI 授权已变更，请重试")
+		chatError(http.StatusConflict, "AI_CONSENT_CHANGED", "AI 授权已变更，请重试")
 	case errors.Is(err, agent.ErrBusy), errors.Is(err, agent.ErrLimit):
-		respondError(c, http.StatusTooManyRequests, "AI_RATE_LIMITED", "AI 服务繁忙，请稍后重试")
+		chatError(http.StatusTooManyRequests, "AI_RATE_LIMITED", "AI 服务繁忙，请稍后重试")
 	case errors.Is(err, context.DeadlineExceeded):
-		respondError(c, http.StatusGatewayTimeout, "AI_TIMEOUT", "AI 响应超时")
+		chatError(http.StatusGatewayTimeout, "AI_TIMEOUT", "AI 响应超时")
 	case errors.Is(err, agent.ErrRejected):
-		respondError(c, http.StatusBadGateway, "AI_PROVIDER_REJECTED", "模型服务拒绝了请求")
+		chatError(http.StatusBadGateway, "AI_PROVIDER_REJECTED", "模型服务拒绝了请求")
 	case errors.Is(err, agent.ErrUpstream):
 		a.logger.Warn("chat completion failed", "reason", err.Error())
-		respondError(c, http.StatusBadGateway, "AI_UPSTREAM_ERROR", "模型服务暂不可用")
+		chatError(http.StatusBadGateway, "AI_UPSTREAM_ERROR", "模型服务暂不可用")
 	case errors.Is(err, context.Canceled), ctx.Err() != nil:
 		return
 	default:
-		a.fail(c, err)
+		internalError(err)
 	}
 }
 

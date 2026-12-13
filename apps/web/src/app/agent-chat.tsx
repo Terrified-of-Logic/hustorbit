@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useCandidates } from './ai-candidates';
-import { describeError, type AgentAcademicContext, type AgentHistoryTurn, type ChatAnswer, type ChatSource, type ChatTurn } from './api';
+import { ApiError, describeError, type AgentAcademicContext, type AgentHistoryTurn, type ChatAnswer, type ChatSource, type ChatTurn } from './api';
 import { useResource } from './resources';
 import { readJson, removeJson, writeJson } from './storage';
 import { useApp } from './store';
@@ -12,6 +12,7 @@ interface Message extends Pick<ChatAnswer, 'scenarioDraft' | 'planDraft'> {
   role: 'user' | 'assistant';
   content: string;
   question?: string;
+  streaming?: boolean;
   sources?: ChatSource[];
 }
 
@@ -157,16 +158,45 @@ function useConversation() {
     setPending(true);
     setError(null);
     setRetry(null);
-    try {
-      const result = await api<ChatAnswer>('/ai/chat', { method: 'POST', body: { ...turn, academic, history }, signal: controller.signal });
+    const id = `${turn.messageId}-assistant`;
+    const updateReply = (content: string, streaming: boolean, result?: ChatAnswer) => {
+      setMessages((current) => {
+        const next = current.filter((item) => item.id !== id);
+        if (content) next.push({ id, role: 'assistant', question: turn.message, content, streaming,
+          sources: result?.sources, scenarioDraft: result?.scenarioDraft, planDraft: result?.planDraft });
+        return next;
+      });
+    };
+    // Paint the first text immediately, then batch Markdown and formula layout.
+    let partial = '';
+    let timer: number | undefined;
+    const onChatText = (text: string) => {
       if (controller.signal.aborted) return;
+      const immediate = !partial || !text;
+      partial = text;
+      if (immediate) {
+        window.clearTimeout(timer);
+        timer = undefined;
+        updateReply(text, true);
+      } else if (timer === undefined) {
+        timer = window.setTimeout(() => {
+          timer = undefined;
+          if (!controller.signal.aborted) updateReply(partial, true);
+        }, 50);
+      }
+    };
+    if (retry) updateReply('', false);
+    try {
+      const result = await api<ChatAnswer>('/ai/chat', {
+        method: 'POST', body: { ...turn, academic, history }, signal: controller.signal, onChatText,
+      });
+      controller.signal.throwIfAborted();
       if (result.historyProof) {
         const proof = result.historyProof;
         const reply = Array.from(result.answer).slice(0, 1000).join('');
         setHistory((current) => [...current.slice(-1), { message: turn.message, reply, proof }]);
       }
-      setMessages((current) => [...current, { id: `${turn.messageId}-assistant`, role: 'assistant', question: turn.message, content: result.answer, sources: result.sources,
-        scenarioDraft: result.scenarioDraft, planDraft: result.planDraft }]);
+      updateReply(result.answer, false, result);
       if (recentKey) writeJson(recentKey, turn.sessionId);
       updateAddress(turn.sessionId);
       setRequested(turn.sessionId);
@@ -175,9 +205,12 @@ function useConversation() {
       channel.current?.postMessage({ type: 'updated', sessionId: turn.sessionId } satisfies SessionUpdate);
     } catch (cause) {
       if (active.current !== controller) return;
-      setError(controller.signal.aborted ? '已停止等候' : describeError(cause));
+      if (cause instanceof ApiError && cause.code === 'AI_CONSENT_CHANGED') partial = '';
+      updateReply(partial, false);
+      setError(controller.signal.aborted ? '已停止生成' : describeError(cause));
       setRetry(turn);
     } finally {
+      window.clearTimeout(timer);
       if (active.current === controller) {
         active.current = null;
         setPending(false);

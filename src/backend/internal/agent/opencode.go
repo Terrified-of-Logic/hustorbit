@@ -140,6 +140,11 @@ type Answer struct {
 
 // Run checks consent before sending each model request and returning an answer.
 func (s *Service) Run(ctx context.Context, session, system, prompt string, history []Exchange, tools []Tool, checkConsent func(context.Context) error) (Answer, error) {
+	return s.RunStream(ctx, session, system, prompt, history, tools, checkConsent, nil)
+}
+
+// RunStream checks consent again before each piece of model text leaves the service.
+func (s *Service) RunStream(ctx context.Context, session, system, prompt string, history []Exchange, tools []Tool, checkConsent func(context.Context) error, emit TextDelta) (Answer, error) {
 	select {
 	case s.slots <- struct{}{}:
 		defer func() { <-s.slots }()
@@ -171,6 +176,14 @@ func (s *Service) Run(ctx context.Context, session, system, prompt string, histo
 		// Reserve the last round for an answer, even if the model would keep searching.
 		final := round == maxRounds-1 || toolCalls >= maxTools
 		options := completionOptions{final: final}
+		if emit != nil {
+			options.emit = func(delta string) error {
+				if err := checkConsent(ctx); err != nil {
+					return err
+				}
+				return emit(delta)
+			}
+		}
 		reply, err := s.completeChat(ctx, session, conversation, defs, options, checkConsent, &retryAvailable)
 		if err != nil {
 			return Answer{}, err
@@ -242,6 +255,7 @@ func (s *Service) Run(ctx context.Context, session, system, prompt string, histo
 }
 
 type completionOptions struct {
+	emit     TextDelta
 	jsonMode bool
 	final    bool
 }
@@ -287,8 +301,9 @@ func (s *Service) complete(ctx context.Context, session string, messages []messa
 		ToolChoice     string           `json:"tool_choice,omitempty"`
 		MaxTokens      int              `json:"max_tokens"`
 		Thinking       json.RawMessage  `json:"thinking"`
+		Stream         bool             `json:"stream,omitempty"`
 		ResponseFormat json.RawMessage  `json:"response_format,omitempty"`
-	}{s.Model(), messages, tools, toolChoice, 1500, json.RawMessage(`{"type":"disabled"}`), format})
+	}{s.Model(), messages, tools, toolChoice, 1500, json.RawMessage(`{"type":"disabled"}`), options.emit != nil, format})
 	if err != nil {
 		return message{}, &upstreamError{stage: "encode request"}
 	}
@@ -300,6 +315,9 @@ func (s *Service) complete(ctx context.Context, session string, messages []messa
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", "hustorbit-agent/1.0")
 	req.Header.Set("X-OpenCode-Session", session)
+	if options.emit != nil {
+		req.Header.Set("Accept", "text/event-stream")
+	}
 	res, err := s.client.Do(req)
 	if err != nil {
 		if ctx.Err() != nil {
@@ -318,6 +336,13 @@ func (s *Service) complete(ctx context.Context, session string, messages []messa
 		return message{}, &upstreamError{stage: "gateway response", status: res.StatusCode, temporary: true}
 	default:
 		return message{}, &upstreamError{stage: "unexpected status", status: res.StatusCode}
+	}
+	if options.emit != nil && strings.HasPrefix(res.Header.Get("Content-Type"), "text/event-stream") {
+		reply, err := readCompletionStream(res.Body, options.emit)
+		if ctx.Err() != nil {
+			return message{}, ctx.Err()
+		}
+		return reply, err
 	}
 	const maxBody = 128 << 10
 	payload, err := io.ReadAll(io.LimitReader(res.Body, maxBody+1))
