@@ -530,3 +530,17 @@
     font-size: 20px;
   }
 }
+
+.trail-hero .top .control-button {
+  pointer-events: auto;
+  color: #e8e2d6;
+  background: #19191b55;
+  border-color: #e8e2d655;
+  font-family: var(--font-sans);
+  letter-spacing: normal;
+}
+.trail-hero .top .control-button:hover { background: #e8e2d625; }
+
+@media (max-width: 440px) {
+  .trail-hero .top:has(.control-button) .author { display: none; }
+}
