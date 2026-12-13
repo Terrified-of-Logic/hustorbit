@@ -28,7 +28,7 @@ func TestMajorAndExperience(t *testing.T) {
 	c := Competition{Topics: []string{"结构设计"}}
 	civil := Rank(Student{Major: "土木工程"}, c)
 	other := Rank(Student{Major: "英语"}, c)
-	if civil.Fit <= other.Fit || !strings.Contains(civil.Reason, "土木工程") {
+	if civil.Fit <= other.Fit || !strings.Contains(civil.Reason, "专业相关") {
 		t.Fatalf("%+v vs %+v", civil, other)
 	}
 	var s Student

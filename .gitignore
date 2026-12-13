@@ -69,3 +69,6 @@ venv/
 # ---- 其他本地资料 ----
 docs/material/
 AGENTS.md
+
+# ---- 本地 SQLite 运行数据（线上库在 /var/lib/hustorbit） ----
+/data/

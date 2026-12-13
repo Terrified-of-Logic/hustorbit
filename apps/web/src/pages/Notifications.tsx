@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Bell } from 'lucide-react';
 import { Link } from 'react-router';
 import { describeError, type NotificationKind, type StudentNotification } from '@/app/api';
 import { useResource } from '@/app/resources';
@@ -11,7 +12,7 @@ import { dateTime } from '@/lib/format';
 
 export const notificationLabels: Record<NotificationKind, string> = {
   favorite_deadline_soon: '收藏比赛临期',
-  deadline_changed: '官方节点变更',
+  deadline_changed: '时间节点变更',
   recognition_changed: '学院认定变更',
   task_due: '备战任务到期',
 };
@@ -72,7 +73,7 @@ export function NotificationsPage() {
   }
 
   return <div className="space-y-6">
-    <PageHeader title="通知" accent="notice" actions={<Button size="sm" variant="outline" disabled={busy || unread === 0} onClick={() => void read()}>全部已读</Button>} />
+    <PageHeader title="通知" accent="notice" icon={<Bell />} actions={<Button size="sm" variant="outline" disabled={busy || unread === 0} onClick={() => void read()}>全部已读</Button>} />
     <div className="workspace-split">
       <SectionCard title="通知列表">
         {list.loading && !list.data ? <p role="status" className="text-sm">正在读取通知…</p> : null}
@@ -84,7 +85,7 @@ export function NotificationsPage() {
             <span aria-hidden className={`mt-1.5 size-2 shrink-0 ${item.read ? 'bg-transparent' : 'bg-competition'}`} />
             <div className="min-w-0 space-y-1 text-sm">
               <Link className={item.read ? 'underline' : 'font-medium underline'} to={notificationLink(item.eventType, item.targetId)}>{item.title}</Link>
-              <p className="text-xs text-muted-foreground">{notificationLabels[item.eventType]} · {item.dueDate ?? dateTime(item.createdAt)}</p>
+              <p className="text-xs text-muted-foreground">{notificationLabels[item.eventType]} {item.dueDate ?? dateTime(item.createdAt)}</p>
             </div>
           </div>
           {!item.read ? <Button size="sm" variant="ghost" disabled={busy} onClick={() => void read(item.id)}>标为已读</Button> : null}

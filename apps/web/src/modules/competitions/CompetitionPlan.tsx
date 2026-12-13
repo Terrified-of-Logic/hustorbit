@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Minus, Plus } from 'lucide-react';
+import { cn } from 'cn';
 import { useApp, usePlan } from '@/app/store';
 import { Button } from '@/components/ui/button';
 
@@ -21,7 +22,7 @@ export function useCompetitionPlan() {
     const failed = change?.status === 'error';
     const added = change?.status === 'success' && change.adding;
     const message = failed ? (error || '操作未完成，请重试。')
-      : change?.status === 'success' ? (added ? '已加入计划。报名需另行在官网完成。' : '已移出计划。') : null;
+      : change?.status === 'success' && !added ? '已移出计划。' : null;
     const feedback = message ? <p role={failed ? 'alert' : 'status'} className={failed ? 'text-sm text-destructive' : 'text-sm text-competition-ink'}>
       {message}
     </p> : null;
@@ -44,14 +45,15 @@ export type EventPlan = {
   disabled: boolean;
 } | undefined;
 
-export function PlanButton({ plan, small }: { plan: NonNullable<EventPlan>; small?: boolean }) {
+export function PlanButton({ plan, small, iconOnMobile }: { plan: NonNullable<EventPlan>; small?: boolean; iconOnMobile?: boolean }) {
+  const label = plan.pending ? '保存中…' : plan.inPlan ? '移出计划' : '加入计划';
   return <Button size={small ? 'sm' : 'default'} aria-pressed={plan.inPlan} variant={plan.inPlan ? 'outline' : 'default'}
-    className="min-w-0 whitespace-normal max-md:h-auto max-md:min-h-11 max-md:only:w-full" disabled={plan.disabled} onClick={plan.save}>
-    {plan.pending ? '保存中…' : plan.inPlan ? '移出计划' : '加入计划'}
+    aria-label={label}
+    className={cn('min-w-0 whitespace-normal max-md:only:w-full', iconOnMobile ? 'icon-button-compact' : 'max-md:h-auto max-md:min-h-11')}
+    disabled={plan.disabled} onClick={plan.save}>
+    {iconOnMobile ? <>
+      {plan.inPlan ? <Minus aria-hidden className="size-4 lg:hidden" /> : <Plus aria-hidden className="size-4 lg:hidden" />}
+      <span className="max-lg:hidden">{label}</span>
+    </> : label}
   </Button>;
-}
-
-export function CurrentPlan({ id }: { id: string }) {
-  return <Link to={`/app/plan#${encodeURIComponent(id)}`}
-    className="inline-flex min-h-11 items-center text-sm font-medium text-competition-ink underline underline-offset-4 md:min-h-8">查看计划</Link>;
 }

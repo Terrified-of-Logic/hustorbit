@@ -1,26 +1,28 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
-import { courseLeverage, EXAMPLE_REVIEW_HOURS, reviewPriority, weightedScore, type CourseRecord } from '@hustorbit/rules';
+import { BookOpen, ChevronDown, Plus, SlidersHorizontal } from 'lucide-react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
+import { courseLeverage, EXAMPLE_REVIEW_HOURS, reviewPriority, weightedScore, type CourseRecord, type CurriculumCourse } from '@hustorbit/rules';
 import { useCandidates } from '@/app/ai-candidates';
 import { describeError } from '@/app/api';
 import { currentTerm, semesterOfEnrollment, useApp, useBingyan, useData } from '@/app/store';
 import { matchCurriculum, policyRecords, useAcademicCatalog } from '@/app/academic-data';
 import { BingyanStatus } from '@/components/BingyanStatus';
-import { EmptyState, SectionCard, StateBanner } from '@/components/common';
+import { EmptyState, PageTitle, SectionCard, StateBanner } from '@/components/common';
 import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { SubNav } from '@/components/SubNav';
-import { CourseEditor, type EditorTarget } from './CourseEditor';
+import { CourseEditor, semesterLabel, type EditorTarget } from './CourseEditor';
 import { ReviewPlan } from './ReviewPlan';
 import { CourseResources } from './CourseResources';
 import { CourseRow, RESOURCE_LABEL, type Resource } from './CourseRow';
 
-type Tab = 'current' | 'completed';
+type Tab = 'current' | 'completed' | 'pending' | 'review';
 
 function SyncPanel({ onChanged }: { onChanged: () => void }) {
-  const { status, keyMasked, bindingPending, feed, connect, disconnect } = useBingyan();
+  const { status, keyMasked, bindingPending, connect, disconnect } = useBingyan();
   const [key, setKey] = useState('');
   const [error, setError] = useState('');
   const connected = status === 'connected';
@@ -35,12 +37,10 @@ function SyncPanel({ onChanged }: { onChanged: () => void }) {
     } catch (cause) { setError(describeError(cause)); }
   }
 
-  return <div className="space-y-2 border-t-2 border-course bg-card p-4">
+  return <div className="panel-box space-y-2 border border-line border-t-2 border-course bg-card p-4 sm:px-5">
     {connected ? <>
       <h2 className="text-base font-semibold">冰岩同步</h2>
       <BingyanStatus status={status} keyMasked={keyMasked} pending={bindingPending} onDisconnect={() => void changeBinding()} />
-      {feed.data?.term ? <p className="meta-zh wrap-anywhere">{feed.data.term.name}</p> : null}
-      <Button asChild variant="link" className="lg:hidden"><Link to="/app/courses">查看在修课程</Link></Button>
     </> : <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); void changeBinding(); }}>
       <h2 className="text-xl font-semibold">连接冰岩</h2>
       <p className="text-sm text-ink-2">同步课表和已修课程，查看课程评价与资料。</p>
@@ -55,18 +55,16 @@ function SyncPanel({ onChanged }: { onChanged: () => void }) {
   </div>;
 }
 
-export function CoursesPage({ view = 'current' }: { view?: 'current' | 'completed' }) {
+export function CoursesPage({ view = 'current' }: { view?: 'current' | 'completed' | 'pending' | 'review' }) {
   const { target, profileRecord: record, localData, setReviewHours } = useApp();
   const { weeklyHours } = useCandidates();
   const defaultHours = weeklyHours ?? record?.weeklyHours;
   const hours = localData.reviewHours ?? defaultHours ?? EXAMPLE_REVIEW_HOURS;
-  const hoursSource = localData.reviewHours != null ? '本机自定' : defaultHours == null ? '示例'
-    : defaultHours !== record?.weeklyHours ? '本周安排' : '每周偏好';
   const { today } = useData();
   const { status, courses, feed, grades, draftCourses, removeManualCourse, dismissCourse, setExpectedScore, expectedScores, confirmCatalogCredits } = useBingyan();
-  const { choices, details, items, selected, policy, curriculum, published, assigned, modules, policies, general, memberships, precision } = useAcademicCatalog();
+  const { choices, details, policy, curriculum, published, assigned, modules, policies, general, memberships, precision } = useAcademicCatalog();
   const enrollmentYear = record?.enrollmentYear;
-  const { inProgress, completed, leverage, review, reviewById, weighted } = useMemo(() => {
+  const { pending, inProgress, completed, leverage, review, reviewById, weighted } = useMemo(() => {
     const matched = matchCurriculum(courses, curriculum, assigned, modules, semesterOfEnrollment(enrollmentYear))
       .map((course) => ({ ...course, expectedScore: expectedScores[course.id] ?? course.expectedScore }));
     const eligible = policyRecords(matched, published, enrollmentYear);
@@ -74,7 +72,14 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
       target, today, term: currentTerm(), weeklyHours: hours, improveCourses: record?.improveCourses,
     });
     const display = matched.sort((a, b) => b.credits - a.credits);
+    const knownCodes = new Set(matched.map((course) => course.code).filter(Boolean));
+    const knownNames = new Set(matched.map((course) => course.name.normalize('NFKC').replace(/\s/g, '').toLowerCase()));
+    const pending = (curriculum?.courses ?? [])
+      .filter((course) => !(course.code && knownCodes.has(course.code))
+        && !knownNames.has(course.name.normalize('NFKC').replace(/\s/g, '').toLowerCase()))
+      .sort((a, b) => (a.semester - b.semester) || (a.credits - b.credits));
     return {
+      pending,
       inProgress: display.filter((course) => course.status === 'in_progress'),
       completed: display.filter((course) => course.status === 'completed'),
       leverage: courseLeverage(eligible, policy), review,
@@ -82,7 +87,6 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
       weighted: weightedScore(eligible, policy).weighted,
     };
   }, [courses, curriculum, assigned, modules, enrollmentYear, published, policy, target, expectedScores, today, hours, record?.improveCourses]);
-  const unresolved = inProgress.filter((course) => course.source === 'bingyan' && !course.credits && course.creditCandidate === undefined).length;
   const connected = status === 'connected';
   const loading = feed.loading || draftCourses.loading || grades.loading || choices.loading || details.loading;
   const reliable = !loading && !feed.error && !feed.data?.stale && !draftCourses.error && !grades.error
@@ -91,6 +95,11 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
 
   const [params, setParams] = useSearchParams();
   const [completedQuery, setCompletedQuery] = useState('');
+  const [currentQuery, setCurrentQuery] = useState('');
+  const [pendingQuery, setPendingQuery] = useState('');
+  const [completedTerm, setCompletedTerm] = useState('');
+  const [currentSort, setCurrentSort] = useState<'default' | 'exam' | 'priority' | 'credits'>('default');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const requested = params.get('tab');
@@ -99,7 +108,8 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
   const focused = courseId ? inProgress.find((course) => course.id === courseId || course.syncedId === courseId)
     ?? completed.find((course) => course.id === courseId || course.syncedId === courseId) : undefined;
   const tab: Tab = focused ? focused.status === 'completed' ? 'completed' : 'current'
-    : requested === 'completed' ? 'completed' : view === 'completed' ? 'completed' : 'current';
+    : requested === 'completed' ? 'completed'
+      : view === 'completed' ? 'completed' : view === 'pending' ? 'pending' : view === 'review' ? 'review' : 'current';
   const [editor, setEditor] = useState<EditorTarget>();
   const [resource, setResource] = useState<Resource>();
   const [feedback, setFeedback] = useState('');
@@ -153,7 +163,7 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
       const before = pendingWeight.before?.toFixed(precision);
       const after = weighted.toFixed(precision);
       const change = before && before !== after ? `${before} → ${after}` : after;
-      setFeedback((message) => `${message} · 当前加权 ${change}`);
+      setFeedback((message) => `${message} 当前加权 ${change}`);
     }
     if (grades.error || grades.data !== pendingWeight.previous) setPendingWeight(undefined);
   }, [pendingWeight, reliable, loading, grades.data, grades.error, weighted, precision]);
@@ -211,40 +221,118 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
     },
   };
 
+  function pendingList(all: CurriculumCourse[]) {
+    const query = pendingQuery.normalize('NFKC').trim().toLowerCase();
+    const list = !query ? all : all.filter((course) =>
+      `${course.name} ${course.code} ${course.category}`.normalize('NFKC').toLowerCase().includes(query));
+    return <section id="courses-pending">
+      <SectionCard title={`未修课程　${list.length} 门`} accent="course">
+        <Input type="search" aria-label="搜索未修课程" placeholder="输入课程名称或课程代码"
+          className="mb-3 h-12 border-line-strong bg-paper px-3 text-base" value={pendingQuery}
+          onChange={(event) => setPendingQuery(event.target.value)} />
+        {list.length ? <ul className="divide-y divide-line">
+          {list.map((course) => <li key={course.code || course.name}
+            className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-4 first:pt-1 last:pb-1">
+            <div className="min-w-0">
+              <p className="wrap-anywhere text-base font-semibold">{course.name}</p>
+              <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-ink-2">
+                <span className="tabular">{course.credits} 学分</span>
+                <span>{course.category}</span>
+                <span className="meta-zh">
+                  {course.semesterList?.length ? `第 ${course.semesterList.join('、')} 学期`
+                    : course.semester ? `第 ${course.semester} 学期` : '学期未公布'}
+                </span>
+              </p>
+            </div>
+            <span className="shrink-0 text-sm text-ink-2">未修</span>
+          </li>)}
+        </ul> : loading ? <p role="status">正在读取培养方案…</p> : query
+          ? <EmptyState title="没有符合条件的课程" description="换个课程名或课程代码试试" />
+          : <EmptyState title="没有未修课程" description="培养方案里的课程都已修或在修" />}
+      </SectionCard>
+    </section>;
+  }
+
   function courseList(kind: 'current' | 'completed', all: CourseRecord[]) {
     const current = kind === 'current';
-    const query = completedQuery.normalize('NFKC').trim().toLowerCase();
-    const list = current || !query ? all : all.filter((course) =>
+    const query = (current ? currentQuery : completedQuery).normalize('NFKC').trim().toLowerCase();
+    const terms = current ? [] : [...new Set(all.map((course) => course.term).filter((term): term is string => Boolean(term)))]
+      .sort((a, b) => b.localeCompare(a));
+    let list = !query ? all : all.filter((course) =>
       `${course.name} ${course.code} ${course.category}`.normalize('NFKC').toLowerCase().includes(query));
+    if (!current && completedTerm) list = list.filter((course) => course.term === completedTerm);
+    if (current && currentSort === 'exam') list = [...list].sort((a, b) => (a.examAt ?? '9999').localeCompare(b.examAt ?? '9999'));
+    if (current && currentSort === 'priority') list = [...list].sort((a, b) => (reviewById.get(b.id)?.priority ?? 0) - (reviewById.get(a.id)?.priority ?? 0));
+    if (current && currentSort === 'credits') list = [...list].sort((a, b) => b.credits - a.credits);
+    const sortOptions = [
+      { value: 'default', label: '默认顺序' },
+      { value: 'exam', label: '考试时间' },
+      { value: 'priority', label: '复习优先级' },
+      { value: 'credits', label: '学分' },
+    ];
+    const termOptions = [{ value: '', label: '全部学期' },
+      ...terms.map((term) => ({ value: term, label: semesterLabel(term) }))];
+    const filterChoices = current ? sortOptions : termOptions;
+    const filterValue = current ? currentSort : completedTerm;
+    const pickFilter = (value: string) => (current ? setCurrentSort(value as typeof currentSort) : setCompletedTerm(value));
+    const filterMenu = <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" variant="outline" className="h-12 shrink-0 gap-2 px-3">
+          <SlidersHorizontal aria-hidden className="size-4" />
+          <span className="max-w-28 truncate">{filterChoices.find((option) => option.value === filterValue)?.label}</span>
+          <ChevronDown aria-hidden className="size-4 text-ink-2" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-44">
+        <DropdownMenuRadioGroup value={filterValue} onValueChange={pickFilter}>
+          {filterChoices.map((option) => <DropdownMenuRadioItem key={option.value} value={option.value}>{option.label}</DropdownMenuRadioItem>)}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>;
     return <section id={`courses-${kind}`}>
       <SectionCard title={`${current ? '在修' : '已修'}课程　${list.length} 门`} accent="course"
         actions={<div className="flex flex-wrap items-center">
-          {current && review.length > 0 ? <Button asChild variant="link" size="sm" className="lg:hidden">
-            <Link to="/app/courses?tab=review">复习规划</Link>
-          </Button> : null}
-          <Button size="sm" onClick={(event) => edit(kind, event.currentTarget)}>
-            <span className="lg:hidden">添加课程</span><span className="hidden lg:inline">{current ? '添加课程' : '添加已修课程'}</span>
+          <Button size="sm" className="icon-button-compact icon-button-light" aria-label={current ? '添加课程' : '添加已修课程'} onClick={(event) => edit(kind, event.currentTarget)}>
+            <Plus aria-hidden className="size-4 lg:hidden" />
+            <span className="hidden lg:inline">{current ? '添加课程' : '添加已修课程'}</span>
           </Button>
         </div>}>
         {current && connected && feed.data && !feed.data.term && !feed.data.schedule.length ? (
           <p className="mb-3 bg-course-soft px-3 py-2 text-sm">冰岩还没有你的课表。在 Houstoday App 的「设置 → 课表云同步」上传本学期课表后，这里会显示在修课程。</p>
         ) : null}
-        {current && unresolved > 0 ? <div className="mb-3 flex flex-wrap items-center justify-between gap-2 bg-course-soft px-3 py-2 text-sm">
-          <span>{unresolved} 门暂未匹配学分{choices.loading || details.loading ? ' · 正在读取培养方案'
-            : choices.error || details.error ? ' · 培养方案读取失败'
-              : !items.length ? ' · 暂无适用培养方案' : !selected ? ' · 选择班型后自动匹配' : ''}</span>
-          {choices.error || details.error ? <Button size="sm" variant="outline" onClick={choices.error ? choices.reload : details.reload}>重试</Button>
-            : !selected && !choices.loading ? <Link to="/app/academic/curriculum" className="inline-flex min-h-11 items-center font-medium underline underline-offset-4">查看培养方案</Link> : null}
-        </div> : null}
-        {!current ? <Input type="search" aria-label="搜索已修课程" placeholder="输入课程名称或课程代码"
-          className="mb-3 h-12 border-line-strong bg-paper px-3 text-base" value={completedQuery}
-          onChange={(event) => setCompletedQuery(event.target.value)} /> : null}
-        {list.length ? <ul className={current ? 'space-y-3' : 'divide-y divide-line'}>
+        <div className="mb-3 flex items-center gap-2">
+          <Input type="search" aria-label={current ? '搜索在修课程' : '搜索已修课程'} placeholder="输入课程名称或课程代码"
+            className="h-12 min-w-0 flex-1 border-line-strong bg-paper px-3 text-base" value={current ? currentQuery : completedQuery}
+            onChange={(event) => (current ? setCurrentQuery(event.target.value) : setCompletedQuery(event.target.value))} />
+          <div className="hidden lg:block">{filterMenu}</div>
+          <Button type="button" variant="outline" aria-haspopup="dialog" className="h-12 shrink-0 gap-1 px-3 lg:hidden"
+            onClick={() => setFiltersOpen(true)}>
+            <SlidersHorizontal aria-hidden className="size-4" />筛选
+          </Button>
+        </div>
+        <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
+          <SheetContent side="bottom">
+            <SheetHeader>
+              <SheetTitle>筛选{current ? '在修课程' : '已修课程'}</SheetTitle>
+              <SheetDescription className="sr-only">排序与学期筛选</SheetDescription>
+            </SheetHeader>
+            <div className="space-y-3 px-4 pb-6">
+              <Label>{current ? '排序' : '学期'}</Label>
+              <div className="flex flex-wrap gap-2">
+                {filterChoices.map((option) => <Button key={option.value} type="button" variant="choice"
+                  aria-pressed={filterValue === option.value} className="h-auto min-h-11 px-3"
+                  onClick={() => pickFilter(option.value)}>{option.label}</Button>)}
+              </div>
+              <Button type="button" className="w-full" onClick={() => setFiltersOpen(false)}>完成</Button>
+            </div>
+          </SheetContent>
+        </Sheet>
+        {list.length ? <ul className="divide-y divide-line">
           {list.map((course) => <CourseRow key={course.id} course={course} today={today} actions={actions}
-            leverage={leverage[course.id]} review={reviewById.get(course.id)} example={hoursSource === '示例'} />)}
-        </ul> : loading ? <p role="status">正在读取课程…</p> : current
-          ? <EmptyState title="还没有在修课程" description="同步冰岩课表或手动录入课程后查看" />
-          : query ? <EmptyState title="没有符合条件的课程" description="换个课程名或课程代码试试" />
+            leverage={leverage[course.id]} review={reviewById.get(course.id)} />)}
+        </ul> : loading ? <p role="status">正在读取课程…</p> : query
+          ? <EmptyState title="没有符合条件的课程" description="换个课程名或课程代码试试" />
+          : current ? <EmptyState title="还没有在修课程" description="同步冰岩课表或手动录入课程后查看" />
             : <EmptyState title="还没有已修课程" description="录入成绩后可查看加权和推免认定" />}
       </SectionCard>
     </section>;
@@ -252,9 +340,7 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
 
   return <div className="space-y-4 lg:space-y-6">
     <header className="titled-subnav-header">
-      <h1 className="h2 flex items-center gap-3">
-        <span aria-hidden className="w-1.5 self-stretch min-h-10" style={{ backgroundColor: 'var(--course)' }} />课程
-      </h1>
+      <PageTitle accent="course" icon={<BookOpen />}>课程</PageTitle>
       <SubNav group="courses" />
     </header>
     <div ref={notice} tabIndex={-1} className="space-y-2 empty:m-0">
@@ -269,23 +355,27 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
     </div>
     <div className="workspace-split">
       <div className="min-w-0 lg:space-y-4">
-        {courseList(view, view === 'completed' ? completed : inProgress)}
+        {view === 'review'
+          ? <section id="courses-review" tabIndex={-1}>
+            <ReviewPlan review={review} loading={loading} hours={hours} onChange={setReviewHours} />
+          </section>
+          : view === 'pending' ? pendingList(pending) : courseList(view, view === 'completed' ? completed : inProgress)}
       </div>
       <div className="min-w-0 space-y-4">
         <section id="courses-sync" tabIndex={-1}>
           <SyncPanel onChanged={() => { setResource(undefined); setFeedback(''); }} />
         </section>
-        <section id="courses-review">
-          <ReviewPlan review={review} target={target} loading={loading} hours={hours} onChange={setReviewHours}
-            source={hoursSource} />
-        </section>
+        {/* 桌面端复习规划放回右侧栏；手机端走「复习规划」页签，这里隐藏避免重复 */}
+        {view === 'review' ? null : <section id="courses-review" className="hidden lg:block">
+          <ReviewPlan review={review} loading={loading} hours={hours} onChange={setReviewHours} />
+        </section>}
       </div>
     </div>
     {editor ? <CourseEditor target={editor} feedback={feedback} onClose={closeEditor} onSaved={saved} restoreFocus={restoreSheetFocus} /> : null}
     <Sheet open={Boolean(resource)} onOpenChange={(open) => { if (!open) setResource(undefined); }}>
       <SheetContent side="right" onCloseAutoFocus={restoreSheetFocus} className="w-full! max-w-[480px]! gap-0 p-0">
         <SheetHeader className="shrink-0 border-b pr-14">
-          <SheetTitle>{resource ? `${resource.name} · ${RESOURCE_LABEL[resource.mode]}` : '课程资料'}</SheetTitle>
+          <SheetTitle>{resource ? `${resource.name} ${RESOURCE_LABEL[resource.mode]}` : '课程资料'}</SheetTitle>
           <SheetDescription className="sr-only">课程评价与资料</SheetDescription>
         </SheetHeader>
         <div className="min-h-0 flex-1 overflow-y-auto p-4">

@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { cn } from 'cn';
-import { X } from 'lucide-react';
+import { GraduationCap, X } from 'lucide-react';
 import { Link } from 'react-router';
 import { curriculumRecords, matchCurriculum, policyRecords, scenarioCourseID, useAcademicCatalog } from '@/app/academic-data';
 import { describeError, type ScenarioRecord } from '@/app/api';
@@ -29,11 +29,10 @@ import type {
 } from '@hustorbit/rules';
 import { currentTerm, useApp, useBingyan, useProfile, useSettings } from '@/app/store';
 import { readParticipated } from '@/app/participated';
-import { ConfirmDialog, EmptyState, Metric, ScoreRing, SectionCard, StateBanner } from '@/components/common';
+import { ConfirmDialog, EmptyState, Metric, PageTitle, ScoreRing, SectionCard, StateBanner } from '@/components/common';
 import { SubNav } from '@/components/SubNav';
 import { FieldSelect } from '@/components/FieldSelect';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Slider } from '@/components/ui/slider';
@@ -60,7 +59,7 @@ function courseState(record: CourseRecord | undefined): CourseState {
   // 没有课表/成绩时按培养方案学期推断：当前学期在修，更早学期已修（没有分数可核对）。
   if (record.status === 'in_progress') return { label: '在修', tone: 'active' };
   if (record.assumed) return { label: '已修', tone: 'done' };
-  if (record.status === 'completed' && record.score === null) return { label: '成绩待核对', tone: 'todo' };
+  if (record.status === 'completed' && record.score === null) return { label: '', tone: 'todo' };
   if (record.score !== null && record.score >= 60) return { label: `已修 ${score(record.score, 0)} 分`, tone: 'done' };
   return { label: `挂科 ${score(record.score, 0)} 分`, tone: 'failed' };
 }
@@ -94,26 +93,26 @@ interface AcademicModel {
   expected: Record<string, number>;
 }
 
-function SummaryMetrics({ model, target, bonus, onTarget }: {
+function SummaryMetrics({ model, target, bonus, onTarget, selector }: {
   model: AcademicModel; target: number; bonus: number; onTarget: (value: number) => void;
+  /** 右下角的培养方案选择条 */
+  selector?: ReactNode;
 }) {
   const { weighted } = model;
   const gap = weighted.weighted === null ? null : weighted.weighted - target;
   // 推免综合看的是目标加权对应的综合成绩，不是当前加权
   const composite = compositeScore(target, bonus);
   return (
-    <Card>
-      <CardContent>
-        <div className="grid grid-cols-2 gap-4 sm:gap-6 xl:grid-cols-4">
+    <SectionCard title="加权分析" accent="academic">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:gap-6">
         <Metric
+          className="max-sm:order-1"
           label="当前加权"
           value={score(weighted.weighted, model.precision)}
-          hint={weighted.weighted === null ? '暂无可计入的成绩'
-            : `计入 ${weighted.countedCourses} 门 · ${weighted.countedCredits} 学分`}
         />
         <Metric
-          className="max-sm:col-span-2 max-sm:order-first"
-          label="目标加权（未换算）"
+          className="max-sm:order-4 max-sm:col-span-2 max-sm:border-t max-sm:border-line max-sm:pt-4"
+          label={<Link to="/app/account" className="underline underline-offset-4 hover:text-ink">目标加权（未换算）</Link>}
           value={
             <div className="flex items-center gap-3">
               <span className="shrink-0">{target.toFixed(1)}</span>
@@ -128,31 +127,28 @@ function SummaryMetrics({ model, target, bonus, onTarget }: {
               />
             </div>
           }
-          hint={
-            <Link to="/app/account" className="underline underline-offset-4 hover:text-ink">长期目标可在个人设置中修改</Link>
-          }
         />
         <Metric
+          className="max-sm:order-2"
           label="与目标的差距"
           value={gap === null ? '—' : signed(gap)}
           tone={gap === null ? 'default' : gap >= 0 ? 'positive' : 'negative'}
         />
         <Metric
-          className="max-sm:col-span-2 max-sm:border-t max-sm:border-line max-sm:pt-3"
+          className="max-sm:order-3 max-sm:col-span-2"
           label="目标推免综合"
           value={composite === null ? '—' : composite.total.toFixed(2)}
         />
         </div>
-        <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line pt-4 text-sm text-ink-2">
-          <Link to="/app/courses" className="underline-offset-4 hover:underline">
-            查看课程成绩
-          </Link>
-          <Link to="/app/competitions/joined" className="underline-offset-4 hover:underline">
-            竞赛加分合计 <span className="text-[20px] leading-none font-medium tabular" style={{ color: 'var(--competition)' }}>{bonus}</span> 分
-          </Link>
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line pt-4 text-sm text-ink-2">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <Link to="/app/competitions/joined" className="underline-offset-4 hover:underline">
+              竞赛加分 <span className="text-[20px] leading-none font-medium tabular" style={{ color: 'var(--competition)' }}>{bonus}</span> 分
+            </Link>
+          </div>
+          {selector ? <div className="ml-auto w-full sm:w-72">{selector}</div> : null}
         </div>
-      </CardContent>
-    </Card>
+    </SectionCard>
   );
 }
 
@@ -194,18 +190,15 @@ function CurriculumCard({ model }: { model: AcademicModel }) {
   return (
     <SectionCard
       title="培养方案"
-      description={`${curriculum.collegeName} · ${curriculum.major} · ${curriculum.version}`}
-      descriptionClassName="mb-2"
       accent="academic"
       actions={curriculum.sourceUrl ? <a href={curriculum.sourceUrl} target="_blank" rel="noreferrer" className="text-sm underline">方案原文</a> : undefined}
     >
       <div className="space-y-6">
-        <div className="flex items-center gap-[80px] pl-4">
+        <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-center sm:gap-[80px] sm:pl-4">
           <div className="flex shrink-0 flex-col items-center gap-2">
             <ScoreRing value={progress.percent} accent="academic" size={124} stroke={11} suffix="%" label={`培养方案完成 ${progress.percent}%`} />
-            <span className="text-sm text-ink-2">方案完成进度</span>
           </div>
-          <dl className="grid flex-1 grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
+          <dl className="grid w-full grid-cols-2 gap-x-6 gap-y-4 sm:w-auto sm:flex-1 sm:grid-cols-4 sm:gap-x-4 sm:gap-y-2">
             {(
               [
                 ['应修', progress.required],
@@ -216,9 +209,10 @@ function CurriculumCard({ model }: { model: AcademicModel }) {
             ).map(([label, value]) => (
               <div key={label}>
                 <dt className="text-sm text-ink-2">{label}</dt>
-                <dd className="text-[30px] leading-9 font-medium tabular"
+                <dd className="text-[30px] leading-9 font-medium whitespace-nowrap tabular"
                   style={label === '已修' ? { color: 'var(--academic)' }
-                    : label === '在修' ? { color: 'color-mix(in srgb, var(--academic) 62%, var(--paper))' } : undefined}>
+                    : label === '在修' ? { color: 'color-mix(in srgb, var(--academic) 62%, var(--paper))' }
+                      : label === '还差' ? { color: 'var(--success-ink)' } : undefined}>
                   {value}
                   <span className="ml-1 text-sm font-normal text-ink-2">学分</span>
                 </dd>
@@ -232,9 +226,7 @@ function CurriculumCard({ model }: { model: AcademicModel }) {
             <div key={item.category} className="space-y-2">
               <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                 <span className="text-base font-medium">{item.category}</span>
-                <span className="text-base text-ink-2 tabular-nums">
-                  应修 {item.required} · 已修 {item.earned} · 在修 {item.inProgress} · 还差 {item.remaining}
-                </span>
+
               </div>
               <div className="flex h-3 w-full overflow-hidden bg-muted" role="progressbar"
                 aria-label={`${item.category} 完成 ${item.percent}%`} aria-valuenow={item.percent} aria-valuemin={0} aria-valuemax={100}>
@@ -285,7 +277,7 @@ function CurriculumCard({ model }: { model: AcademicModel }) {
                               <span className="text-base font-medium text-ink">{course.credits} 学分</span>
                             </div>
                           </div>
-                          <span className={cn('shrink-0 text-base tabular-nums', STATE_TONE[state.tone])}>{state.label}</span>
+                          {state.label ? <span className={cn('shrink-0 text-base tabular-nums', STATE_TONE[state.tone])}>{state.label}</span> : null}
                         </li>
                       );
                     })}
@@ -312,7 +304,7 @@ function WhatIfCard({
   onExpected: (id: string, value: number) => void;
   onSaveCurrent: () => void;
 }) {
-  const { weighted, adjustable, uncounted, projected, required, expected } = model;
+  const { adjustable, uncounted, projected, required, expected } = model;
   const gap = projected.weighted === null ? null : projected.weighted - target;
   const inProgressCount = adjustable.length + uncounted.length;
 
@@ -345,19 +337,17 @@ function WhatIfCard({
 
   return (
     <SectionCard title="加权推演" accent="academic"
-      actions={<Button size="sm" onClick={onSaveCurrent}>保存当前推演</Button>}>
+      actions={<Button size="sm" onClick={onSaveCurrent}>保存</Button>}>
       <div className="space-y-6">
         <div className="grid gap-6 sm:grid-cols-2">
           <Metric
-            label="推演后加权"
+              label="推演后加权"
             value={score(projected.weighted, model.precision)}
-            hint={weighted.weighted === null ? '还没有已出分的课程，结果只含本学期预期' : '已出分课程 + 本学期预期'}
           />
           <Metric
-            label="与目标差距"
+              label="与目标差距"
             value={gap === null ? '—' : signed(gap)}
             tone={gap === null ? 'default' : gap >= 0 ? 'positive' : 'negative'}
-            hint={`目标 ${target.toFixed(1)}`}
           />
         </div>
 
@@ -378,7 +368,6 @@ function WhatIfCard({
 
         <div className="space-y-2">
           <p className="text-sm">{requiredText(required, target)}</p>
-          {uncounted.length ? <p className="meta-zh">{uncounted.length} 门在修课不在当前加权范围</p> : null}
         </div>
       </div>
     </SectionCard>
@@ -393,11 +382,11 @@ function ElectiveRequirement({ group, byCode }: { group: ElectiveGroup; byCode: 
   const credits = passed.reduce((sum, course) => sum + (course?.credits ?? 0), 0);
   const subgroups = [...(group.subgroups ?? []), ...(group.conditions ?? [])];
   return <li>
-    <p>{group.name} · {codes.length ? `已修 ${credits}/${group.minCredits} 学分` : `最低 ${group.minCredits} 学分，按方案核对`}
-      {group.minCourses ? ` · ${codes.length ? `${passed.length}/` : '至少 '}${group.minCourses} 门` : ''} {group.note}</p>
+    <p>{group.name} {codes.length ? `已修 ${credits}/${group.minCredits} 学分` : `最低 ${group.minCredits} 学分，按方案核对`}
+      {group.minCourses ? ` ${codes.length ? `${passed.length}/` : '至少 '}${group.minCourses} 门` : ''} {group.note}</p>
     {group.constraints?.length ? <ul className="ml-4 list-disc text-muted-foreground">{group.constraints.map((item, index) =>
-      <li key={index}>{item.category ?? group.name}{item.minCredits ? ` · 至少 ${item.minCredits} 学分` : ''}
-        {item.minCourses ? ` · 至少 ${item.minCourses} 门` : ''} {item.note}</li>)}</ul> : null}
+      <li key={index}>{item.category ?? group.name}{item.minCredits ? ` 至少 ${item.minCredits} 学分` : ''}
+        {item.minCourses ? ` 至少 ${item.minCourses} 门` : ''} {item.note}</li>)}</ul> : null}
     {subgroups.length ? <ul className="ml-4 list-disc">{subgroups.map((item) => <ElectiveRequirement key={item.id} group={item} byCode={byCode} />)}</ul> : null}
   </li>;
 }
@@ -509,12 +498,31 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
     setScenarioMessage(count ? `已把 ${count} 门课的预估分写入课程页` : '这个场景没有可写入的课程预估');
   }
 
+  function openSaveScenario() {
+    setScenarioId('');
+    setScenarioName('');
+    setScenarioMessage('');
+    setScenarioOpen(true);
+  }
+
+  const curriculumSelect = (
+    <FieldSelect label="选择培养方案" disabled={choosing} value={catalog.selected?.id ?? ''}
+      placeholder="请选择"
+      options={catalog.items.map((item) => ({ value: item.id, label: `${item.version}${item.direction || item.major}${item.durationYears && item.durationYears !== 4 ? ` ${item.durationYears} 年制` : ''}` }))}
+      onChange={async (id) => {
+        if (!id) return;
+        setChoosing(true);
+        setChoiceError('');
+        try { await catalog.select(id); feed.reload(); }
+        catch (cause) { setChoiceError(describeError(cause)); }
+        finally { setChoosing(false); }
+      }} />
+  );
+
   return (
     <div className="space-y-6">
       <header className="titled-subnav-header">
-        <h1 className="h2 flex items-center gap-3">
-          <span aria-hidden className="w-1.5 self-stretch min-h-10" style={{ backgroundColor: 'var(--academic)' }} />学业
-        </h1>
+        <PageTitle accent="academic" icon={<GraduationCap />}>学业</PageTitle>
         <SubNav group="academic" />
       </header>
 
@@ -543,28 +551,20 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
         />
       ) : null}
 
-      {catalog.policies.data && !published ? <StateBanner kind="warning" title="学院口径待核实" description="暂按百分制估算，详见「推免认定」。" /> : null}
 
       {published && !published.includedCategories.length ? <p className="meta-zh">站内按已有课程成绩估算学业加权，正式成绩以学院核定为准。</p> : null}
-      {view === 'analysis' ? <SummaryMetrics model={model} target={target} bonus={bonusTotal(bonusItems)} onTarget={setTargetDraft} /> : null}
+      {view === 'analysis' ? <SummaryMetrics model={model} target={target} bonus={bonusTotal(bonusItems)} onTarget={setTargetDraft}
+        selector={catalog.items.length > 1 ? <>
+          {curriculumSelect}
+          {choiceError ? <p role="alert" className="mt-1 text-sm text-destructive-ink">{choiceError}</p> : null}
+        </> : undefined} /> : null}
 
-      {catalog.items.length > 1 ? <section aria-labelledby="curriculum-choice-heading" className="space-y-2 border border-line bg-card px-4 py-3">
+      {view === 'curriculum' && catalog.items.length > 1 ? <section aria-labelledby="curriculum-choice-heading" className="space-y-2 border border-line bg-card px-4 py-3 sm:px-5">
         <div className="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(14rem,26rem)]">
           <div>
             <h2 id="curriculum-choice-heading" className="h3">选择培养方案</h2>
-            <p className="text-sm text-ink-2">找到 {catalog.items.length} 份适用方案，请选择班型或专业方向</p>
           </div>
-          <FieldSelect label="选择培养方案" disabled={choosing} value={catalog.selected?.id ?? ''}
-            placeholder="请选择"
-            options={catalog.items.map((item) => ({ value: item.id, label: `${item.direction || item.major} · ${item.version}${item.durationYears ? ` · ${item.durationYears} 年制` : ''}` }))}
-            onChange={async (id) => {
-              if (!id) return;
-              setChoosing(true);
-              setChoiceError('');
-              try { await catalog.select(id); feed.reload(); }
-              catch (cause) { setChoiceError(describeError(cause)); }
-              finally { setChoosing(false); }
-            }} />
+          {curriculumSelect}
         </div>
         {choiceError ? <p role="alert" className="text-sm text-destructive-ink">{choiceError}</p> : null}
       </section> : null}
@@ -582,7 +582,7 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
             <SectionCard title="选修与替代要求" accent="academic">
               <ul className="space-y-3 text-base">
                 {(details.data.electiveGroups ?? []).map((group) => <ElectiveRequirement key={group.id} group={group} byCode={model.byCode} />)}
-                {(details.data.substitutions ?? []).map((rule, index) => <li key={index}>{rule.from} → {rule.to} · {rule.condition}</li>)}
+                {(details.data.substitutions ?? []).map((rule, index) => <li key={index}>{rule.from} → {rule.to} {rule.condition}</li>)}
                 {(details.data.additionalRequirements ?? []).map((text) => <li key={text}>{text}</li>)}
               </ul>
             </SectionCard> : null}
@@ -592,9 +592,7 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
       {view === 'analysis' ? <div className="space-y-4">
         <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
 
-          <div id="scenarios" className="scroll-mt-18"><SectionCard title="保存的推演" accent="academic" className="h-full" contentClassName="flex flex-1 flex-col"
-            description={scenarioItems.length ? `共 ${scenarioItems.length} 个` : undefined}
->
+          <div id="scenarios" className="scroll-mt-18"><SectionCard title="保存的推演" accent="academic" className="h-full" contentClassName="flex flex-1 flex-col">
             {scenarioMessage ? <p role="status" className="mb-2 text-sm">{scenarioMessage}</p> : null}
             {scenarios.error ? <p role="alert" className="mb-2 text-sm">{scenarios.error} <Button size="sm" onClick={scenarios.reload}>重试</Button></p> : null}
             {scenarioItems.length ? <ul className="divide-y divide-line-strong">
@@ -604,7 +602,7 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
                     <p className="truncate text-[16px] leading-6 font-medium">{item.name}</p>
                     <p className="meta-zh mt-1">
                       {Object.keys(item.expected).length} 门课程
-                      {item.stale ? ' · 成绩已变动，请核对后重新保存' : ''}
+                      {item.stale ? ' 成绩已变动，请核对后重新保存' : ''}
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
@@ -618,8 +616,7 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
               ))}
             </ul> : <div className="grid min-h-32 flex-1 place-items-center"><p className="text-base text-ink-2">尚无已保存的推演</p></div>}
           </SectionCard></div>
-          <WhatIfCard model={model} target={target}
-            onSaveCurrent={() => { setScenarioId(''); setScenarioName(''); setScenarioMessage(''); setScenarioOpen(true); }}
+          <WhatIfCard model={model} target={target} onSaveCurrent={openSaveScenario}
             onExpected={(id, value) => {
               const course = model.adjustable.find((item) => item.id === id);
               if (course) setExpected((current) => ({ ...current, [scenarioCourseID(course)]: value }));

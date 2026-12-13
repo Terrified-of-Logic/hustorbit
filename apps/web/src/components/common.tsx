@@ -41,6 +41,20 @@ export function AccentGlyph({ accent }: { accent: Accent }) {
   );
 }
 
+/**
+ * 页面标题：模块图标 + 标题文字，不带色条。
+ * 所有页面都走这一个组件，图标的字号、间距和左边距才会完全一致。
+ */
+export function PageTitle({ accent, icon, children }: { accent?: PageAccent; icon: ReactNode; children: ReactNode }) {
+  return (
+    <h1 className="h2 flex items-center gap-3">
+      <span aria-hidden className="shrink-0 [&>svg]:size-[0.9em]"
+        style={{ color: accent ? PAGE_ACCENT_VAR[accent] : undefined }}>{icon}</span>
+      {children}
+    </h1>
+  );
+}
+
 /** 入场：淡入上移，只播一次；reduced motion 下不动。挂载即播，不依赖滚动观察。 */
 export function Reveal({ children, delay = 0, className }: { children: ReactNode; delay?: number; className?: string }) {
   const reduce = useReducedMotion();
@@ -87,22 +101,21 @@ export function PageHeader({
   kicker,
   actions,
   accent,
+  icon,
 }: {
   title: string;
   description?: string;
   kicker?: string;
   actions?: ReactNode;
   accent?: PageAccent;
+  icon?: ReactNode;
 }) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-      <div className="flex min-w-0 items-stretch gap-3">
-        {accent ? <span aria-hidden className="w-1.5 shrink-0" style={{ backgroundColor: PAGE_ACCENT_VAR[accent] }} /> : null}
-        <div className="min-w-0 space-y-1">
-          {kicker ? <div className="meta-zh">{kicker}</div> : null}
-          <h1 className="h2">{title}</h1>
-          {description ? <p className="body-text max-w-2xl text-ink-2">{description}</p> : null}
-        </div>
+      <div className="min-w-0 space-y-1">
+        {kicker ? <div className="meta-zh">{kicker}</div> : null}
+        {icon ? <PageTitle accent={accent} icon={icon}>{title}</PageTitle> : <h1 className="h2">{title}</h1>}
+        {description ? <p className="body-text max-w-2xl text-ink-2">{description}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </header>
@@ -167,7 +180,7 @@ export function Metric({
   className,
 }: {
   className?: string;
-  label: string;
+  label: ReactNode;
   value: ReactNode;
   hint?: ReactNode;
   tone?: 'default' | 'positive' | 'negative';
@@ -242,7 +255,7 @@ export function ScoreRing({
 
 export function EmptyState({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 border border-dashed border-line bg-card px-4 py-8 text-center">
+    <div className="flex flex-col items-center justify-center gap-2 border border-dashed border-line bg-card px-4 py-8 text-center sm:px-5">
       <div className="text-base font-medium">{title}</div>
       {description ? <div className="max-w-md text-sm text-muted-foreground">{description}</div> : null}
       {action ? <div className="mt-2">{action}</div> : null}

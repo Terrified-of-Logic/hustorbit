@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { cn } from 'cn';
-import { Bell, BookOpen, GraduationCap, House, LogOut, MessageSquare, Trophy, User } from 'lucide-react';
+import { Bell, BookOpen, GraduationCap, House, LogOut, MessageSquare, Settings, SlidersHorizontal, Trophy, User } from 'lucide-react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { AgentChatProvider } from '@/app/agent-chat';
 import { CandidatesProvider } from '@/app/ai-candidates';
@@ -8,6 +8,7 @@ import { useApp, useProfile } from '@/app/store';
 import { WorkspaceNavigation, useDestination } from '@/app/workspace-navigation';
 import { SiteCanvas } from '@/components/SiteCanvas';
 import { SiteHeader } from '@/components/SiteHeader';
+import { Logo } from '@/components/Logo';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -66,7 +67,7 @@ function TopNav({ openChat }: WorkspaceOutlet) {
   }, [measure]);
 
   return (
-    <SiteHeader>
+    <SiteHeader className="workspace-header">
       <nav ref={navRef} aria-label="工作区" className="relative hidden min-w-0 items-center gap-1 lg:flex">
         {indicator ? <span aria-hidden className="site-nav-indicator"
           style={{ transform: `translateX(${indicator.left}px)`, width: indicator.width, backgroundColor: indicator.color }} /> : null}
@@ -93,9 +94,9 @@ function TopNav({ openChat }: WorkspaceOutlet) {
           <DropdownMenuContent align="end" className="w-44">
             <DropdownMenuLabel className="wrap-anywhere">{account?.nickname}</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => navigate('/app/account')}>个人设置</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => navigate('/app/account')}><Settings className="size-3.5" />个人设置</DropdownMenuItem>
             {roles.includes('operator') || roles.includes('admin') ?
-              <DropdownMenuItem onSelect={() => navigate('/app/admin')}>运营后台</DropdownMenuItem> : null}
+              <DropdownMenuItem onSelect={() => navigate('/app/admin')}><SlidersHorizontal className="size-3.5" />运营后台</DropdownMenuItem> : null}
             <DropdownMenuItem
               variant="destructive"
               onSelect={() => {
@@ -111,6 +112,66 @@ function TopNav({ openChat }: WorkspaceOutlet) {
       </div>
     </SiteHeader>
   );
+}
+
+function WorkspaceSidebar({ openChat }: WorkspaceOutlet) {
+  const destination = useDestination();
+  const { account, logout, roles } = useApp();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  return <aside className="workspace-sidebar" aria-label="工作区侧栏">
+    <Link to="/app/home" aria-label="Hustorbit 工作台" className="workspace-sidebar-logo control-focus">
+      <Logo markOnly />
+    </Link>
+    <nav aria-label="工作区" className="workspace-sidebar-nav">
+      {NAV.map((item) => {
+        const Icon = item.icon;
+        return <Link key={item.to} to={destination(item.to, item.group)} state={{ restoreView: true }}
+          aria-current={navActive(pathname, item) ? 'page' : undefined}
+          aria-label={item.label} title={item.label}
+          style={{ '--nav-accent': item.color } as CSSProperties}
+          className="workspace-sidebar-link">
+          <Icon aria-hidden="true" className="size-5 shrink-0" />
+          <span className="workspace-sidebar-label min-w-0 truncate">{item.label}</span>
+        </Link>;
+      })}
+    </nav>
+    <div className="workspace-sidebar-footer">
+      <button type="button" className="workspace-sidebar-action" aria-label="打开星伴" title="星伴" onClick={() => openChat()}>
+        <MessageSquare aria-hidden="true" className="size-5 shrink-0" />
+        <span className="workspace-sidebar-label min-w-0 truncate">星伴</span>
+      </button>
+      <NavLink to="/app/notifications" className="workspace-sidebar-action" aria-label="通知" title="通知">
+        <Bell aria-hidden="true" className="size-5 shrink-0" />
+        <span className="workspace-sidebar-label min-w-0 truncate">通知</span>
+      </NavLink>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button type="button" className="workspace-sidebar-action" aria-label="账号菜单" title={account?.nickname ?? '账号菜单'}>
+            <User aria-hidden="true" className="size-5 shrink-0" />
+            <span className="workspace-sidebar-label min-w-0 truncate">{account?.nickname}</span>
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-44">
+          <DropdownMenuLabel className="wrap-anywhere">{account?.nickname}</DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => navigate('/app/account')}><Settings className="size-3.5" />个人设置</DropdownMenuItem>
+          {roles.includes('operator') || roles.includes('admin') ?
+            <DropdownMenuItem onSelect={() => navigate('/app/admin')}><SlidersHorizontal className="size-3.5" />运营后台</DropdownMenuItem> : null}
+          <DropdownMenuItem
+            variant="destructive"
+            onSelect={() => {
+              logout();
+              navigate('/');
+            }}
+          >
+            <LogOut className="size-3.5" />
+            退出登录
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  </aside>;
 }
 
 function MobileNav() {
@@ -160,7 +221,8 @@ export function AppShell() {
     <CandidatesProvider key={account.id}>
       <AgentChatProvider>
         <WorkspaceNavigation>
-          <SiteCanvas>
+          <SiteCanvas className={chatFullWidth ? 'workspace-canvas-chat' : undefined}>
+            {chatFullWidth ? null : <WorkspaceSidebar openChat={openChat} />}
             <TopNav openChat={openChat} />
             <main className={cn('site-main workspace-main', chatFullWidth ? 'chat-bleed' : 'site-width')}>
               <div key={location.pathname}>

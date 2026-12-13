@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { ArrowRight, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router';
 import { diffDays, type CourseRecord } from '@hustorbit/rules';
@@ -22,7 +21,7 @@ type Action = {
 const eventLabels = {
   task_due: ['备战任务', '查看任务'],
   favorite_deadline_soon: ['报名截止', '核对报名'],
-  deadline_changed: ['官方节点有变更', '核对节点'],
+  deadline_changed: ['时间节点有变更', '核对节点'],
   recognition_changed: ['学院认定有变更', '核对认定'],
 };
 
@@ -38,7 +37,7 @@ function agendaItems(today: string, courses: CourseRecord[], todos: HomeTodo[]) 
     const deadline = eventType === 'task_due' || eventType === 'favorite_deadline_soon';
     const days = deadline && dueDate ? diffDays(dueDate, today) : undefined;
     items.push({ id: `${eventType}:${eventId}`, days, action, to: notificationLink(eventType, targetId),
-      label: days === undefined ? label : `${dueLabel(days)} · ${label}`,
+      label: days === undefined ? label : `${dueLabel(days)} ${label}`,
       title: eventType === 'favorite_deadline_soon' ? title.replace(/报名即将截止$/, '') : title,
       priority: days === undefined ? 3 : days >= 0 && days <= 1 ? 0 : days < 0 ? 1 : 2 });
   }
@@ -49,7 +48,7 @@ function agendaItems(today: string, courses: CourseRecord[], todos: HomeTodo[]) 
       const days = diffDays(course.examAt, today);
       if (days >= 0 && days <= 7) items.push({
         id: course.id, days, priority: days <= 1 ? 0 : 2,
-        label: `${dueLabel(days)}考试 · ${shortDate(course.examAt)}`, title: course.name,
+        label: `${dueLabel(days)}考试 ${shortDate(course.examAt)}`, title: course.name,
         action: '查看考试与课程', to: `/app/courses?course=${encodeURIComponent(course.id)}`,
       });
     }
@@ -59,7 +58,7 @@ function agendaItems(today: string, courses: CourseRecord[], todos: HomeTodo[]) 
   }
   if (missingCredit) {
     const first = courses.find((course) => !course.assumed && !course.credits)!;
-    items.push({ id: 'credits', priority: 4, label: '学分待核对', title: `${missingCredit} 门课程尚未确认学分`, action: '核对学分',
+    items.push({ id: 'credits', priority: 4, label: '学分未确认', title: `${missingCredit} 门课程尚未确认学分`, action: '核对学分',
       to: `/app/courses?tab=${first.status === 'completed' ? 'completed' : 'current'}&course=${encodeURIComponent(first.id)}` });
   }
   if (missingScore) items.push({ id: 'scores', priority: 4, label: '成绩待补录', title: `${missingScore} 门已修课缺少成绩`, action: '补录成绩', to: '/app/courses?tab=completed' });
@@ -79,11 +78,11 @@ interface Props {
   earned?: number;
   inProgress: number;
   open?: number;
+  composite: { total: number; bonus: number } | null;
 }
 
-export function HomeAgenda({ today, courses, todos, loading, failed, connected, weighted, target, precision, earned, inProgress, open }: Props) {
-  const [expanded, setExpanded] = useState(false);
-  const [next, ...later] = agendaItems(today, courses, todos);
+export function HomeAgenda({ today, courses, todos, loading, failed, connected, weighted, target, precision, earned, inProgress, open, composite }: Props) {
+  const next = agendaItems(today, courses, todos)[0];
   const gap = weighted === null ? null : Number((target - weighted).toFixed(precision));
   const newUser = !courses.some((course) => !course.assumed) && !failed && !loading;
   const focus = next ?? (newUser ? {
@@ -94,7 +93,7 @@ export function HomeAgenda({ today, courses, todos, loading, failed, connected, 
   });
   return <div className="space-y-4 min-[860px]:hidden">
     {loading && !next ? <p role="status" className="py-3 text-sm text-ink-2">正在整理近期事项…</p> : null}
-    {next || (!loading && (!failed || courses.length)) ? <section aria-label="优先事项" className="dashboard-panel border-l-4! border-l-warning! p-4">
+    {next || (!loading && (!failed || courses.length)) ? <section aria-label="优先事项" className="dashboard-panel border-l-4! border-l-warning! p-4 sm:px-5">
       <p className={`text-sm font-medium ${next?.days !== undefined && next.days <= 1 ? 'text-destructive-ink' : 'text-ink-2'}`}>{focus.label}</p>
       <h2 className="mt-1 text-xl leading-snug font-semibold wrap-anywhere">{focus.title}</h2>
       <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -106,24 +105,23 @@ export function HomeAgenda({ today, courses, todos, loading, failed, connected, 
       <Button asChild variant="outline" className="flex-1"><Link to="/app/courses?add=new">添加第一门课</Link></Button>
       {!connected ? <Button asChild variant="outline"><Link to="/app/courses?tab=sync">连接冰岩</Link></Button> : null}
     </div> : null}
-    {later.length ? <section aria-label="接下来" className="dashboard-panel px-4 py-1">
-      <div className="flex min-h-11 items-center justify-between gap-2">
-        <h2 className="font-semibold">接下来</h2>
-        {later.length > 2 ? <Button variant="link" size="sm" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? '收起事项' : `查看全部 ${later.length} 项`}</Button> : null}
+    <section aria-label="综合成绩估算" className="dashboard-panel px-4 py-3 sm:px-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-semibold">综合成绩估算</h2>
+        <Link to="/app/recommendation" className="text-sm text-brand-deep underline underline-offset-4">核对认定口径</Link>
       </div>
-      <ul className="divide-y divide-line/45 border-t border-line/45">{(expanded ? later : later.slice(0, 2)).map((item) => <li key={item.id}>
-        <Link to={item.to} className="flex min-h-14 items-center justify-between gap-3 py-2">
-          <span className="min-w-0"><span className="block font-medium">{item.title}</span>
-            <span className={`text-sm ${item.days !== undefined && item.days <= 1 ? 'text-destructive-ink' : 'text-ink-2'}`}>{item.label}</span></span>
-          <ChevronRight aria-hidden className="size-4 shrink-0 text-ink-2" />
-        </Link>
-      </li>)}</ul>
-    </section> : null}
-    <section className="dashboard-panel px-4" aria-label="我的进度">
+      <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <strong className="text-3xl font-semibold tabular-nums">{composite ? composite.total.toFixed(2) : '—'}</strong>
+        <span className="text-sm text-ink-2 tabular-nums">
+          {composite ? `${score(weighted, precision)} × 0.9 + ${composite.bonus}` : '录入成绩后可查看'}
+        </span>
+      </div>
+    </section>
+    <section className="dashboard-panel px-4 sm:px-5" aria-label="我的进度">
       <Link to="/app/academic" className="flex flex-wrap items-center justify-between gap-2 py-3">
-        <span><span className="block text-sm text-ink-2">当前加权 · 目标 {target}</span>
+        <span><span className="block text-sm text-ink-2">当前加权 目标 {target}</span>
           <strong className="text-2xl font-semibold text-academic tabular-nums">{score(weighted, precision)}</strong></span>
-        <span className="flex items-center gap-1 text-sm text-academic">{gap === null ? '查看加权分析' : gap > 0 ? `差 ${score(gap, precision)} 分 · 推演` : '已达标 · 推演'}<ChevronRight aria-hidden className="size-4" /></span>
+        <span className="flex items-center gap-1 text-sm text-academic">{gap === null ? '查看加权分析' : gap > 0 ? `差 ${score(gap, precision)} 分 推演` : '已达标 推演'}<ChevronRight aria-hidden className="size-4" /></span>
       </Link>
       <div className="grid grid-cols-3 divide-x divide-line/45 border-t border-line/45 py-3 text-center text-sm text-ink-2">
         <Link to="/app/courses">在修课程<strong className="block text-lg text-course tabular-nums">{loading || failed ? '—' : inProgress}</strong></Link>

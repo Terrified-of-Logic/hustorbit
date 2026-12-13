@@ -102,7 +102,7 @@
  */
 :root {
   --radius: 0px;
-  --site-max-width: 1240px;
+  --site-max-width: 1200px;
   --site-gutter: clamp(24px, 3vw, 40px);
   --control-row: 40px;
   --mobile-nav-inset: env(safe-area-inset-bottom, 0px);
@@ -116,7 +116,7 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* 纸面：主纸是暖奶油，次级纸用《Composition VIII》的灰绿白做冷暖对照 */
-  --paper: #edece9;
+  --paper: #f0ece6;
   --paper-2: #dcddc8;
   --card: #f6f6f5;
   --ink: #2a201c;
@@ -129,9 +129,9 @@
   --card-border: #8f8068;
 
   /* 环境底：取自《Several Circles》画布背景的奶油，比原冷白暖、比纯土黄收敛 */
-  --canvas-top: #f3f2f0;
-  --canvas-mid: #edece9;
-  --canvas-bottom: #e4e2df;
+  --canvas-top: #f5f2ee;
+  --canvas-mid: #f0ede6;
+  --canvas-bottom: #e9e4da;
 
   /* 登录、画像、落地页沿用更暖的纸面（S 30%）；工作区用上面 10% 的一套 */
   --paper-warm: #f1ede5;
@@ -169,7 +169,7 @@
   --destructive-soft: #f2d9d2;
   --border: var(--line);
   --input: var(--line-strong);
-  --ring: var(--brand);
+  --ring: color-mix(in srgb, var(--ink) 72%, var(--paper));
 
   /* 语义 */
   --competition: #2b5fa8;
@@ -225,6 +225,19 @@
     @apply border-border outline-ring/50;
   }
 
+  /* 滚动条槽位常驻：有滚动条和没滚动条的页面宽度一致，居中内容和固定背景不会左右跳。 */
+  html {
+    scrollbar-gutter: stable;
+  }
+
+  /* 弹层/抽屉打开时会锁滚动，Radix 默认给 body 补 padding-right 抵消滚动条；
+     槽位既然已经常驻，这层补偿反而会让整页横移，这里抵掉。 */
+  body[data-scroll-locked] {
+    padding-right: 0 !important;
+    margin-right: 0 !important;
+    --removed-body-scroll-bar-size: 0px;
+  }
+
   body {
     @apply bg-background text-foreground font-sans antialiased;
   }
@@ -256,6 +269,15 @@
 [data-slot='slider-thumb'],
 [data-slot='skeleton'] {
   border-radius: 0;
+}
+
+/* 例外：带边框的图标按钮在桌面端也是正方形圆角矩形（6px）；手机端跟其他按钮一起走 12px。 */
+@media (width >= 64rem) {
+  [data-slot='button'][data-size^='icon'][data-variant='outline'],
+  [data-slot='button'][data-size^='icon'][data-variant='choice'],
+  [data-slot='button'][data-size^='icon'][data-variant='destructive'] {
+    border-radius: 6px;
+  }
 }
 
 /* 无阴影。 */
@@ -311,9 +333,37 @@
   .control-field:disabled { cursor: not-allowed; opacity: 0.55; }
 
   .control-menu {
-    border: 1px solid var(--line-strong);
-    background-color: var(--popover);
+
+    border: 1px solid var(--line);
+
+    background-color: var(--card);
+
     padding: 4px;
+
+  }
+
+
+  /* 菜单项跟侧栏按钮同一套：方形、图标 + 文字、hover 用纸色 */
+
+  .control-menu [role='menuitem'] {
+
+    min-height: 40px;
+
+    gap: 10px;
+
+    font-weight: 500;
+
+  }
+
+
+  .control-menu [role='menuitem']:not([data-disabled]):hover,
+
+  .control-menu [role='menuitem']:not([data-disabled])[data-highlighted] {
+
+    background: var(--paper);
+
+    color: var(--ink);
+
   }
 
   .control-option {
@@ -401,6 +451,17 @@
   }
   .disclosure-chevron { transition: transform var(--motion-base); }
   details[open] > .disclosure-summary > .disclosure-chevron { transform: rotate(180deg); }
+  /* 折叠面板展开时内容渐入；高度仍是原生的瞬时展开，不做 JS 量高。 */
+  details[open] > :not(summary) {
+    animation: hus-disclosure-in 160ms var(--ease-out) both;
+  }
+}
+
+@keyframes hus-disclosure-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
 }
 
 input[type='checkbox'] {
@@ -413,7 +474,16 @@ input[type='checkbox']:focus-visible {
 }
 
 @media (pointer: coarse), (width < 64rem) {
-  :root { --control-row: 44px; }
+  :root { --control-row: 40px; }
+
+  /* 卡片标题行右侧的操作按钮比正文按钮再小一号，避免手机上显得笨重 */
+  .site-main [data-slot='card-action'] .control-button {
+    min-height: 36px;
+    padding-block: 2px;
+  }
+  .site-main [data-slot='card-action'] .control-button[data-size='sm'] {
+    padding-inline: 10px;
+  }
   :is(.control-button, [data-slot='input'], [data-slot='select-trigger'], [data-slot='tabs-trigger'], .control-option, label:has(input[type=checkbox])) {
     min-height: var(--control-row);
   }
@@ -542,6 +612,11 @@ input[type='checkbox']:focus-visible {
   color: var(--ink-2);
 }
 
+/* 电脑端把这类小标题放大一号：12 -> 14 */
+@media (min-width: 64rem) {
+  .site-main .meta-zh { font-size: .875rem; line-height: 1.5; }
+}
+
 .tabular {
   font-variant-numeric: tabular-nums;
 }
@@ -568,7 +643,7 @@ input[type='checkbox']:focus-visible {
   .site-main .meta-zh { font-size: .8125rem; line-height: 1.5; }
   .site-main :is(input, textarea, select) { scroll-margin-block: 12px; }
   .mobile-keyboard .site-mobile-nav { display: none; }
-  [data-slot='sheet-content']:is([data-side='right'], [data-side='left']) {
+  [data-slot='sheet-content'][data-side='left'] {
     top: var(--visible-top, 0px);
     bottom: auto;
     height: var(--visible-height, 100dvh);
@@ -915,6 +990,11 @@ input[type='checkbox']:focus-visible {
   padding: 12px 20px;
 }
 
+/* 电脑端：卡片左右各多 4px。卡片尺寸不变，只把内容收紧。 */
+@media (width >= 40rem) {
+  .dashboard-panel:not(.chat-panel) :is(.dashboard-panel-header, .dashboard-panel-body) { padding-inline: 24px; }
+}
+
 @media (min-width: 860px) {
   .dashboard-top { grid-template-columns: minmax(0, 1.58fr) minmax(0, 1fr); }
 }
@@ -1143,10 +1223,31 @@ html.landing-scroll::-webkit-scrollbar {
 
 /* ---- 比赛 / 学业二级菜单 ---- */
 .subnav {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   border-bottom: 1px solid var(--line);
+}
+
+/* 高亮条：位置由 SubNav 实测写入 left/top，切换栏目时滑动过去，首次出现时从左向右画出。 */
+.subnav-indicator {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 2px;
+  background: var(--ink);
+  pointer-events: none;
+  transform-origin: left center;
+  transition:
+    left var(--motion-interact) var(--ease-out),
+    top var(--motion-interact) var(--ease-out),
+    width var(--motion-interact) var(--ease-out);
+  animation: hus-underline-in 200ms var(--ease-out) both;
+}
+
+@keyframes hus-underline-in {
+  from { transform: scaleX(0); }
 }
 
 .subnav-item {
@@ -1172,7 +1273,6 @@ html.landing-scroll::-webkit-scrollbar {
 
 .subnav-item-active {
   color: var(--ink);
-  border-bottom-color: currentColor;
   font-weight: 500;
 }
 
@@ -1292,13 +1392,17 @@ html.chat-locked body {
     transform var(--motion-interact) var(--ease-out);
 }
 
+.chat-sidebar-item {
+  font-weight: 500;
+}
+
 .chat-sidebar-item:hover {
-  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  background: var(--paper);
 }
 
 .chat-sidebar-item-active,
 .chat-sidebar-item-active:hover {
-  background: color-mix(in srgb, var(--competition) 9%, var(--card));
+  background: color-mix(in srgb, var(--warning) 14%, transparent);
   color: var(--ink);
 }
 
@@ -1671,10 +1775,11 @@ html.chat-locked body {
 }
 
 @media (width < 860px) {
-  .dashboard-hero { min-height: 88px; gap: 6px; padding: 14px 16px; }
+  .dashboard-hero { min-height: 132px; gap: 6px; padding: 14px 16px; }
   .dashboard-hero h1 { font-size: 1.375rem; line-height: 1.3; }
   .dashboard-hero-context, .dashboard-top, .dashboard-columns .dashboard-column:first-child { display: none; }
-  .dashboard-hero-art { opacity: .45; }
+  /* 手机上画面原本被推到右边界外裁掉，这里贴住右缘并留 8px，图案完整露出来 */
+  .dashboard-hero-art { right: 8px; opacity: .45; }
   .dashboard-column { gap: 16px; }
 }
 
@@ -1726,8 +1831,8 @@ html.chat-locked body {
 }
 
 .competition-search:focus-visible {
-  border-color: var(--competition);
-  outline: 2px solid color-mix(in srgb, var(--competition) 28%, transparent);
+  border-color: var(--ink-2);
+  outline: 2px solid color-mix(in srgb, var(--ink) 16%, transparent);
   outline-offset: 0;
 }
 
@@ -1938,3 +2043,202 @@ details[open]::details-content {
 }
 
 /* 搜索型下拉（SearchSelect）的菜单入场由 framer-motion 控制 */
+
+/* ---- 工作区侧栏（桌面端主导航；窄屏仍用顶部栏 + 底部导航） ---- */
+/* 收起时是图标栏（洛谷那种），hover / 键盘聚焦时展开成文字栏，展开浮在内容之上、不推内容。 */
+:root { --workspace-sidebar: 4.5rem; --workspace-sidebar-expanded: 9rem; }
+
+.workspace-sidebar { display: none; }
+.workspace-sidebar-logo { display: flex; align-items: center; justify-content: center; min-height: 56px; color: var(--ink); }
+.workspace-sidebar-nav { display: flex; flex-direction: column; gap: 2px; }
+.workspace-sidebar-link,
+.workspace-sidebar-action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding-inline: 14px;
+  color: var(--ink-2);
+  font-weight: 600;
+  white-space: nowrap;
+  text-align: left;
+  transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out);
+}
+.workspace-sidebar-link:hover,
+.workspace-sidebar-action:hover { background: var(--paper); color: var(--ink); }
+.workspace-sidebar-link[aria-current='page'] {
+  background: color-mix(in srgb, var(--nav-accent) 14%, transparent);
+  color: var(--nav-accent);
+}
+.workspace-sidebar-label {
+  opacity: 0;
+  transition: opacity var(--motion-fast) var(--ease-out);
+}
+.workspace-sidebar-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+@media (width >= 64rem) {
+  .workspace-header { display: none; }
+  /* 内容区按收起宽度留白，再在剩余宽度里居中，展开侧栏不推内容 */
+  .site-canvas:not(.workspace-canvas-chat) { padding-left: var(--workspace-sidebar); }
+  .workspace-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 40;
+    display: flex;
+    width: var(--workspace-sidebar);
+    flex-direction: column;
+    gap: 12px;
+    overflow: hidden;
+    border-right: 1px solid var(--line);
+    background: var(--card);
+    padding: 12px;
+    transition: width var(--motion-base) var(--ease-out);
+  }
+  /* 只用 hover 展开；键盘聚焦（:focus-visible）也展开，鼠标点完不会卡在展开态 */
+  .workspace-sidebar:hover,
+  .workspace-sidebar:has(:focus-visible) { width: var(--workspace-sidebar-expanded); }
+  .workspace-sidebar:hover .workspace-sidebar-label,
+  .workspace-sidebar:has(:focus-visible) .workspace-sidebar-label { opacity: 1; }
+  .workspace-main.chat-bleed {
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+}
+
+/* ---- 手机端：卡片统一用圆角矩形（桌面端保持直角） ---- */
+@media (width < 64rem) {
+  :is([data-slot='card'], .border.bg-card, .dashboard-panel, .panel-box) {
+    border-radius: 12px;
+  }
+  /* 弹层也跟着卡片走圆角 */
+  :is([data-slot='sheet-content'], [data-slot='dialog-content']) {
+    border-radius: 12px;
+  }
+  /* 按钮跟卡片同一套圆角；桌面端仍是直角 */
+  [data-slot='button'] {
+    border-radius: 12px;
+  }
+  /* 小按钮用更小的圆角，否则 32px 的图标按钮会像 App 图标 */
+  [data-slot='button'][data-size='sm'],
+  [data-slot='button'][data-size^='icon'] {
+    border-radius: 8px;
+  }
+  /* 移动端图标按钮：固定 32×32，压过 .control-button 的 40px 行高和 padding-block */
+  .control-button.icon-button-compact {
+    width: 2rem;
+    height: 2rem;
+    min-width: 2rem;
+    min-height: 2rem;
+    padding: 0;
+  }
+  /* 卡片标题行右侧的按钮有更具体的一条 36px 规则，这里一并压掉 */
+  .site-main [data-slot='card-action'] .control-button.icon-button-compact {
+    width: 2rem;
+    height: 2rem;
+    min-height: 2rem;
+    padding: 0;
+  }
+  /* 手机端的主操作图标按钮改白底描边，深色方块太重 */
+  [data-slot='button'].icon-button-light {
+    border-color: var(--input);
+    background-color: var(--card);
+    color: var(--ink);
+  }
+  [data-slot='button'].icon-button-light:hover {
+    border-color: var(--brand);
+    background-color: var(--brand-soft);
+    color: var(--brand-deep);
+  }
+  .site-main [data-slot='card'] > :is([data-slot='card-header'], [data-slot='card-content'], [data-slot='card-footer']) {
+    border-radius: inherit;
+  }
+}
+
+
+/* 只在手机端出现的二级菜单项（桌面端隐藏） */
+@media (width >= 64rem) {
+  .subnav-item-mobile-only { display: none; }
+}
+
+/* ---- 浮层精修：菜单与下拉选择 ----
+   不用投影（设计规则），改靠「外描边 + 内描边」分层，行高和内边距拉开。
+   这一段不加 @layer，确保能压过 Radix 组件上的 Tailwind 工具类。 */
+  [data-slot='dropdown-menu-content'],
+  [data-slot='select-content'] {
+    padding: 6px;
+    border: 1px solid var(--line-strong);
+    background-color: var(--card);
+    outline: 1px solid color-mix(in srgb, var(--ink) 7%, transparent);
+    outline-offset: -1px;
+  }
+
+  [data-slot='dropdown-menu-item'],
+  [data-slot='dropdown-menu-checkbox-item'],
+  [data-slot='dropdown-menu-radio-item'],
+  [data-slot='select-item'] {
+    min-height: 38px;
+    padding-block: 0;
+    padding-inline: 10px;
+    gap: 10px;
+    color: var(--ink);
+    transition:
+      background-color var(--motion-fast) var(--ease-out),
+      color var(--motion-fast) var(--ease-out);
+  }
+
+  [data-slot='dropdown-menu-item'] svg,
+  [data-slot='select-item'] svg {
+    color: var(--ink-2);
+    transition: color var(--motion-fast) var(--ease-out);
+  }
+
+  [data-slot='dropdown-menu-item']:not([data-disabled]):hover,
+  [data-slot='dropdown-menu-item']:not([data-disabled])[data-highlighted],
+  [data-slot='dropdown-menu-checkbox-item']:not([data-disabled])[data-highlighted],
+  [data-slot='dropdown-menu-radio-item']:not([data-disabled])[data-highlighted],
+  [data-slot='select-item']:not([data-disabled])[data-highlighted] {
+    background: color-mix(in srgb, var(--ink) 6%, var(--card));
+    color: var(--ink);
+  }
+
+  [data-slot='dropdown-menu-item']:not([data-disabled]):hover svg,
+  [data-slot='dropdown-menu-item']:not([data-disabled])[data-highlighted] svg { color: var(--ink); }
+
+  /* 账号名这类菜单标题：字距略松的元信息，跟正文拉开层次 */
+  [data-slot='dropdown-menu-label'] {
+    padding: 4px 10px 6px;
+    color: var(--ink-2);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+
+  [data-slot='dropdown-menu-separator'] {
+    height: 1px;
+    margin: 6px -6px;
+    background: var(--line);
+  }
+
+  /* 危险项：朱红文字，悬停极浅红底 */
+  [data-slot='dropdown-menu-item'][data-variant='destructive'] { color: var(--destructive-ink); }
+  [data-slot='dropdown-menu-item'][data-variant='destructive'] svg { color: var(--destructive-ink); }
+  [data-slot='dropdown-menu-item'][data-variant='destructive']:hover,
+  [data-slot='dropdown-menu-item'][data-variant='destructive'][data-highlighted] {
+    background: color-mix(in srgb, var(--destructive) 10%, var(--card));
+    color: var(--destructive-ink);
+  }
+
+  /* 弹窗与右侧抽屉：同样补一圈内描边，跟菜单保持一致的分层方式 */
+  [data-slot='dialog-content'],
+  [data-slot='sheet-content'][data-side='right'] {
+    outline: 1px solid color-mix(in srgb, var(--ink) 7%, transparent);
+    outline-offset: -1px;
+  }

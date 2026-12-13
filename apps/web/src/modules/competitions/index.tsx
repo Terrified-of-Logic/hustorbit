@@ -1,9 +1,10 @@
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Trophy } from 'lucide-react';
 import { CompetitionViews } from '@/app/workspace-navigation';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useApp, useData, usePlan, useProfile } from '@/app/store';
 import { SubNav } from '@/components/SubNav';
-import { DataFreshness, DisclosureSummary, EmptyState, Reveal, StateBanner } from '@/components/common';
+import { DisclosureSummary, EmptyState, PageTitle, Reveal, StateBanner } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -17,6 +18,9 @@ import { academicYear, groupNames, groupOrder, readFilters, useCompetitionResult
 import { CompetitionLeads } from './CompetitionLeads';
 
 const batchSize = 6;
+
+/** 比赛卡比通用网格更宽松：列宽下限 24rem，行列间距放大。 */
+const competitionGrid = 'competition-grid gap-x-8 gap-y-6 grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))]';
 
 export function CompetitionsPage() {
   const { account, personalization } = useApp();
@@ -122,7 +126,7 @@ export function CompetitionsPage() {
     const show = group !== 'closed' || position.closed;
     const shown = show ? (items.length > limit ? items.slice(0, limit) : items) : [];
     const cards = show ? <>
-      <div className="competition-grid">{shown.map((item) => <CompetitionCard key={item.competition.id}
+      <div className={competitionGrid}>{shown.map((item) => <CompetitionCard key={item.competition.id}
         item={item} personalized={Boolean(account && personalization)} plan={planFor(item.competition.id)}
         onOpen={(trigger) => openDetail(item.competition.id, trigger)} />)}</div>
       {items.length > limit ? <Button variant="outline" className="h-auto min-h-11 w-full whitespace-normal"
@@ -140,7 +144,16 @@ export function CompetitionsPage() {
             <span className="inline-flex flex-wrap items-center gap-2">已截止 <Badge variant="secondary">{incomplete ? '已加载 ' : ''}{items.length} 场</Badge></span>
           </DisclosureSummary>
           {show ? <div className="mt-3 space-y-3">{cards}</div> : null}
-        </details> : <>
+        </details> : mobile ? <>
+          <details>
+            <DisclosureSummary className="disclosure-surface border border-line px-3">
+              <span className="inline-flex flex-wrap items-center gap-2">
+                {groupNames[group]} <Badge variant="secondary">{incomplete ? '已加载 ' : ''}{items.length} 场</Badge>
+              </span>
+            </DisclosureSummary>
+            {cards ? <div className="mt-3">{cards}</div> : null}
+          </details>
+        </> : <>
           <GroupTitle title={groupNames[group]} count={items.length} incomplete={incomplete} />
           {cards}
         </>}
@@ -148,21 +161,15 @@ export function CompetitionsPage() {
     </section>;
   }
 
-  const scope = record ? `${record.college} · ${record.major} · ${record.targetCohort} 届` : '档案中的学院、专业和推免届别';
-  // 数据状态收进筛选卡片右下角
-  const freshness = visible && !loading && !error ? (
-    visible.crawledAt ? <DataFreshness crawledAt={visible.crawledAt} total={visible.count} /> : <p className="text-sm">共 {visible.count} 场</p>
-  ) : null;
+  const scope = record ? `${record.college} ${record.major} ${record.targetCohort} 届` : '档案中的学院、专业和推免届别';
   return (
     <div className="space-y-4 sm:space-y-6">
       <header className={account ? 'titled-subnav-header' : 'pb-1'}>
-        <h1 className="h2 flex items-center gap-3">
-          <span aria-hidden className="w-1.5 self-stretch min-h-10" style={{ backgroundColor: 'var(--competition)' }} />比赛
-        </h1>
+        <PageTitle accent="competition" icon={<Trophy />}>比赛</PageTitle>
         {account ? <SubNav group="competitions" /> : null}
       </header>
       <CompetitionFilters filters={filters} query={query} currentYear={currentYear} signedIn={Boolean(account)} scope={scope}
-        disabled={Boolean(requestedDetail)} preview={list.preview} onChange={updateFilters} status={freshness} />
+        disabled={Boolean(requestedDetail)} preview={list.preview} onChange={updateFilters} />
       {changedId && !feedbackInCard ? planFor(changedId)?.feedback : null}
       {planError ? <StateBanner kind="error" title="计划读取失败" description={planError}
         action={<Button variant="outline" onClick={reloadPlan}>刷新计划</Button>} /> : null}
@@ -171,7 +178,7 @@ export function CompetitionsPage() {
         action={<Button onClick={list.reload}>重试</Button>} /> : null}
       {!incomplete && visible?.count === 0 ? <EmptyState
         title={filters.view === 'recognized' ? '暂无符合条件的加分赛事' : '没有符合条件的比赛'}
-        description={filters.view === 'recognized' && !record ? '请先在设置中填写学院、专业和推免届别。' : '试试其他搜索词或学年。'}
+        description={filters.view === 'recognized' && !record ? '请先在设置中填写学院、专业和推免届别。' : undefined}
         action={<Button variant="outline" onClick={() => updateFilters({ view: 'all', level: '', team: '', year: currentYear, sort: 'default' }, query)}>
           {query ? '保留搜索并重置筛选' : '查看本学年全部比赛'}
         </Button>} /> : null}
@@ -194,9 +201,9 @@ export function CompetitionsPage() {
   );
 }
 
-export function PlanSection() {
+/** 计划里的比赛：加载、出错、空态和每场比赛的任务卡。计划页和「我参加的比赛」共用。 */
+export function PlanList() {
   const { items, loading, error, reload, toggle } = usePlan();
-  const { today } = useData();
   const { hash } = useLocation();
   useEffect(() => {
     if (!loading && hash) {
@@ -204,12 +211,8 @@ export function PlanSection() {
       if (target) document.getElementById(target.id)?.scrollIntoView({ block: 'start' });
     }
   }, [loading, hash, items]);
-  const planEntries = items.map((competition) => ({
-    competition,
-    closed: competition.status === 'closed' || Boolean(competition.registrationEnd && competition.registrationEnd < today),
-  }));
   return (
-    <div className="space-y-4">
+    <>
       {loading ? <ListSkeleton /> : null}
 
       {error ? (
@@ -229,13 +232,29 @@ export function PlanSection() {
         <EmptyState title="计划里还没有比赛" description="先找一场感兴趣的赛事，加入计划后就可以安排任务。正式报名需前往主办方网站。"
           action={<Button asChild><Link to="/app/competitions">去看比赛</Link></Button>} />
       ) : null}
-      {items.length ? <div className="workspace-split">
-        <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-1">
-          {items.map((competition) => <PlanItem key={competition.id} competition={competition}
-            onRemove={() => void toggle(competition.id)} />)}
-        </div>
-        {!loading && !error ? <DeadlineOrbit items={planEntries} today={today} /> : null}
-      </div> : null}
+      {items.map((competition) => <PlanItem key={competition.id} competition={competition}
+        onRemove={() => void toggle(competition.id)} />)}
+    </>
+  );
+}
+
+/** 计划里还没截止的比赛，放在右列。 */
+export function PlanDeadlines() {
+  const { items, loading, error } = usePlan();
+  const { today } = useData();
+  if (loading || error || !items.length) return null;
+  const planEntries = items.map((competition) => ({
+    competition,
+    closed: competition.status === 'closed' || Boolean(competition.registrationEnd && competition.registrationEnd < today),
+  }));
+  return <DeadlineOrbit items={planEntries} today={today} />;
+}
+
+export function PlanSection() {
+  return (
+    <div className="workspace-split">
+      <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-1"><PlanList /></div>
+      <PlanDeadlines />
     </div>
   );
 }
@@ -251,7 +270,7 @@ function GroupTitle({ title, count, incomplete }: { title: string; count: number
 
 function ListSkeleton() {
   return (
-    <div className="competition-grid" aria-busy="true" aria-label="正在加载竞赛数据">
+    <div className={competitionGrid} aria-busy="true" aria-label="正在加载竞赛数据">
       {[0, 1, 2, 3].map((index) => (
         <Skeleton key={index} className="h-52 w-full rounded-xl" />
       ))}
@@ -263,9 +282,7 @@ export function PlanPage() {
   return (
     <div className="workspace-page">
       <header className="titled-subnav-header">
-        <h1 className="h2 flex items-center gap-3">
-          <span aria-hidden className="w-1.5 self-stretch min-h-10" style={{ backgroundColor: 'var(--competition)' }} />比赛
-        </h1>
+        <PageTitle accent="competition" icon={<Trophy />}>比赛</PageTitle>
         <SubNav group="competitions" />
       </header>
       <PlanSection />

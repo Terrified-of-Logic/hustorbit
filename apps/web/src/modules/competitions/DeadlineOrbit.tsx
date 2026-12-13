@@ -33,11 +33,8 @@ export function DeadlineOrbit({ items, today }: { items: PlanEntry[]; today: str
   const crowded = [...weeks.values()].filter((group) => group.length > 1);
 
   return (
-    <section className="min-w-0 border border-line bg-card p-4" style={{ borderTop: '2px solid var(--competition)' }}>
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="h3">未来截止</h2>
-        <p className="meta-zh tabular">{live.length} 场 · 未来 {Math.ceil(Math.max(...live.map((item) => item.days)) / 7)} 周</p>
-      </div>
+    <section className="min-w-0 border border-line bg-card p-4 sm:px-5" style={{ borderTop: '2px solid var(--competition)' }}>
+      <h2 className="h3">未来截止</h2>
       {crowded.length > 0 ? <p className="mt-1 text-sm text-warning-ink">有 {crowded.length} 周同时截止两场以上</p> : null}
       <ul className="mt-3 divide-y">{[...weeks.entries()].map(([week, group]) => (
         <li key={week} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-2 text-sm">
@@ -46,7 +43,7 @@ export function DeadlineOrbit({ items, today }: { items: PlanEntry[]; today: str
             {group.map((item) => (
               <li key={item.competition.id} className="flex flex-wrap items-baseline justify-between gap-x-3">
                 <span className="min-w-0 break-words">{item.competition.name}</span>
-                <span className="shrink-0 tabular text-muted-foreground">{shortDate(item.competition.registrationEnd)} · {item.days === 0 ? '今天' : `${item.days} 天`}</span>
+                <span className="shrink-0 tabular text-muted-foreground">{shortDate(item.competition.registrationEnd)} {item.days === 0 ? '今天' : `${item.days} 天`}</span>
               </li>
             ))}
           </ul>

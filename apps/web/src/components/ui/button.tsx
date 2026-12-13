@@ -31,6 +31,14 @@ const buttonVariants = cva(
         "icon-lg": "size-11",
       },
     },
+    compoundVariants: [
+      // 带边框的图标按钮必须是正方形；圆角在 index.css 里和「直角」规则一起管。
+      {
+        variant: ["outline", "choice", "destructive"],
+        size: ["icon", "icon-xs", "icon-sm", "icon-lg"],
+        className: "aspect-square",
+      },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",

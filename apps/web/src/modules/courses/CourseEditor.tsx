@@ -18,7 +18,7 @@ export type EditorTarget = CourseRecord | 'current' | 'completed';
 export function semesterLabel(term?: string) {
   if (!term || !/^\d{4}[12]$/.test(term)) return term ?? '';
   const year = Number(term.slice(0, 4));
-  return `${year}–${year + 1} 学年 · 第${term[4] === '1' ? '一' : '二'}学期`;
+  return `${year}–${year + 1} 学年 第${term[4] === '1' ? '一' : '二'}学期`;
 }
 
 function semesterOptions(current: string, selected: string, enrollmentYear?: number) {
@@ -182,7 +182,7 @@ export function CourseEditor({ target, feedback, onClose, onSaved, restoreFocus 
             setNameFocused(false);
           }}>
           <span className="min-w-0 wrap-anywhere">{item.name}</span>
-          <span className="meta-zh shrink-0">{item.semester ? `第 ${item.semester} 学期 · ` : ''}{item.credits} 学分 · {item.category}</span>
+          <span className="meta-zh shrink-0">{item.semester ? `第 ${item.semester} 学期 ` : ''}{item.credits} 学分 {item.category}</span>
         </button>
       </li>)}
     </ul> : null}
@@ -192,7 +192,7 @@ export function CourseEditor({ target, feedback, onClose, onSaved, restoreFocus 
     <SheetContent side="right" className="w-full! max-w-[480px]! gap-0 p-0" onCloseAutoFocus={restoreFocus}
       onOpenAutoFocus={(event) => { event.preventDefault(); focusFirst(); }}>
       <SheetHeader className="shrink-0 border-b pr-14">
-        <SheetTitle>{course ? `${course.score == null ? '录入' : '编辑'}成绩 · ${course.name}` : '添加课程'}</SheetTitle>
+        <SheetTitle>{course ? `${course.score == null ? '录入' : '编辑'}成绩 ${course.name}` : '添加课程'}</SheetTitle>
         <SheetDescription>{completed ? '保存后计入已修课程，加权按适用规则计算。' : '先记入在修课程，出分后再录入成绩。'}</SheetDescription>
       </SheetHeader>
       <form ref={form} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 pt-4" onSubmit={submit}
@@ -248,17 +248,15 @@ export function CourseEditor({ target, feedback, onClose, onSaved, restoreFocus 
             <Label htmlFor="course-term">学期</Label>
             <FieldSelect id="course-term" label="学期" value={term} onChange={(value) => update({ term: value })} options={terms} />
           </div>
-          <details className="space-y-3 border border-line p-2" open={Boolean(initial.code || initial.instructor || initial.gradedOn || initial.retake)}>
-            <DisclosureSummary className="min-h-11">{completed ? '课程代码、教师、出分日期与重修' : '课程代码（选填）'}</DisclosureSummary>
+          {completed ? <details className="space-y-3 border border-line p-2" open={Boolean(initial.instructor || initial.gradedOn || initial.retake)}>
+            <DisclosureSummary className="min-h-11">教师、出分日期与重修</DisclosureSummary>
             <div className="grid min-w-0 gap-3 p-1 sm:grid-cols-2">
-              <Label className="flex flex-col items-start">课程代码<Input value={code} onChange={(event) => update({ code: event.target.value })} /></Label>
-              {completed ? <>
                 <Label className="flex flex-col items-start">教师<Input maxLength={80} value={instructor} onChange={(event) => update({ instructor: event.target.value })} /></Label>
                 <Label className="flex min-w-0 flex-col items-start">出分日期<Input type="date" value={gradedOn} onChange={(event) => update({ gradedOn: event.target.value })} /></Label>
                 <Label className="min-h-11"><input type="checkbox" className="size-4" checked={retake} onChange={(event) => update({ retake: event.target.checked })} />重修</Label>
-              </> : null}
+
             </div>
-          </details>
+          </details> : null}
         </fieldset>
         <div className="mobile-form-footer space-y-2 pb-4">
           {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}

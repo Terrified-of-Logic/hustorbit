@@ -38,11 +38,11 @@ function DraftCard({ title, children, destination, linkText, confirm, onNavigate
   }
 
   if (state === 'dismissed') return <p className="text-xs text-muted-foreground">已忽略草稿</p>;
-  return <section className="w-full space-y-2 rounded-lg border bg-background p-3 text-sm" aria-label={title}>
+  return <section className="w-full space-y-2 rounded-lg border bg-background p-3 text-sm sm:px-4" aria-label={title}>
     <h3 className="font-medium">{title}</h3>
     {children}
     {error ? <p role="alert" className="text-destructive">{error}</p> : null}
-    {state === 'saved' ? <p role="status">已保存 · <Link to={destination} onClick={onNavigate} className="underline">{linkText}</Link></p> :
+    {state === 'saved' ? <p role="status">已保存 <Link to={destination} onClick={onNavigate} className="underline">{linkText}</Link></p> :
       <>
         {disabledReason ? <p className="text-muted-foreground">{disabledReason}</p> : null}
         <div className="flex flex-wrap gap-2">
@@ -69,7 +69,7 @@ export function ScenarioDraftCard({ draft, academic, onNavigate }: {
   const changed = !academic?.weighted || academic.policyId !== draft.policyId || Math.abs(credits - draft.credits) > 1e-8 ||
     Math.abs(points / credits - draft.weighted) > 1e-8 || draft.courses.some((course) => current.get(course.id)?.credits !== course.credits);
 
-  return <DraftCard title={`推演草稿 · ${draft.name}`} destination="/app/academic#scenarios" linkText="查看推演场景"
+  return <DraftCard title={`推演草稿 ${draft.name}`} destination="/app/academic#scenarios" linkText="查看推演场景"
     onNavigate={onNavigate} disabledReason={changed ? '学业数据或授权已变化，请重新生成草稿。' : undefined}
     confirm={async () => {
       await api<ScenarioRecord>('/scenarios', { method: 'POST', body: {
@@ -79,9 +79,9 @@ export function ScenarioDraftCard({ draft, academic, onNavigate }: {
       } });
       refreshWorkspace('scenarios');
     }}>
-    <p>推演加权 {draft.weighted.toFixed(draft.precision)} · 合计 {draft.credits} 学分</p>
+    <p>推演加权 {draft.weighted.toFixed(draft.precision)} 合计 {draft.credits} 学分</p>
     <ul className="space-y-1 text-muted-foreground">
-      {draft.courses.map((course) => <li key={course.id}>{course.name}{course.term ? `（${course.term}）` : ''} · {course.expected} 分</li>)}
+      {draft.courses.map((course) => <li key={course.id}>{course.name}{course.term ? `（${course.term}）` : ''} {course.expected} 分</li>)}
     </ul>
   </DraftCard>;
 }
@@ -89,13 +89,13 @@ export function ScenarioDraftCard({ draft, academic, onNavigate }: {
 export function PlanDraftCard({ draft, onNavigate }: { draft: AgentPlanDraft; onNavigate?: () => void }) {
   const { api, refreshWorkspace } = useApp();
   const id = encodeURIComponent(draft.competitionId);
-  return <DraftCard title={`备赛草稿 · ${draft.name}`} destination={`/app/plan#${id}`} linkText="查看备战计划" onNavigate={onNavigate}
+  return <DraftCard title={`备赛草稿 ${draft.name}`} destination={`/app/plan#${id}`} linkText="查看备战计划" onNavigate={onNavigate}
     confirm={async () => {
       await api(`/plans/${id}/tasks`, { method: 'POST', body: { version: draft.version, tasks: draft.tasks } });
       refreshWorkspace('plans');
     }}>
     <ul className="space-y-1 text-muted-foreground">
-      {draft.tasks.map((task) => <li key={task.id}>{task.dueDate} · {task.title}</li>)}
+      {draft.tasks.map((task) => <li key={task.id}>{task.dueDate} {task.title}</li>)}
     </ul>
   </DraftCard>;
 }

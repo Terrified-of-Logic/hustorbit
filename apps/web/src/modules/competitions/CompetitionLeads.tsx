@@ -60,7 +60,7 @@ export function CompetitionLeads() {
       {message ? <p role="status" className="text-sm">{message}</p> : null}
       {leads.error ? <p role="alert">{leads.error} <Button size="sm" onClick={leads.reload}>重试</Button></p> : null}
       <ul className="divide-y">{(leads.data?.items ?? []).map((lead) => <li key={lead.id} className="py-2 text-sm">
-        <strong>{lead.title}</strong> · {leadStatuses[lead.status]}
+        <strong>{lead.title}</strong> {leadStatuses[lead.status]}
         {lead.reply ? <p>{lead.reply}</p> : null}
       </li>)}</ul>
     </details>
