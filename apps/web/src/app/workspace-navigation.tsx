@@ -1,6 +1,11 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import type { ListPosition } from '@/modules/competitions/competition-results';
 import { useLocation, useNavigationType } from 'react-router';
+
+export interface ListPosition {
+  limits: Partial<Record<string, number>>;
+  closed: boolean;
+  loaded?: number;
+}
 
 const Destinations = createContext<ReadonlyMap<string, string>>(new Map());
 export const CompetitionViews = createContext<Map<string, ListPosition> | null>(null);

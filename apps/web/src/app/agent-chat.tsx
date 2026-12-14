@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { useLocation, useNavigate } from 'react-router';
 import { useCandidates } from './ai-candidates';
 import { ApiError, describeError, type AgentAcademicContext, type AgentHistoryTurn, type ChatAnswer, type ChatSource, type ChatTurn } from './api';
+import { invalidateResources } from './query';
 import { useResource } from './resources';
 import { readJson, removeJson, writeJson } from './storage';
 import { useApp } from './store';
@@ -42,7 +43,6 @@ function useConversation() {
   const [requested, setRequested] = useState(() => urlSession ?? (recentKey ? validSession(readJson(recentKey, null)) : null));
   const [sessionId, setSessionId] = useState(() => requested ?? uid());
   const currentSession = useRef(sessionId);
-  const [savedRevision, setSavedRevision] = useState(0);
   const [messages, setMessages] = useState<Message[]>([]);
   const [history, setHistory] = useState<AgentHistoryTurn[]>([]);
   const [input, setInput] = useState('');
@@ -101,7 +101,7 @@ function useConversation() {
   const sessionDeleted = useCallback((id: string) => {
     forgetSession(id);
     if (currentSession.current === id) reset();
-    setSavedRevision((previous) => previous + 1);
+    void invalidateResources('/ai/sessions');
     channel.current?.postMessage({ type: 'cleared', sessionId: id } satisfies SessionUpdate);
   }, [forgetSession, reset]);
 
@@ -115,12 +115,12 @@ function useConversation() {
           setRequested(data.sessionId);
           reload();
         }
-        setSavedRevision((previous) => previous + 1);
+        void invalidateResources('/ai/sessions');
       }
       if (data?.type === 'cleared') {
         forgetSession(data.sessionId);
         if (!data.sessionId || data.sessionId === currentSession.current) reset();
-        setSavedRevision((previous) => previous + 1);
+        void invalidateResources('/ai/sessions');
       }
     };
     return () => {
@@ -146,7 +146,7 @@ function useConversation() {
       previousRevision.current = chatRevision;
       forgetSession();
       reset();
-      setSavedRevision((previous) => previous + 1);
+      void invalidateResources('/ai/sessions');
       channel.current?.postMessage({ type: 'cleared' } satisfies SessionUpdate);
     }
   }, [chatRevision, forgetSession, reset]);
@@ -201,7 +201,7 @@ function useConversation() {
       updateAddress(turn.sessionId);
       setRequested(turn.sessionId);
       reload();
-      setSavedRevision((previous) => previous + 1);
+      void invalidateResources('/ai/sessions');
       channel.current?.postMessage({ type: 'updated', sessionId: turn.sessionId } satisfies SessionUpdate);
     } catch (cause) {
       if (active.current !== controller) return;
@@ -262,7 +262,7 @@ function useConversation() {
 
   return {
     messages: [...combined, ...local.values()], input, setInput, pending, error, retry, restored, canSend,
-    sessionId, savedRevision, sessionDeleted, submit, clear, send, startNew: reset, stop: () => active.current?.abort(),
+    sessionId, sessionDeleted, submit, clear, send, startNew: reset, stop: () => active.current?.abort(),
   };
 }
 

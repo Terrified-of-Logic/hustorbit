@@ -1,8 +1,9 @@
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Trophy } from 'lucide-react';
-import { CompetitionViews } from '@/app/workspace-navigation';
+import { CompetitionViews, type ListPosition } from '@/app/workspace-navigation';
+import { usePlan } from '@/app/favorites';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
-import { useApp, useData, usePlan, useProfile } from '@/app/store';
+import { useApp, useData, useProfile } from '@/app/store';
 import { SubNav } from '@/components/SubNav';
 import { DisclosureSummary, EmptyState, PageTitle, Reveal, StateBanner } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
@@ -14,7 +15,7 @@ import { DeadlineOrbit } from './DeadlineOrbit';
 import { PlanItem } from './PlanItem';
 import { CompetitionFilters } from './CompetitionFilters';
 import { useCompetitionPlan } from './CompetitionPlan';
-import { academicYear, groupNames, groupOrder, readFilters, useCompetitionResults, type Filters, type Group, type ListPosition } from './competition-results';
+import { academicYear, groupNames, groupOrder, readFilters, useCompetitionResults, type Filters, type Group } from './competition-results';
 import { CompetitionLeads } from './CompetitionLeads';
 
 const batchSize = 6;

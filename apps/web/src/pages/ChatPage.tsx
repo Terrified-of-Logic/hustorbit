@@ -60,7 +60,7 @@ function groupOf(session: ChatSession, now: Date) {
 }
 
 export function ChatPage() {
-  const { startNew, sessionDeleted, sessionId, savedRevision, input, setInput, pending } = useAgentChat();
+  const { startNew, sessionDeleted, sessionId, input, setInput, pending } = useAgentChat();
   const { api, account } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
@@ -79,8 +79,7 @@ export function ChatPage() {
     if (question) setInput((current) => current || input || question);
     void navigate({ pathname, search, hash }, { replace: true, state: rest, preventScrollReset: true });
   }, [location, navigate, input, setInput]);
-  const sessions = useResource<{ items: ChatSession[] }>(api,
-    account ? '/ai/sessions' : null, `${account?.id}:${savedRevision}`);
+  const sessions = useResource<{ items: ChatSession[] }>(api, account ? '/ai/sessions' : null, account?.id ?? null);
   const [prefs, setPrefs] = useState<ChatPrefs>(() => readPrefs(account?.id));
   const [historyOpen, setHistoryOpen] = useState(false);
   const [renaming, setRenaming] = useState<ChatSession | null>(null);

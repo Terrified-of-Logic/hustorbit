@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, ChevronDown, Plus, SlidersHorizontal } from 'lucide-react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
-import { courseLeverage, EXAMPLE_REVIEW_HOURS, reviewPriority, weightedScore, type CourseRecord, type CurriculumCourse } from '@hustorbit/rules';
+import { courseLeverage, EXAMPLE_REVIEW_HOURS, matchCurriculum, policyRecords, reviewPriority, weightedScore, type CourseRecord, type CurriculumCourse } from '@hustorbit/rules';
 import { useCandidates } from '@/app/ai-candidates';
 import { describeError } from '@/app/api';
-import { currentTerm, semesterOfEnrollment, useApp, useBingyan, useData } from '@/app/store';
-import { matchCurriculum, policyRecords, useAcademicCatalog } from '@/app/academic-data';
+import { useBingyan } from '@/app/course-data';
+import { currentTerm, semesterOfEnrollment, useApp, useData } from '@/app/store';
+import { useAcademicCatalog } from '@/app/academic-data';
 import { BingyanStatus } from '@/components/BingyanStatus';
 import { EmptyState, PageTitle, SectionCard, StateBanner } from '@/components/common';
 import { Button } from '@/components/ui/button';

@@ -1,5 +1,4 @@
-import { useState, type FormEvent } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { useState, type CSSProperties, type FormEvent } from 'react';
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { ApiError, describeError } from '@/app/api';
@@ -11,31 +10,13 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-
-type Mode = 'login' | 'register';
-type CredentialField = 'nickname' | 'password';
-type FieldErrors = Partial<Record<CredentialField, string>>;
-
-function registrationErrors(nickname: string, password: string): FieldErrors {
-  const errors: FieldErrors = {};
-  const nicknameLength = [...nickname].length;
-  if (nicknameLength < 2 || nicknameLength > 20) {
-    errors.nickname = '昵称须为 2–20 个字符';
-  }
-  if ([...password].length < 6) {
-    errors.password = '密码至少需要 6 个字符';
-  } else if (new TextEncoder().encode(password).length > 72) {
-    errors.password = '密码不能超过 72 字节，请缩短后重试';
-  }
-  return errors;
-}
+import { credentialErrors, type AuthMode, type CredentialField, type FieldErrors } from './auth-validation';
 
 export function AuthPage() {
   const { account, authenticate } = useApp();
   const navigate = useNavigate();
   const returnTo = useReturnPath();
-  const reduce = useReducedMotion();
-  const [mode, setMode] = useState<Mode>('login');
+  const [mode, setMode] = useState<AuthMode>('login');
   const [nickname, setNickname] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -57,9 +38,7 @@ export function AuthPage() {
     };
 
     setError(null);
-    const errors: FieldErrors = mode === 'register' ? registrationErrors(trimmedNickname, password) : {};
-    if (!trimmedNickname) errors.nickname = '请输入昵称';
-    if (!password) errors.password = '请输入密码';
+    const errors = credentialErrors(mode, trimmedNickname, password);
     if (errors.nickname || errors.password) {
       showFieldErrors(errors);
       return;
@@ -99,12 +78,7 @@ export function AuthPage() {
   };
 
   return (
-    <motion.div
-      initial={reduce ? false : { opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-      className="canvas-grain grid min-h-dvh bg-paper lg:grid-cols-[1fr_1.1fr]"
-    >
+    <div className="fade-rise canvas-grain grid min-h-dvh bg-paper lg:grid-cols-[1fr_1.1fr]" style={{ '--fade-rise': '6px' } as CSSProperties}>
       <BrandPanel
         logoTo="/"
         magnetic
@@ -119,35 +93,20 @@ export function AuthPage() {
       <div className="site-canvas surface-warm flex flex-col justify-center overflow-hidden px-6 py-4 sm:px-12 sm:py-10 lg:px-20">
         <div aria-hidden="true" className="auth-art" />
         <div className="relative z-10 mx-auto w-full max-w-sm">
-          <motion.div
-            initial={reduce ? false : { opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="mb-5 sm:mb-10 lg:hidden"
-          >
+          <div className="fade-rise mb-5 sm:mb-10 lg:hidden" style={{ '--fade-rise': '6px' } as CSSProperties}>
             <Link to="/" aria-label="回到首页" className="inline-flex">
               <Logo />
             </Link>
-          </motion.div>
-          <motion.div
-            initial={reduce ? false : { opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.18, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
-            className="border-t border-line-strong pt-4 sm:pt-6"
-          >
+          </div>
+          <div className="fade-rise border-t border-line-strong pt-4 sm:pt-6" style={{ '--fade-delay': '60ms' } as CSSProperties}>
             <h1 className="h2">{mode === 'login' ? '欢迎回来' : '创建账号'}</h1>
-          </motion.div>
+          </div>
 
-          <motion.div
-            initial={reduce ? false : { opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.18, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-5 sm:mt-8"
-          >
+          <div className="fade-rise mt-5 sm:mt-8" style={{ '--fade-delay': '120ms' } as CSSProperties}>
             <Tabs
               value={mode}
               onValueChange={(value) => {
-                setMode(value as Mode);
+                setMode(value as AuthMode);
                 setShowPassword(false);
                 setFieldErrors({});
                 setError(null);
@@ -162,13 +121,11 @@ export function AuthPage() {
                 </TabsTrigger>
               </TabsList>
             </Tabs>
-          </motion.div>
+          </div>
 
-          <motion.form
-            initial={reduce ? false : { opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.18, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-4 space-y-4 sm:mt-6 sm:space-y-5"
+          <form
+            className="fade-rise mt-4 space-y-4 sm:mt-6 sm:space-y-5"
+            style={{ '--fade-delay': '180ms' } as CSSProperties}
             onSubmit={submit}
           >
             <div className="space-y-1.5">
@@ -206,21 +163,16 @@ export function AuthPage() {
             <Button type="submit" className="h-11 w-full" disabled={busy}>
               {busy ? '正在连接…' : mode === 'login' ? '登录' : '注册'}
             </Button>
-          </motion.form>
+          </form>
 
-          <motion.div
-            initial={reduce ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.18, delay: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-2 sm:mt-6"
-          >
+          <div className="fade-rise mt-2 sm:mt-6" style={{ '--fade-delay': '240ms', '--fade-rise': '0px' } as CSSProperties}>
             <Link to="/" className="inline-flex min-h-11 items-center gap-1.5 text-[14px] leading-[24px] text-ink-2 transition-colors hover:text-ink">
               <ArrowLeft className="size-3.5" />
               回到首页
             </Link>
-          </motion.div>
+          </div>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }

@@ -21,4 +21,15 @@ pnpm --filter @hustorbit/web dev
 pnpm --filter @hustorbit/rules test
 ```
 
+前端校验：
+
+```bash
+pnpm --filter @hustorbit/web typecheck
+pnpm --filter @hustorbit/web test
+pnpm --filter @hustorbit/web lint
+pnpm --filter @hustorbit/web build
+pnpm gen:api
+pnpm check:bundle
+```
+
 完整产品启动方式、数据导入和部署说明见提交仓库的 `README.md`。

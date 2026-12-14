@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { FieldSelect } from '@/components/FieldSelect';
 import { Input } from '@/components/ui/input';
-import { RecognitionRules, clauseNumber } from '@/modules/competitions/RecognitionRules';
+import { RecognitionRules, clauseNumber } from '@/components/RecognitionRules';
 import { WeightedAnalysisCard } from './WeightedAnalysis';
 
 interface RecommendationData {

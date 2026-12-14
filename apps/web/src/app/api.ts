@@ -1,10 +1,10 @@
 import type { CategoryProgress, Grade } from '@hustorbit/rules';
+import type { components } from './api-schema';
 
-export interface Account {
-  id: string;
-  nickname: string;
-  createdAt: string;
-}
+type Schemas = components['schemas'];
+
+/** P0 契约已在 docs/openapi.yaml 覆盖的类型直接从生成文件读取；P1/P2 与尚未补进规范的类型暂时手写。 */
+export type Account = Schemas['Account'];
 
 export interface ProfileInput {
   college: string;
@@ -155,7 +155,7 @@ export class ApiError extends Error {
   }
 }
 
-type ChatEvent =
+export type ChatEvent =
   | { type: 'delta'; text: string }
   | { type: 'reset' }
   | { type: 'done'; result: ChatAnswer }
@@ -164,6 +164,7 @@ type ChatEvent =
 async function readChatStream(body: ReadableStream<Uint8Array>, onText: (text: string) => void): Promise<ChatAnswer> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
+  const { parseChatEvent } = await import('./chat-events');
   let buffer = '';
   let text = '';
   try {
@@ -175,7 +176,8 @@ async function readChatStream(body: ReadableStream<Uint8Array>, onText: (text: s
       buffer = lines.pop()!;
       for (const line of lines) {
         if (!line.trim()) continue;
-        const event = JSON.parse(line) as ChatEvent;
+        const event = parseChatEvent(line);
+        if (!event) throw new ApiError(502, 'AI_STREAM_INVALID', '回答中断，请重试');
         switch (event.type) {
           case 'delta':
             text += event.text;
@@ -263,41 +265,10 @@ export interface PlanRecord {
   assumptions: { weeklyHours?: number; unannouncedNodes: string[] };
 }
 
-export interface Credit {
-  value: number | null;
-  source?: string;
-  status: 'missing' | 'candidate' | 'confirmed';
-}
-
-export interface Lesson {
-  weekday: number;
-  weeks: number[];
-  startPeriod: number;
-  endPeriod: number;
-  teacher?: string;
-  location?: string;
-}
-
-export interface SyncedCourse {
-  id: string;
-  name: string;
-  teacher: string;
-  term?: string;
-  type?: string;
-  custom?: boolean;
-  lessons?: Lesson[];
-  credits: Credit;
-}
-
-export interface CourseFeed {
-  binding: Binding;
-  stale: boolean;
-  notice: { code: string; retryAfterSeconds?: number } | null;
-  term: { id: string; name: string; startDate: string; endDate: string; weeks: number; current: boolean } | null;
-  schedule: SyncedCourse[];
-  completed: SyncedCourse[];
-  events?: { name: string; date: string; period: number; content?: string }[];
-}
+export type Credit = Schemas['CreditsInfo'];
+export type Lesson = NonNullable<Schemas['CourseItem']['lessons']>[number];
+export type SyncedCourse = Schemas['CourseItem'];
+export type CourseFeed = Omit<Schemas['CoursesResponse'], 'binding'> & { binding: Binding };
 
 export interface GradeRecord {
   instructor?: string;

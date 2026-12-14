@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { cn } from 'cn';
 import { Bell, BookOpen, GraduationCap, House, LogOut, MessageSquare, Settings, SlidersHorizontal, Trophy, User } from 'lucide-react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
+import { ErrorBoundary } from 'react-error-boundary';
 import { AgentChatProvider } from '@/app/agent-chat';
 import { CandidatesProvider } from '@/app/ai-candidates';
 import { useApp, useProfile } from '@/app/store';
 import { WorkspaceNavigation, useDestination } from '@/app/workspace-navigation';
+import { RouteErrorFallback } from '@/components/AppError';
 import { SiteCanvas } from '@/components/SiteCanvas';
 import { SiteHeader } from '@/components/SiteHeader';
 import { Logo } from '@/components/Logo';
@@ -226,7 +228,11 @@ export function AppShell() {
             <TopNav openChat={openChat} />
             <main className={cn('site-main workspace-main', chatFullWidth ? 'chat-bleed' : 'site-width')}>
               <div key={location.pathname}>
-                <Outlet context={{ openChat } satisfies WorkspaceOutlet} />
+                <ErrorBoundary FallbackComponent={RouteErrorFallback} resetKeys={[location.pathname]}>
+                  <Suspense fallback={null}>
+                    <Outlet context={{ openChat } satisfies WorkspaceOutlet} />
+                  </Suspense>
+                </ErrorBoundary>
               </div>
             </main>
             <MobileNav />

@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import type { CourseCategory, CourseRecord } from '@hustorbit/rules';
+import { findCurriculumCourse, type CourseCategory, type CourseRecord } from '@hustorbit/rules';
 import { describeError } from '@/app/api';
-import { findCurriculumCourse, useAcademicCatalog } from '@/app/academic-data';
-import { currentTerm, useBingyan, useProfile, type ManualCourseInput } from '@/app/store';
+import { useAcademicCatalog } from '@/app/academic-data';
+import { useBingyan } from '@/app/course-data';
+import { currentTerm, useProfile, type ManualCourseInput } from '@/app/store';
 import { ConfirmDialog, DisclosureSummary } from '@/components/common';
 import { FieldSelect } from '@/components/FieldSelect';
 import { Button } from '@/components/ui/button';

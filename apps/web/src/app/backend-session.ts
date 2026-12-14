@@ -63,6 +63,23 @@ export function useBackendSession() {
     return () => controller.abort();
   }, [restore]);
 
+  // 同一浏览器其他标签页登录、退出或切换账号时同步当前会话。
+  useEffect(() => {
+    function onStorage(event: StorageEvent) {
+      if (event.key !== TOKEN_KEY) return;
+      const next = event.newValue;
+      if (next === token.current) return;
+      token.current = next;
+      if (!next) {
+        clearSession();
+        return;
+      }
+      void restore();
+    }
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [clearSession, restore]);
+
   const authenticate = useCallback(async (mode: 'login' | 'register', nickname: string, password: string) => {
     const result = await request<{ token: string; account: Account }>(`/auth/${mode}`, { method: 'POST', body: { nickname, password } });
     const me = await request<Me>('/me', {}, result.token);

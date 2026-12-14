@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { EyeOff } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
-import { bonusTotal, compositeScore, presentCompetition, weightedScore, type CourseRecord } from '@hustorbit/rules';
-import { matchCurriculum, policyRecords, useAcademicCatalog } from '@/app/academic-data';
+import { bonusTotal, compositeScore, matchCurriculum, policyRecords, presentCompetition, weightedScore } from '@hustorbit/rules';
+import { useAcademicCatalog } from '@/app/academic-data';
 import { describeError } from '@/app/api';
+import { useBingyan } from '@/app/course-data';
 import { useResource } from '@/app/resources';
-import { useApp, useBingyan, useData, useProfile, semesterOfEnrollment } from '@/app/store';
+import { useApp, useData, useProfile, semesterOfEnrollment } from '@/app/store';
 import { readParticipated } from '@/app/participated';
 import { ChatPanel } from '@/components/ChatPanel';
 import { DashboardHero, DashboardLink, DashboardMetric, DashboardPanel } from '@/components/Dashboard';
@@ -38,12 +39,9 @@ function greeting(now: Date) {
 const workday = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Asia/Shanghai' });
 const weekdayName = new Intl.DateTimeFormat('zh-CN', { weekday: 'long', timeZone: 'Asia/Shanghai' });
 
-function AcademicProgress({ progress, loading, courses }: { progress: HomeData['progress']; loading: boolean; courses: CourseRecord[] }) {
-  const { target, profileRecord } = useApp();
-  const { choices, items, details, policy, published, curriculum, assigned, modules, precision } = useAcademicCatalog();
-  const semester = semesterOfEnrollment(profileRecord?.enrollmentYear);
-  const counted = policyRecords(matchCurriculum(courses, curriculum, assigned, modules, semester), published, profileRecord?.enrollmentYear);
-  const { weighted } = weightedScore(counted, policy);
+function AcademicProgress({ progress, loading, weighted }: { progress: HomeData['progress']; loading: boolean; weighted: number | null }) {
+  const { target } = useApp();
+  const { choices, items, details, precision } = useAcademicCatalog();
 
   return (
     <DashboardPanel title="学业进度" accent="academic" action={<DashboardLink to="/app/academic">查看与推演</DashboardLink>}>
@@ -70,11 +68,11 @@ function AcademicProgress({ progress, loading, courses }: { progress: HomeData['
 
 export function HomePage() {
   const navigate = useNavigate();
-  const { api, account, target, planningRevision, homeRevision, recommendationScope } = useApp();
+  const { api, account, target, recommendationScope } = useApp();
   const { record } = useProfile();
   const catalog = useData();
   const { courses, status, feed, draftCourses, grades } = useBingyan();
-  const home = useResource<HomeData>(api, '/home', `${recommendationScope}:${planningRevision}:${homeRevision}`);
+  const home = useResource<HomeData>(api, '/home', recommendationScope);
   const hidden = useResource<{ items: string[] }>(api, account ? '/recommendations/hidden' : null, recommendationScope);
   const [error, setError] = useState('');
   const [hiding, setHiding] = useState<string>();
@@ -83,13 +81,18 @@ export function HomePage() {
   const competitions = cards.filter((card) => card.type === 'competition');
   const materials = cards.filter((card) => card.type === 'material');
   const { policy, published, curriculum, assigned, modules, precision } = useAcademicCatalog();
-  const matched = matchCurriculum(courses, curriculum, assigned, modules, semesterOfEnrollment(record?.enrollmentYear));
-  const current = matched.filter((course) => course.status === 'in_progress');
-  const bonusItems = readParticipated(account?.id);
-  const bonus = bonusTotal(bonusItems);
-  const counted = policyRecords(matched, published, record?.enrollmentYear);
-  const weighted = weightedScore(counted, policy);
-  const composite = compositeScore(weighted.weighted, bonus);
+  const { matched, current, weighted, composite } = useMemo(() => {
+    const matched = matchCurriculum(courses, curriculum, assigned, modules, semesterOfEnrollment(record?.enrollmentYear));
+    const bonus = bonusTotal(readParticipated(account?.id));
+    const counted = policyRecords(matched, published, record?.enrollmentYear);
+    const weighted = weightedScore(counted, policy);
+    return {
+      matched,
+      current: matched.filter((course) => course.status === 'in_progress'),
+      weighted,
+      composite: compositeScore(weighted.weighted, bonus),
+    };
+  }, [courses, curriculum, assigned, modules, record?.enrollmentYear, account?.id, published, policy]);
   const courseLoading = feed.loading || draftCourses.loading || grades.loading;
   const courseError = feed.error ?? draftCourses.error ?? grades.error;
   const open = catalog.competitions.filter((item) => isOpen(presentCompetition(item, catalog.today))).length;
@@ -215,7 +218,7 @@ export function HomePage() {
             </div> : null}
           </DashboardPanel>
 
-          <div className="max-[860px]:hidden"><AcademicProgress progress={home.data?.progress} loading={home.loading && !home.data} courses={courses} /></div>
+          <div className="max-[860px]:hidden"><AcademicProgress progress={home.data?.progress} loading={home.loading && !home.data} weighted={weighted.weighted} /></div>
 
           {catalog.crawledAt ? <p className="meta-zh min-[860px]:hidden">赛事数据截至 {shortDate(catalog.crawledAt)}</p> : null}
           <DashboardPanel title={home.data?.personalized ? '推荐比赛' : '可报名比赛'} accent="competition"
