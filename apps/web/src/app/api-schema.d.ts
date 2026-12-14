@@ -912,6 +912,8 @@ export interface paths {
         get: {
             parameters: {
                 query?: {
+                    /** @description 手动录入的课程传 manual，省略时使用同步课程编号 */
+                    source?: "manual";
                     page?: number;
                     pageSize?: number;
                 };
@@ -2188,8 +2190,11 @@ export interface components {
             college: string;
             major: string;
             enrollmentYear: number;
-            /** @enum {string} */
-            grade: "大一" | "大二" | "大三" | "大四";
+            /**
+             * @description 根据入学年份推算，每年北京时间 9 月 1 日升年级，最高大四
+             * @enum {string}
+             */
+            readonly grade: "大一" | "大二" | "大三" | "大四";
             /** @description 推免届别（毕业年份） */
             targetCohort: number;
             interests?: string[];
@@ -2283,6 +2288,8 @@ export interface components {
             completed: components["schemas"]["CourseItem"][];
         };
         MaterialItem: {
+            /** @description 同一课程下的资料匹配分，0 表示仅在完整搜索结果展示 */
+            matchScore: number;
             id: string;
             title: string;
             /**
