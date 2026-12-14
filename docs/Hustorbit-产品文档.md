@@ -164,39 +164,38 @@ RAG、向量库、LangChain 之类的编排框架。
 
 ## 7. 技术栈
 
-本节为 12-08 初稿，后续调整以本节为准。
+本节为 12-08 初稿，2026-12-14 按已上线实现修订；后续调整以本节为准。
 
 ### 7.1 选型
 
 | 层 | 选型 | 状态 |
 |---|---|---|
-| 前端框架 | React 19 | 定 |
-| 语言 | TypeScript | 定 |
-| 构建 | Vite | 定 |
-| 样式 | Tailwind CSS + shadcn/ui | 定 |
-| 动效 | framer-motion | 定 |
-| 状态与请求 | useState + Context，自写一个 useFetch | 定 |
-| 坐标计算 | d3-scale | 定 |
-| 后端 | Go | 定 |
-| 数据库 | PostgreSQL | 定 |
-| 部署 | Docker | 定 |
-| 规则引擎 | 纯 TypeScript 包，前端与 Agent 出口共用 | 定 |
-| Agent 出口 | TypeScript，形态见附录 B | 待定 |
-| 爬虫与解析 | 未定 | 待定 |
-| 前端备选 | 若队员更熟 Vue，整体换 Vue | 待定 |
+| 前端框架 | React 19 | 已实现 |
+| 语言 | TypeScript 7（前端）/ Go 1.26（后端） | 已实现 |
+| 构建 | Vite 8 | 已实现 |
+| 样式 | Tailwind CSS 4 + shadcn/ui（Nova） | 已实现 |
+| 动效 | CSS（opacity / translateY）；已移除 framer-motion | 已实现 |
+| 状态与请求 | TanStack Query + Context；登录/注册使用 React Hook Form | 已实现 |
+| 坐标与图形 | 纯 SVG；仅落地页首屏使用 Three.js | 已实现 |
+| 后端 | Go + Gin | 已实现 |
+| 数据库 | SQLite（`modernc.org/sqlite`） | 已实现 |
+| 部署 | systemd + Nginx，子路径 `/hustorbit/`，线上地址 `https://8.148.13.142/hustorbit/` | 已实现 |
+| 规则引擎 | 纯 TypeScript 包 `packages/rules` | 已实现 |
+| Agent 出口 | Go Agent，服务端调用配置的模型 | 已实现 |
+| 内容数据 | JSON 离线导入 SQLite | 已实现 |
 
 ### 7.2 四条硬约束
 
-1. 规则引擎只有一份，在 TS 包里。Go 后端不碰推荐逻辑。
-2. Agent 出口用 TS 写，不另起 Go 服务，否则推荐逻辑需要实现两遍。
-3. 内容数据是 JSON，进仓库，不进 PostgreSQL。
-4. Go 后端和 TS 前端没有共享类型，接口契约必须先成文，见附录 A 第 1 条。
+1. 比赛推荐与资格判断在 Go 后端 `internal/recommend` 统一计算；加权、推演、学分进度和复习优先级在 `packages/rules` 统一计算。两边各只有一份，前端不再重复算推荐分。
+2. Agent 出口和画像提取由 Go 后端运行；前端只携带 Hustorbit JWT 调用 `/ai/chat`，不保存模型凭据。
+3. 内容数据以 JSON 进仓库，通过导入命令写入 SQLite；运行时前端不直接读仓库 JSON。
+4. Go 后端和 TS 前端没有共享类型，接口契约必须先成文；`docs/openapi.yaml` 覆盖 P0，P1/P2 目前仍以 Markdown 契约和实现为准。
 
 Go 后端负责账号与 JWT、画像、冰岩 Key 的加密存取、开放平台透传与缓存、内容数据只读托管，以及 Agent 与异步画像提取。
 
 ### 7.3 数据库
 
-三张表：`account`、`profile`、`binding`。手动课程和成绩存 `profile.manual_courses`（JSONB），备战计划存 `profile.plan`（JSONB），目标加权存 `profile.target`（numeric），不新增表。培养方案体量大，按学院拆 JSON 文件，前端按需加载，不入库。
+数据库为 SQLite，启动时自动执行 `src/backend/internal/store/migrations/` 中的内嵌迁移。账号、画像、冰岩绑定、收藏、备赛任务、手动课程、成绩、推演场景、通知偏好、队伍、AI 会话与画像候选分表保存；内容数据（赛事、培养方案、推免口径）由导入命令写入，不在前端运行时加载大 JSON 文件。当前线上数据库位于 `/var/lib/hustorbit/hustorbit.db`，发布时通过环境变量 `DATABASE_PATH` 指定。
 
 ### 7.4 冰岩 Key 怎么存
 
@@ -206,7 +205,7 @@ AES-256-GCM 加密后存进 `binding` 表，主密钥放环境变量。表里带
 
 ### 7.5 AI 对话与画像提取
 
-网页通过 Hustorbit 登录调用 Go Agent。部署方在服务端配置 OpenCode Go 的模型凭据，首版使用 DeepSeek V4.1 Flash。对话区显示回答和可核对的来源。服务暂不可用时仍可查看示例速查。
+网页通过 Hustorbit 登录调用 Go Agent。部署方在服务端通过 `config/ai.local.json` 或 `AI_CONFIG_PATH` 配置 OpenCode Go 的模型凭据与模型，当前默认模型为 `deepseek-v4.1-flash`。回答支持 NDJSON 流式输出，并显示可核对的来源；服务暂不可用时仍可查看示例速查。个人工具按 AI 授权提供摘要；未连接冰岩时课程摘要仍可读取手动课程，但不包含课表和考试日期。
 
 用户在账号页开启画像提取后，后台可从本人发送的消息生成候选。用户可以逐项确认或拒绝，并在账号页随时撤回授权。确认后的值同步到工作区画像。接口约定见《前后端契约》第 9 节。
 
@@ -228,6 +227,8 @@ AES-256-GCM 加密后存进 `binding` 表，主密钥放环境变量。表里带
 | 竞赛数据没爬完 | 列表少 | 显示「已收录 N 场」，不显示空状态 |
 
 ## 9. 未定与风险
+
+> 本节是 12-08 产品评审时的未定项与风险记录。收藏、计划/进度入库、Agent 形态等已落地，实际状态以第 7 节、代码和部署文档为准。
 
 ### 9.1 未定
 
@@ -254,10 +255,10 @@ AES-256-GCM 加密后存进 `binding` 表，主密钥放环境变量。表里带
 |---|---|---|
 | 登录方式 | 自建昵称加密码，不做冰岩 OIDC | 第三方 client 需冰岩审批，实测无法自助注册 |
 | 冰岩 Key | 加密存 | 用户要能长期刷新数据，用完即弃做不到 |
-| Agent 出口 | 自建，用 TS；形态复核中，见附录 B | 暴露判断而非数据，不重复冰岩；TS 可复用规则引擎 |
-| 在线对话 | Go Agent 调用 DeepSeek V4.1 Flash | 模型凭据由服务端维护，画像提取由用户授权 |
-| 数据库 | PostgreSQL 三张表，内容数据走 JSON | 账号与 Key 有事务和并发写，用 Postgres；内容是一次性快照，进仓库可 diff 可回滚，不入库 |
-| 用户数据扩展 | 手动课程、成绩、计划、目标加权放 `profile` 的 JSONB 和 numeric 列 | 不新增表，守住三张表的约束 |
+| Agent 出口 | 自建 Go Agent，前端通过 `/ai/chat` 调用；未单独提供 TS MCP/CLI 出口 | 模型凭据在服务端，工具按授权读取摘要；Go 与现有鉴权、SQLite 和流式协议一致 |
+| 在线对话 | Go Agent 调用 OpenCode Go 的 `deepseek-v4.1-flash`（可通过 `config/ai.local.json` 覆盖） | 模型凭据由服务端维护，画像提取由用户授权 |
+| 数据库 | SQLite + 内嵌 SQL 迁移；内容 JSON 通过导入命令进 SQLite | SQLite 随服务运行，部署和备份简单；内容数据仍以 JSON 进仓库、可 diff 可回滚 |
+| 用户数据扩展 | 手动课程、成绩、计划、目标加权、AI 会话、队伍等按表保存 | 已从“三张表 + JSONB”演进为分表结构，具体见 `src/backend/internal/store/migrations/` |
 | 保研加权、GPA 推演、复习规划 | 做 | 12-08 决定加回，这三项是学生真实决策点 |
 | 培养方案 | 全量解析 40+ 院系 | 12-08 决定不降级，学院之间的差异本身就是数据 |
 | 访问门槛 | 必须注册账号，未注册仅可浏览主页介绍 | 画像和冰岩 Key 都要落库，没有账号就没有归属 |
@@ -265,7 +266,7 @@ AES-256-GCM 加密后存进 `binding` 表，主密钥放环境变量。表里带
 | 前后端契约 | `docs/前后端契约.md` 加 `docs/openapi.yaml` | Go 和 TS 没有共享类型，契约是唯一对齐点 |
 | 上游域名 | `open-api.bingyan.net` | 以开放平台 OpenAPI 的 servers 字段为准 |
 | 核心交互 | 星轨 | 比赛、课程、学业三条亮弧绕同一个极点，对应一份画像 |
-| 视觉方向 | 品牌蓝主轴、直角、星轨 | 色彩架构取自 Kimi 品牌手册；粉彩做面，高饱和只做点和线 |
+| 视觉方向 | 暖纸与夜空、纯 SVG 星轨、Kandinsky 色块 | 以 `docs/spec/design/` 定稿为准；落地首屏夜空，工作区保持暖纸 |
 
 ---
 
@@ -275,9 +276,11 @@ AES-256-GCM 加密后存进 `binding` 表，主密钥放环境变量。表里带
 
 1. 前后端契约：已完成，见 `docs/前后端契约.md` 和 `docs/openapi.yaml`
 2. 数据 schema：竞赛、培养方案、推免细则三个 JSON 的字段定义，爬虫组照着产出。字段先以 `packages/rules/src/types.ts` 为准
-3. 规则引擎的输入输出：已完成，类型在 `packages/rules/src/types.ts`，28 个测试在 `packages/rules/tests`
+3. 规则引擎的输入输出：已完成，类型在 `packages/rules/src/types.ts`，当前 53 个测试在 `packages/rules/tests`
 
 ## 附录 B：Agent 出口对比
+
+> 本节保留 12-08 的方案对比作为决策背景；最终采用 Go 后端 Agent（`POST /ai/chat`），不单独提供 TS MCP/CLI 出口。
 
 12 条验收里有一条要求工具能在 Claude Code 或 Cursor 里调通。出口可以是 MCP，也可以是 CLI 加一份 skill。两者都复用 `packages/rules`，区别在接入方式。
 
