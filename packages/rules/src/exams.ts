@@ -36,21 +36,13 @@ export function examStartLabel(course: Pick<CourseRecord, 'examAt' | 'examStartP
   return `${course.examAt}${clock ? ` ${clock}` : ''}`;
 }
 
-export function examPeriodLabel(course: Pick<CourseRecord, 'examStartPeriod' | 'examEndPeriod'>) {
-  if (!course.examStartPeriod) return undefined;
-  return course.examEndPeriod && course.examEndPeriod !== course.examStartPeriod
-    ? `第 ${course.examStartPeriod}–${course.examEndPeriod} 节`
-    : `第 ${course.examStartPeriod} 节`;
-}
-
-/** 距离考试还有多久；用于一天内的精确倒计时。 */
+/** 距离考试还有多久；24 小时内精确到小时/分钟，超过 24 小时只显示天数。 */
 export function formatExamRemaining(startAt: string, now: Date) {
   const diffMinutes = Math.ceil((Date.parse(startAt) - now.getTime()) / 60_000);
   if (diffMinutes <= 0) return '已开考';
-  const days = Math.floor(diffMinutes / 1_440);
-  const hours = Math.floor((diffMinutes % 1_440) / 60);
+  if (diffMinutes >= 1_440) return `还有 ${Math.floor(diffMinutes / 1_440)} 天`;
+  const hours = Math.floor(diffMinutes / 60);
   const minutes = diffMinutes % 60;
-  if (days > 0) return `还有 ${days} 天${hours ? ` ${hours} 小时` : ''}`;
   if (hours > 0) return `还有 ${hours} 小时${minutes ? ` ${minutes} 分钟` : ''}`;
   return `还有 ${minutes} 分钟`;
 }

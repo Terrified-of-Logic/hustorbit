@@ -2,7 +2,7 @@ import { wikiSearch } from './materials';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { ChevronDown, Ellipsis, FileText, PenLine, Sparkles, Trash2 } from 'lucide-react';
-import { DEFAULT_EXPECTED, diffDays, examPeriodLabel, examStartAt, examStartClock, examStartLabel, formatExamRemaining, type CourseRecord, type ReviewItem } from '@hustorbit/rules';
+import { DEFAULT_EXPECTED, diffDays, examStartAt, examStartClock, examStartLabel, formatExamRemaining, type CourseRecord, type ReviewItem } from '@hustorbit/rules';
 import { describeError, type Binding } from '@/app/api';
 import { useApp } from '@/app/store';
 import { cn } from 'cn';
@@ -161,7 +161,6 @@ export function CourseRow({ course, actions, today, now, review, leverage = 0 }:
   const urgent = review && (review.risk === '高' || soon || ((review.room ?? 0) > 0 && review.priority >= 30));
   const examStart = course.examAt ? examStartAt(course) : undefined;
   const examClock = course.examAt ? examStartClock(course.examAt, course.examStartPeriod) : undefined;
-  const examPeriod = examPeriodLabel(course);
   const examRemaining = examStart ? formatExamRemaining(examStart, now) : undefined;
   return <li id={id} tabIndex={-1} className="py-4 first:pt-1 last:pb-1 focus:bg-course-soft">
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -176,7 +175,7 @@ export function CourseRow({ course, actions, today, now, review, leverage = 0 }:
         {soon || urgent ? <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
           {soon ? <span className="text-destructive-ink">
             {days === 0 ? '今天' : days === 1 ? '明天' : `${days} 天后`}{examClock ? ` ${examClock}` : ''} 考试
-            {examRemaining ? ` · ${examRemaining}` : ''}
+            {examRemaining ? `，${examRemaining}` : ''}
           </span> : null}
           {urgent && review ? <span className="text-warning-ink">优先复习</span> : null}
         </p> : null}
@@ -194,8 +193,8 @@ export function CourseRow({ course, actions, today, now, review, leverage = 0 }:
     {expanded ? <div id={`${id}-detail`} className="mt-3 space-y-3 border-t border-line pt-3">
       {metadata ? <p className="meta-zh wrap-anywhere">{metadata}</p> : null}
       {course.examAt ? <p className={soon ? 'text-destructive' : 'text-ink-2'}>
-        考试时间：{examStartLabel(course)}{examPeriod ? `（${examPeriod}）` : ''}
-        {days !== undefined && days < 0 ? '（已结束）' : examRemaining ? ` · ${examRemaining}` : ''}
+        考试时间：{examStartLabel(course)}
+        {days !== undefined && days < 0 ? '（已结束）' : examRemaining ? `，${examRemaining}` : ''}
       </p> : null}
       {course.credits ? <>
         <div className="space-y-1">

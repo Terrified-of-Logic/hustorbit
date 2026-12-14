@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { examPeriodLabel, examStartAt, examStartLabel, formatExamRemaining, reviewDuration, reviewMinutes, type ReviewItem } from '@hustorbit/rules';
+import { examStartAt, examStartLabel, formatExamRemaining, reviewDuration, reviewMinutes, type ReviewItem } from '@hustorbit/rules';
 import { SectionCard } from '@/components/common';
 import { signed } from '@/lib/format';
 import { Input } from '@/components/ui/input';
@@ -41,7 +41,6 @@ export function ReviewPlan({ review, loading, hours, now, onChange }: Props) {
       <ul className="divide-y divide-line-strong">
         {review.map((item) => {
           const examStart = item.course.examAt ? examStartAt(item.course) : undefined;
-          const examPeriod = examPeriodLabel(item.course);
           const examRemaining = examStart ? formatExamRemaining(examStart, now) : undefined;
           return <li key={item.course.id} className="py-3 first:pt-0">
             <div className="flex flex-wrap items-center justify-between gap-x-3">
@@ -63,7 +62,7 @@ export function ReviewPlan({ review, loading, hours, now, onChange }: Props) {
               </span></> : null}
             </p>
             {item.course.examAt ? <p className="mt-1 text-sm text-ink-2 tabular">
-              {examStartLabel(item.course)}{examPeriod ? ` · ${examPeriod}` : ''}{examRemaining ? ` · ${examRemaining}` : ''}
+              {examStartLabel(item.course)}{examRemaining ? `，${examRemaining}` : ''}
             </p> : null}
           </li>
         })}

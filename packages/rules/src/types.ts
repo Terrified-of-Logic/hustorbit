@@ -113,9 +113,8 @@ export interface CourseRecord {
   wikiUrl?: string;
   /** 考试日期（由课表里的 [考试] 条目按学期起始周推算），ISO 日期 */
   examAt?: string;
-  /** 考试开始/结束节次；开考时刻按学校冬/夏令时节次表换算 */
+  /** 考试开始节次；开考时刻按学校冬/夏令时节次表换算 */
   examStartPeriod?: number;
-  examEndPeriod?: number;
   /** 本人预估分（在修课程没出成绩时用于复习规划），0..100 */
   expectedScore?: number;
   difficulty?: Difficulty;

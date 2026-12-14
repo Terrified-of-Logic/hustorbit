@@ -171,7 +171,7 @@ function useBingyanValue() {
     // 冰岩课表里的 [工训] 并成一条，[考试] 并进同名课程，剩下的才是课程本身。
     const regular: CourseFeed['schedule'] = [];
     const training: CourseFeed['schedule'] = [];
-    const examDates = new Map<string, { at: string; startPeriod?: number; endPeriod?: number }>();
+    const examDates = new Map<string, { at: string; startPeriod?: number }>();
     for (const item of data.schedule) {
       if (item.custom) continue;
       const tagged = SCHEDULE_TAG.exec(item.name);
@@ -182,14 +182,14 @@ function useBingyanValue() {
         const lesson = item.lessons?.[0];
         const at = lesson?.weeks?.length ? termDate(data.term?.startDate, lesson.weeks[0], lesson.weekday) : undefined;
         if (at && tagged) examDates.set(courseNameKey(cleanCourseName(tagged[2])), {
-          at, startPeriod: lesson?.startPeriod, endPeriod: lesson?.endPeriod,
+          at, startPeriod: lesson?.startPeriod,
         });
       } else regular.push(item);
     }
     const scheduled = regular.map((item) => {
       const course = toCourse(item, 'in_progress');
       const exam = examDates.get(courseNameKey(course.name));
-      return exam ? { ...course, examAt: exam.at, examStartPeriod: exam.startPeriod, examEndPeriod: exam.endPeriod } : course;
+      return exam ? { ...course, examAt: exam.at, examStartPeriod: exam.startPeriod } : course;
     });
     const trainingCourse: CourseRecord[] = training.length ? [{
       id: `by-training:${data.term?.id ?? ''}:in_progress`, name: '工程实践训练', code: '',
