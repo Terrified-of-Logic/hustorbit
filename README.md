@@ -34,6 +34,13 @@ pnpm check:bundle
 
 完整产品启动方式、数据导入和部署说明见提交仓库的 `README.md`。
 
+## 线上部署
+
+- 当前地址：<https://8.148.13.142/hustorbit/>（子路径部署，HTTPS 复用服务器现有证书）
+- 主机：`aliyun_server`（`8.148.13.142`）；systemd 服务 `hustorbit.service`，Nginx 反向代理，发布目录 `/opt/hustorbit/current`，数据库位于 `/var/lib/hustorbit/hustorbit.db`
+- 发布：产品仓库按提交生成 `/opt/hustorbit/releases/<commit>`，切换 `current` 后重启后端；详细步骤见产品仓库 `README.md` 的「当前生产部署」
+- CI：`.github/workflows/ci.yml` 在 push 和 PR 上运行 typecheck、OpenAPI 生成差异、测试、构建、体积预算与 lint；修改 `docs/openapi.yaml` 后必须运行 `pnpm gen:api` 并提交生成文件
+
 ## PWA 安装与验证
 
 在仓库根目录运行 `pnpm build` 和 `pnpm --filter @hustorbit/web preview`，用 localhost 或 HTTPS 访问。开发模式不注册 Service Worker。根路径部署时将 `apps/web/dist` 整体发布到站点根目录，确保 `/sw.js` 和 `/manifest.webmanifest` 直接返回文件。子路径部署时构建需同时指定 Vite 的 `--base`、`VITE_ROUTER_BASE` 和 `VITE_API_BASE`，安装清单和 Service Worker 随应用路径加载。仅带内容哈希的静态资源适合长期缓存，入口 HTML 和 Service Worker 应允许重新验证。

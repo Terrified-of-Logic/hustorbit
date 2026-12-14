@@ -2,11 +2,12 @@
 
 ## 技术栈
 
-- 前端：React 19、Vite 8、TypeScript、Tailwind CSS 4、shadcn/ui、framer-motion
+- 前端：React 19、Vite 8、TypeScript 7、Tailwind CSS 4、shadcn/ui、TanStack Query、React Hook Form；动效使用 CSS
 - 规则引擎：纯 TypeScript，`packages/rules`
 - 后端：Go、Gin、SQLite
 - AI：Go Agent 调用服务端配置的模型，前端只带 Hustorbit JWT
 - 内容数据：竞赛、培养方案、推免口径以 JSON 导入，前端不重复实现规则
+- 工程：Vitest + Testing Library、Biome、`go test` / `go vet`、GitHub Actions
 
 ## 目录
 
@@ -53,8 +54,11 @@ src/
 
 - `presentCompetition` / `competitionStatus` / `buildPrepTimeline`：整理服务端给出的资格、合适度、理由和倒计时，并倒推备战节点。排序本身由后端 `internal/recommend` 统一计算。
 - `weightedScore` / `whatIf` / `requiredAverage`：加权、推演、目标反推。
+- `estimateScore`：按在修课程学分和复习时长估算提分收益。
 - `curriculumProgress`：按培养方案类别汇总已修、在修、缺口。
 - `reviewPriority` / `courseLeverage`：复习优先级和单科提分影响。
+- `matchCurriculum` / `policyRecords` / `curriculumRecords` / `inferredCurriculumCourses`：培养方案匹配、口径筛选与缺失课程推断，隐藏课程统一走 `/course-dismissals`。
+- `exams.ts`：按学校官方冬/夏令时节次表换算开考时刻；复习规划在冰岩本学期接管时只保留有考试且未开考的课程，24 小时内显示小时/分钟倒计时，超过 24 小时只显示天数。
 
 规则引擎有独立测试，不依赖 React 或网络。
 
@@ -62,9 +66,12 @@ src/
 
 - 登录态存 `localStorage` 的 `hustorbit.token`，启动时用 `GET /me` 恢复。
 - API 请求集中在 `apps/web/src/app/api.ts`，错误统一映射成中文提示。
+- 服务端数据用 TanStack Query 缓存，按路由挂载 Provider；写操作后按资源失效缓存。
+- 登录/注册表单使用 React Hook Form，字段校验复用 `pages/auth-validation.ts` 的 Zod 规则；其余表单仍是受控表单。
 - 页面使用 `PageHeader`、`SectionCard`、`StateBanner`、`EmptyState` 等骨架组件。
 - 落地页首屏是 Three.js 星轨场景；工作区保持暖纸表面，不铺暗色。
 - `prefers-reduced-motion` 下关闭持续动画。
+- 支持 PWA 安装与离线静态资源缓存；API 不进入 Service Worker 缓存。
 
 ### 后端
 
@@ -80,6 +87,7 @@ go run . import-academic ../data/academic/physics-pilot.json
 ```
 
 - 星伴可以按用户授权查询学业页的加权和学分缺口、做指定在修课的分数推演，以及查询原文支持的竞赛认定。备赛草稿使用已核验的官方节点。推演和备赛草稿在对话中确认后保存。
+- `get_course_summary` 合并手动课程与冰岩课程；未连接冰岩时仍会返回手动课程。AI 未连接时不纳入考试日期；缺少课表时提示数据缺失。
 - AI 未配置时，`/ai/chat` 返回 503；其余功能不受影响。
 
 星伴调用 `POST /ai/chat` 时发送 `Accept: application/x-ndjson`。浏览器按行读取 JSON，收到 `delta` 时追加正文，收到 `reset` 时清空当前临时回答。只有 `done.result` 包含最终回答和来源、草稿等信息。若收到 `error` 或连接提前关闭，可重试当前问题。反向代理应关闭该接口的响应缓冲。
@@ -87,11 +95,14 @@ go run . import-academic ../data/academic/physics-pilot.json
 ## 本地命令
 
 ```bash
-cd src
 pnpm install --frozen-lockfile
 pnpm --filter @hustorbit/web dev
 pnpm --filter @hustorbit/web build
 pnpm --filter @hustorbit/rules test
+pnpm test
+pnpm typecheck
+pnpm lint
+pnpm check:bundle
 ```
 
 ```bash
@@ -105,5 +116,6 @@ go vet ./...
 - 随包数据包含 201 条赛事记录及学业演示样本。数据版本和覆盖范围见 [随仓数据说明](data/README.md)。
 - 冰岩连接依赖用户自己的 API Key；未连接时课表、已修、课程搜索和评价不可用。
 - 成绩必须手动录入或 CSV 导入；上游没有成绩字段。
+- 线上部署在子路径 `/hustorbit/`，当前地址与发版步骤见根目录 [README](README.md)。
 
-联调步骤见 [验收记录](docs/qa/README.md)，接口见 [OpenAPI](docs/openapi.yaml)。
+联调与产品验收见[产品说明](https://github.com/Terrified-of-Logic/hustorbit/blob/main/product/README.md)，接口见 [OpenAPI](docs/openapi.yaml)。
