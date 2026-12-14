@@ -397,7 +397,7 @@ function ElectiveRequirement({ group, byCode }: { group: ElectiveGroup; byCode: 
 }
 
 function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; view?: 'analysis' | 'curriculum' }) {
-  const { courses, status, feed, grades, setExpectedScore } = useBingyan();
+  const { courses, dismissed, syncedInProgress, status, feed, grades, setExpectedScore } = useBingyan();
   const { account, api, localData } = useApp();
   const { record } = useProfile();
   const { target: profileTarget } = useSettings();
@@ -424,8 +424,8 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
   const term = currentTerm();
   const semester = record ? Math.max(1, 2 * (Number(term.slice(0, 4)) - record.enrollmentYear) + Number(term[4])) : currentSemester(profile.grade);
   const matched = useMemo(
-    () => matchCurriculum(courses, curriculum, assigned, modules, semester),
-    [courses, curriculum, assigned, modules, semester],
+    () => matchCurriculum(courses, curriculum, assigned, modules, semester, { dismissed, syncedInProgress }),
+    [courses, dismissed, syncedInProgress, curriculum, assigned, modules, semester],
   );
   const model = useMemo<AcademicModel>(() => {
     const matchedForProgress = curriculumRecords(matched, curriculum);

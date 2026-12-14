@@ -14,9 +14,9 @@ import { Label } from '@/components/ui/label';
 
 export function CurriculumMemberships() {
   const { details, curriculum, modules, memberships, assigned, assign } = useAcademicCatalog();
-  const { courses: records } = useBingyan();
+  const { courses: records, dismissed, syncedInProgress } = useBingyan();
   const { record } = useProfile();
-  const courses = matchCurriculum(records, curriculum, assigned, modules, semesterOfEnrollment(record?.enrollmentYear));
+  const courses = matchCurriculum(records, curriculum, assigned, modules, semesterOfEnrollment(record?.enrollmentYear), { dismissed, syncedInProgress });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<string>();
   const pending = courses.filter((course) => !course.moduleId);

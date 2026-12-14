@@ -57,6 +57,26 @@ describe('matchCurriculum', () => {
     const synced = course({ id: 'm2', code: 'M2', name: '数据结构', status: 'in_progress', score: null, source: 'bingyan' });
     const matched = matchCurriculum([synced], curriculum(), undefined, undefined, 3);
     expect(matched.filter((item) => item.status === 'in_progress').map((item) => item.code)).toEqual(['M2']);
+    // 仅本学期被冰岩覆盖，早学期的推断已修课仍保留。
+    expect(matched.filter((item) => item.assumed).map((item) => [item.code, item.status])).toEqual([
+      ['M1', 'completed'],
+      ['M5', 'completed'],
+    ]);
+  });
+
+  it('隐藏的推断课程不再出现；冰岩本学期已接管时隐藏后也不补推断', () => {
+    const dismissed = new Set(['cur-assumed:M2']);
+    const matched = matchCurriculum([], curriculum(), undefined, undefined, 3, { dismissed });
+    expect(matched.map((item) => item.code)).not.toContain('M2');
+    expect(matched.filter((item) => item.status === 'in_progress').map((item) => item.code)).toEqual(['M3', 'M4']);
+
+    const takeover = matchCurriculum([], curriculum(), undefined, undefined, 3, {
+      dismissed: new Set(['cur-assumed:M2']), syncedInProgress: true,
+    });
+    expect(takeover.map((item) => [item.code, item.status])).toEqual([
+      ['M1', 'completed'],
+      ['M5', 'completed'],
+    ]);
   });
 });
 

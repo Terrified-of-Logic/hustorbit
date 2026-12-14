@@ -171,7 +171,7 @@ function useBingyanValue() {
     // 冰岩课表里的 [工训] 并成一条，[考试] 并进同名课程，剩下的才是课程本身。
     const regular: CourseFeed['schedule'] = [];
     const training: CourseFeed['schedule'] = [];
-    const examDates = new Map<string, string>();
+    const examDates = new Map<string, { at: string; startPeriod?: number; endPeriod?: number }>();
     for (const item of data.schedule) {
       if (item.custom) continue;
       const tagged = SCHEDULE_TAG.exec(item.name);
@@ -181,13 +181,15 @@ function useBingyanValue() {
         // 上游只给周次和星期几，考试日期按学期起始日换算。
         const lesson = item.lessons?.[0];
         const at = lesson?.weeks?.length ? termDate(data.term?.startDate, lesson.weeks[0], lesson.weekday) : undefined;
-        if (at && tagged) examDates.set(courseNameKey(cleanCourseName(tagged[2])), at);
+        if (at && tagged) examDates.set(courseNameKey(cleanCourseName(tagged[2])), {
+          at, startPeriod: lesson?.startPeriod, endPeriod: lesson?.endPeriod,
+        });
       } else regular.push(item);
     }
     const scheduled = regular.map((item) => {
       const course = toCourse(item, 'in_progress');
-      const examAt = examDates.get(courseNameKey(course.name));
-      return examAt ? { ...course, examAt } : course;
+      const exam = examDates.get(courseNameKey(course.name));
+      return exam ? { ...course, examAt: exam.at, examStartPeriod: exam.startPeriod, examEndPeriod: exam.endPeriod } : course;
     });
     const trainingCourse: CourseRecord[] = training.length ? [{
       id: `by-training:${data.term?.id ?? ''}:in_progress`, name: '工程实践训练', code: '',
@@ -197,6 +199,8 @@ function useBingyanValue() {
     }] : [];
     return [...scheduled, ...trainingCourse, ...data.completed.map((course) => toCourse(course, 'completed'))];
   }, [feed.data, profileRecord?.enrollmentYear]);
+  // 是否已有冰岩本学期在修课程：用于“本学期被冰岩接管”的判断，不能受隐藏操作影响。
+  const syncedInProgress = syncedCourses.some((course) => course.status === 'in_progress');
   const courses = useMemo(() => {
     const confirmed = (grades.data?.items ?? []).map((grade): CourseRecord => ({
       id: grade.id, gradeId: grade.id, syncedId: grade.courseId, code: grade.courseCode ?? '',
@@ -240,7 +244,7 @@ function useBingyanValue() {
       });
       void invalidateResources('/courses', '/home');
     },
-    feed, grades, draftCourses, terms, termId, setTermId: app.setTermId,
+    dismissed, syncedInProgress, feed, grades, draftCourses, terms, termId, setTermId: app.setTermId,
   };
 }
 

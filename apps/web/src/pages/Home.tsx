@@ -73,7 +73,7 @@ export function HomePage() {
   const { api, account, target, recommendationScope } = useApp();
   const { record } = useProfile();
   const catalog = useData();
-  const { courses, status, updatedAt, feed, draftCourses, grades } = useBingyan();
+  const { courses, dismissed, syncedInProgress, status, updatedAt, feed, draftCourses, grades } = useBingyan();
   const home = useResource<HomeData>(api, '/home', recommendationScope);
   const hidden = useResource<{ items: string[] }>(api, account ? '/recommendations/hidden' : null, recommendationScope);
   const [error, setError] = useState('');
@@ -83,7 +83,7 @@ export function HomePage() {
   const competitions = cards.filter((card) => card.type === 'competition');
   const { policy, published, curriculum, assigned, modules, precision } = useAcademicCatalog();
   const { matched, current, weighted, composite } = useMemo(() => {
-    const matched = matchCurriculum(courses, curriculum, assigned, modules, semesterOfEnrollment(record?.enrollmentYear));
+    const matched = matchCurriculum(courses, curriculum, assigned, modules, semesterOfEnrollment(record?.enrollmentYear), { dismissed, syncedInProgress });
     const bonus = bonusTotal(readParticipated(account?.id));
     const counted = policyRecords(matched, published, record?.enrollmentYear);
     const weighted = weightedScore(counted, policy);
@@ -93,7 +93,7 @@ export function HomePage() {
       weighted,
       composite: compositeScore(weighted.weighted, bonus),
     };
-  }, [courses, curriculum, assigned, modules, record?.enrollmentYear, account?.id, published, policy]);
+  }, [courses, dismissed, syncedInProgress, curriculum, assigned, modules, record?.enrollmentYear, account?.id, published, policy]);
   const groups = materialGroups(current, status === 'connected');
   const courseLoading = feed.loading || draftCourses.loading || grades.loading;
   const courseError = feed.error ?? draftCourses.error ?? grades.error;

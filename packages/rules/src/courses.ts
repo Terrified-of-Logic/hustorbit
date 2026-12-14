@@ -1,4 +1,5 @@
 import { diffDays } from './date';
+import { examStartAt } from './exams';
 import type { AdmissionPolicy, CourseRecord } from './types';
 
 export type RiskLevel = '高' | '中' | '低';
@@ -24,6 +25,10 @@ export interface ReviewOptions {
   /** 用目标加权作单科复习参考 */
   target?: number;
   today?: string;
+  /** 当前时刻；用于判断今天考试是否已经开考 */
+  now?: Date;
+  /** 冰岩本学期课程已接管时，只安排有 [考试] 且尚未开考的课程 */
+  examMode?: boolean;
   term?: string;
   weeklyHours?: number;
   improveCourses?: string[];
@@ -128,7 +133,8 @@ export function reviewPriority(
   policy: AdmissionPolicy,
   options: ReviewOptions = {},
 ): ReviewItem[] {
-  const today = options.today ?? new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date());
+  const now = options.now ?? new Date();
+  const today = options.today ?? new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(now);
   const target = options.target ?? DEFAULT_EXPECTED;
   const focus = new Set(options.improveCourses?.map(courseKey));
   const active = countedCourses(courses, policy).filter((course) =>
@@ -136,8 +142,17 @@ export function reviewPriority(
     (!options.term || !course.term || !/^\d{4}[12]$/.test(course.term) || course.term === options.term));
   // 有实际在修记录时，推断课程只有在用户填过预估分后才分配时间。
   const hasActual = active.some((course) => !course.assumed);
-  const list = active.filter((course) => (!course.examAt || course.examAt.slice(0, 10) > today) &&
-    (!hasActual || !course.assumed || course.expectedScore != null));
+  const list = active.filter((course) => {
+    if (options.examMode) {
+      if (!course.examAt) return false;
+      const startAt = examStartAt(course);
+      if (!startAt) return course.examAt.slice(0, 10) >= today;
+      if (Date.parse(startAt) <= now.getTime()) return false;
+    } else if (course.examAt && course.examAt.slice(0, 10) <= today) {
+      return false;
+    }
+    return !hasActual || !course.assumed || course.expectedScore != null;
+  });
   if (!list.length) return [];
   const totalCredits = list.reduce((sum, course) => sum + course.credits, 0);
   const ranked = list.map((course) => {
@@ -146,13 +161,21 @@ export function reviewPriority(
     const room = estimate === null ? null : Math.max(0, target - estimate);
     const scoreGap = estimate === null ? null : Number((estimate - target).toFixed(1));
     const risk = riskOf(course);
+    const examStart = options.examMode ? examStartAt(course) : undefined;
+    const minutesToExam = examStart ? (Date.parse(examStart) - now.getTime()) / 60_000 : undefined;
     const daysToExam = course.examAt ? diffDays(course.examAt.slice(0, 10), today) : undefined;
-    const soon = daysToExam !== undefined && daysToExam > 0 && daysToExam <= 7;
+    const soon = options.examMode && minutesToExam !== undefined
+      ? minutesToExam > 0 && minutesToExam <= 7 * 1_440
+      : daysToExam !== undefined && daysToExam > 0 && daysToExam <= 7;
     const preferred = focus.has(courseKey(course.name));
     // 保留按学分分配的基础复习量，限制分差加成，避免一门低分课挤掉其余课。
     const gap = Math.min(room ?? 0, 20) / 10;
     const riskBoost = risk === '高' ? 1 : risk === '中' ? 0.5 : 0;
-    const urgency = soon ? (8 - daysToExam) / 7 : 0;
+    const urgency = soon
+      ? daysToExam === 0 && minutesToExam !== undefined
+        ? Math.max(0, 1 - minutesToExam / (7 * 1_440))
+        : (8 - Math.max(0, daysToExam ?? 0)) / 7
+      : 0;
     const value = weight * (1 + gap + riskBoost + (preferred ? 0.5 : 0)) * (1 + urgency);
     const reason = [
       `${course.credits} 学分`,
@@ -160,7 +183,8 @@ export function reviewPriority(
       estimate === null ? '' : `预估 ${estimate} 分`,
       risk && risk !== '低' ? `${risk}风险` : '',
       preferred ? '想提升的课程' : '',
-      daysToExam === 1 ? '明天考试' : soon ? `${daysToExam} 天后考试` : '',
+      daysToExam === 0 && options.examMode ? '今天考试'
+        : daysToExam === 1 ? '明天考试' : soon ? `${daysToExam} 天后考试` : '',
     ].filter(Boolean).join(' ');
     return { course, weight, estimate, room, gap: scoreGap, risk, daysToExam, value, reason };
   }).sort((a, b) => b.value - a.value || b.course.credits - a.course.credits || a.course.id.localeCompare(b.course.id));

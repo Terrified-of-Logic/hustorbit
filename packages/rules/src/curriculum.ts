@@ -149,12 +149,20 @@ export function inferredCurriculumCourses(curriculum: Curriculum, semester: numb
   return inferred;
 }
 
+export interface MatchCurriculumOptions {
+  /** 被用户隐藏的课程 id（冰岩/手动/培养方案推断等） */
+  dismissed?: ReadonlySet<string>;
+  /** 冰岩原始课表是否存在本学期在修课程；即使这些课被隐藏，也不再用培养方案补在修 */
+  syncedInProgress?: boolean;
+}
+
 export function matchCurriculum(
   courses: CourseRecord[],
   curriculum: Curriculum,
   assigned?: Map<string, string>,
   modules?: Map<string, CourseCategory>,
   semester?: number,
+  options: MatchCurriculumOptions = {},
 ): CourseRecord[] {
   const records: CourseRecord[] = courses.map((record): CourseRecord => {
     const matched = findCurriculumCourse(curriculum, record.name, record.code) ?? matchTimetableCourse(record, curriculum);
@@ -179,16 +187,17 @@ export function matchCurriculum(
       creditSource: useCredits ? 'curriculum' : record.creditSource,
       creditStatus: useCredits ? 'confirmed' : record.creditStatus,
     };
-  });
+  }).filter((record) => !options.dismissed?.has(record.id));
   if (!semester) return records;
   // 冰岩已经同步出在修课程时，在修以同步结果为准，不再按培养方案推断；
   // 推断只补早学期的已修课程。
-  const syncedInProgress = courses.some((course) => course.status === 'in_progress' && course.source === 'bingyan');
+  const syncedInProgress = options.syncedInProgress ?? courses.some((course) => course.status === 'in_progress' && course.source === 'bingyan');
   // 早学期课按已修、当前学期课按在修补上，已有同名/同代码记录的不重复加。
   const knownCodes = new Set(records.map((course) => course.code).filter(Boolean));
   const knownNames = new Set(records.map((course) => normalizedName(course.name)));
   for (const course of inferredCurriculumCourses(curriculum, semester)) {
     if (syncedInProgress && course.status === 'in_progress') continue;
+    if (options.dismissed?.has(course.id)) continue;
     if ((course.code && knownCodes.has(course.code)) || knownNames.has(normalizedName(course.name))) continue;
     records.push(course);
   }

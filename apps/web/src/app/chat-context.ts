@@ -16,13 +16,13 @@ import { semesterOfEnrollment, useApp } from './store';
 export function useAgentContext(enabled = true) {
   const { api, account, profile, target, profileRecord, consent, personalization, recommendationScope } = useApp();
   const { policy, curriculum, published, assigned, modules, details, policies, general, memberships } = useAcademicCatalog();
-  const { courses, grades, draftCourses, feed } = useBingyan();
+  const { courses, dismissed, syncedInProgress, grades, draftCourses, feed } = useBingyan();
   const list = useResource<CompetitionList>(api, account ? '/competitions' : null, recommendationScope);
 
   return useMemo(() => {
     const preset = Boolean(profile && list.data);
     if (!enabled) return { preset, academic: undefined };
-    const matched = matchCurriculum(courses, curriculum, assigned, modules, semesterOfEnrollment(profileRecord?.enrollmentYear));
+    const matched = matchCurriculum(courses, curriculum, assigned, modules, semesterOfEnrollment(profileRecord?.enrollmentYear), { dismissed, syncedInProgress });
     const counted = policyRecords(matched, published, profileRecord?.enrollmentYear);
     const weighted = weightedScore(counted, policy);
 
@@ -61,7 +61,7 @@ export function useAgentContext(enabled = true) {
       }
     }
     return { preset, academic };
-  }, [enabled, profile, profileRecord?.enrollmentYear, target, courses, list.data, curriculum, policy, published, assigned, modules,
+  }, [enabled, profile, profileRecord?.enrollmentYear, target, courses, dismissed, syncedInProgress, list.data, curriculum, policy, published, assigned, modules,
     personalization, consent, grades.data, grades.loading, policies.loading, policies.error, general.data,
     details.data, details.loading, memberships.loading, memberships.error, draftCourses.data, draftCourses.loading, feed.loading, feed.error]);
 }
