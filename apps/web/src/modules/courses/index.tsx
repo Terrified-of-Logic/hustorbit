@@ -380,7 +380,7 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
           <SheetDescription className="sr-only">课程评价与资料</SheetDescription>
         </SheetHeader>
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
-          {resource ? <CourseResources key={`${resource.id}:${resource.mode}`} id={resource.id} mode={resource.mode} /> : null}
+          {resource ? <CourseResources key={`${resource.id}:${resource.mode}`} id={resource.id} manual={resource.manual} mode={resource.mode} /> : null}
         </div>
       </SheetContent>
     </Sheet>

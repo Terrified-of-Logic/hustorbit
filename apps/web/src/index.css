@@ -1277,26 +1277,19 @@ html.landing-scroll::-webkit-scrollbar {
 }
 
 /* ---- 星伴独立页 ---- */
-/* 星伴页整页锁定：滚轮和触摸只作用在对话记录里，文档本身不滚。 */
-html.chat-locked,
-html.chat-locked body {
-  height: 100%;
-  overflow: hidden;
-  overscroll-behavior: none;
-}
+/* 独立对话占据视口，历史列表与消息分别滚动。 */
+html.chat-locked { scrollbar-gutter: auto; }
+.workspace-canvas-chat > .site-art { display: none; }
 
-/* 星伴是全站唯一豁免：不跟内容最大宽度，铺满屏幕。 */
-.chat-bleed {
-  /* 星伴页固定在一屏内：不出现浏览器滚动条，滚动只发生在对话记录里 */
+.workspace-main.chat-bleed {
   display: flex;
   flex-direction: column;
   width: 100%;
   max-width: none;
-  height: calc(100dvh - 65px);
-  max-height: calc(100dvh - 65px);
+  min-height: 0;
+  height: 100dvh;
   overflow: hidden;
-  padding-block: clamp(16px, 2vw, 28px) 20px;
-  padding-inline: 0 var(--site-gutter);
+  padding: 0;
 }
 
 .chat-bleed > div {
@@ -1306,7 +1299,6 @@ html.chat-locked body {
 
 .chat-workspace {
   display: grid;
-  gap: 20px;
   grid-template-columns: 260px minmax(0, 1fr);
   align-items: stretch;
   height: 100%;
@@ -1316,51 +1308,39 @@ html.chat-locked body {
 .chat-sidebar {
   display: none;
   flex-direction: column;
-  gap: 2px;
-  align-self: stretch;
-  height: auto;
   min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  padding: 14px 12px;
-  border: 0;
-  border-right: 1px solid color-mix(in srgb, var(--line) 70%, var(--paper));
-  background: var(--card);
+  gap: 2px;
+  overflow: hidden auto;
+  padding: 16px 18px;
+  border-right: 1px solid #ded9cf;
+  background: #f4f1eb;
 }
 
-.chat-sidebar-current {
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  background: var(--paper-2);
-  color: var(--ink-2);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.chat-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
 }
+.chat-brand button[aria-expanded="true"]:not(:hover) { color: var(--ink-2); background: transparent; }
+.chat-panel-page .dashboard-panel-header .chat-create { border-radius: 6px; background: #f2eee6; }
+.chat-panel-page .dashboard-panel-header .chat-create:hover { background: #e7e1d6; }
+.chat-brand img { width: 40px; height: 40px; }
+.chat-brand span { font-size: 20px; gap: 8px; }
 
-.chat-sidebar-list {
-  display: grid;
-  gap: 8px;
-  color: var(--ink-2);
-  font-size: 14px;
-  line-height: 1.5;
+.chat-sidebar .chat-new-chat {
+  width: 100%;
+  height: 44px;
+  border: 1px solid #d4cec2;
+  background: #fffefa;
 }
-
+.chat-sidebar .chat-new-chat:hover { background: var(--paper); }
 .chat-sidebar-footer {
   display: grid;
   gap: 8px;
   margin-top: auto;
   padding-top: 12px;
-  border-top: 1px solid var(--line);
-}
-
-/* 星伴独立页：参考对话产品的会话栏与输入卡 */
-.chat-new-chat {
-  width: 100%;
-  height: 44px;
-  justify-content: center;
-  gap: 8px;
-  background: var(--card);
+  border-top: 1px solid #d9d3c9;
 }
 
 .chat-sidebar-section {
@@ -1394,16 +1374,6 @@ html.chat-locked body {
 
 .chat-sidebar-item {
   font-weight: 500;
-}
-
-.chat-sidebar-item:hover {
-  background: var(--paper);
-}
-
-.chat-sidebar-item-active,
-.chat-sidebar-item-active:hover {
-  background: color-mix(in srgb, var(--warning) 14%, transparent);
-  color: var(--ink);
 }
 
 .chat-sidebar-user {
@@ -1454,15 +1424,19 @@ html.chat-locked body {
 
 .chat-composer-page {
   display: flex;
-  flex-direction: column;
+  align-items: flex-end;
+  flex: none;
   gap: 8px;
-  padding: 10px 12px 8px;
-  border: 1px solid color-mix(in srgb, var(--line) 70%, var(--ink));
-  background: var(--card);
+  padding: 8px 8px 8px 18px;
+  border: 1px solid #c7bcad;
+  border-radius: 16px;
+  background: white;
 }
 
 /* 编辑态：卡片略大、留白更多，按钮排在右下 */
 .chat-composer-page.is-editing {
+  flex-direction: column;
+  align-items: stretch;
   padding: 14px 16px 12px;
 }
 
@@ -1484,9 +1458,15 @@ html.chat-locked body {
 /* 左侧没有提示时，按钮组也贴右；有「编辑后发送为新消息」时提示在左、按钮在右 */
 .chat-composer-actions > div:last-child { margin-left: auto; }
 
-.chat-round {
-  border-radius: 0;
+.chat-composer-page:focus-within { border-color: var(--line-strong); }
+.chat-composer-page textarea {
+  min-height: 44px;
+  padding: 8px 0;
+  font-size: 16px;
+  line-height: 28px;
 }
+.chat-panel-page .chat-composer-page .chat-round { border-radius: 10px; }
+.chat-composer-page button[type="submit"]:disabled { opacity: .78; }
 
 .chat-disclaimer {
   text-align: center;
@@ -1508,38 +1488,94 @@ html.chat-locked body {
   flex: 1;
   height: auto;
   min-height: 0;
-  /* 独立页整体是一张卡片：靠底色和纸面分层 */
+  container-type: size;
   border: 0;
-  background: var(--card);
+  background: #fdfcf9;
   box-shadow: none;
   overflow: hidden;
 }
 
 /* 全宽摆开之后，正文与输入区收在一条可读宽度里，两侧留白 */
 .chat-panel-page .chat-panel-content {
-  padding-inline: clamp(16px, 3vw, 32px);
+  padding: 16px clamp(16px, 3vw, 32px);
 }
 
-.chat-panel-page form {
-  width: 100%;
-  max-width: 920px;
-  margin-inline: auto;
-}
-
+.chat-panel-page form,
 .chat-panel-page .chat-transcript > * {
   width: 100%;
-  max-width: 920px;
+  max-width: 740px;
   margin-inline: auto;
 }
 
+.chat-panel-page .dashboard-panel-header {
+  padding: 12px 24px;
+  background: transparent;
+  border: 0;
+  min-height: 64px;
+}
 
-/* 用户提问：右侧圆角气泡 */
+.chat-panel-page.chat-welcome {
+  background-image: linear-gradient(#64513708 1px, transparent 1px), linear-gradient(90deg,#64513708 1px,transparent 1px);
+  background-size: 24px 24px;
+}
+.chat-welcome .chat-panel-content { gap: 20px; overflow-y: auto; }
+.chat-welcome .chat-transcript { display: none; }
+.chat-greeting {
+  margin-top: auto;
+  text-align: center;
+  font-size: clamp(24px, 3vw, 30px);
+  font-weight: 500;
+  letter-spacing: .04em;
+  line-height: 1.5;
+}
+.chat-greeting svg {
+  width: 42px;
+  height: 42px;
+  stroke-width: 1.4;
+  color: var(--warning-ink);
+  margin: 0 auto 18px;
+}
+.chat-prompts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: auto;
+  padding-bottom: 4cqh;
+}
+.chat-panel-page .chat-prompts button {
+  background: #f3efe7;
+  border-radius: 8px;
+  height: 42px;
+  padding-inline: 18px;
+  gap: 8px;
+}
+.chat-panel-page .chat-prompts button:hover { background: #e7e1d6; }
+.chat-prompts button::before { font-size: 11px; }
+.chat-prompts [data-prompt="weighted"]::before { content: "■"; color: var(--course); }
+.chat-prompts [data-prompt="competitions"]::before { content: "▲"; color: var(--competition); }
+.chat-prompts [data-prompt="review"]::before { content: "●"; color: var(--academic); }
+
 .chat-user-bubble {
-  max-width: min(680px, 92%);
-  padding: 10px 14px;
-  background: color-mix(in srgb, var(--competition) 9%, var(--card));
+  max-width: min(680px, 86%);
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--paper);
   color: var(--ink);
   line-height: 1.7;
+}
+.chat-panel-page .chat-sources { padding: 0; }
+.chat-panel-page .chat-sources a {
+  display: inline-block;
+  padding: 8px 12px;
+  border-left: 2px solid #ab8146;
+  border-radius: 4px;
+  background: #f3efe7;
+  text-decoration: none;
+}
+.chat-panel-page .chat-sources a:hover { text-decoration: underline; }
+@media (hover: hover) and (pointer: fine) {
+  .chat-message-in:not(:hover, :focus-within) .chat-user-tools { opacity: 0; }
 }
 
 /* 会话条目行：悬停/激活时露出管理按钮 */
@@ -1560,18 +1596,9 @@ html.chat-locked body {
   cursor: pointer;
 }
 
-.chat-sidebar-row.is-active .chat-sidebar-item {
-  background: color-mix(in srgb, var(--competition) 9%, var(--card));
-  color: var(--ink);
-}
-
-.chat-sidebar-row:hover .chat-sidebar-item {
-  background: color-mix(in srgb, var(--ink) 6%, transparent);
-}
-
-.chat-sidebar-row.is-active:hover .chat-sidebar-item {
-  background: color-mix(in srgb, var(--competition) 13%, var(--card));
-}
+.chat-sidebar .chat-sidebar-row, .chat-sidebar .chat-new-chat { border-radius: 6px; }
+.chat-sidebar-row:hover { background: #eeeae2; }
+.chat-sidebar-row.is-active { background: #e7e1d6; color: var(--ink); }
 
 .chat-sidebar-more {
   opacity: 0;
@@ -1610,27 +1637,29 @@ html.chat-locked body {
   }
 
   .chat-locked .site-mobile-nav { position: static; flex: none; }
-  .chat-bleed { flex: 1; min-height: 0; height: auto; max-height: none; padding: 8px; }
+  .workspace-main.chat-bleed { flex: 1; height: auto; }
   .chat-workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-  .chat-panel-page .dashboard-panel-header { padding: 6px 12px; }
-  .chat-panel-page .chat-panel-content { padding: 8px 12px; gap: 4px; }
+  .chat-panel-page .dashboard-panel-header { padding: 8px 12px; }
+  .chat-panel-page .chat-panel-content { padding: 8px 16px; }
+  .chat-panel-page.chat-welcome .chat-panel-content { gap: 16px; }
+  .chat-greeting svg { width: 32px; height: 32px; }
+  .chat-prompts { gap: 4px; }
+  .chat-panel-page .chat-prompts button { padding-inline: 11px; gap: 4px; }
   .chat-transcript { scrollbar-gutter: auto; }
-  .chat-composer-page, .chat-composer-page.is-editing { padding: 8px; gap: 4px; }
+  .chat-composer-page { padding: 8px 6px 8px 14px; gap: 4px; }
+  .chat-composer-page.is-editing { padding: 8px; }
   .chat-composer-actions, .chat-composer-actions > div { gap: 4px; }
   .chat-composer-actions > div:first-child .chat-round { padding-inline: 6px; }
   .chat-composer-actions > div:last-child { flex: none; }
 }
 
 @media (width < 64rem) and (height < 500px) {
-  .chat-locked .site-canvas > header .site-width { height: 44px; }
-  .chat-panel-page .dashboard-panel-header { padding-block: 2px; }
+  .chat-panel-page .dashboard-panel-header { padding-block: 2px; min-height: 48px; }
   .chat-composer-page textarea { min-height: 36px; max-height: 64px; }
 }
 
 /* 软键盘打开时给记录和发送栏让出空间。 */
 @media (width < 64rem) {
-  .mobile-keyboard.chat-locked .site-canvas > header { display: none; }
-  .mobile-keyboard .chat-panel-page { container-type: size; }
   @container (height < 220px) {
     .chat-panel-page .dashboard-panel-header, .chat-disclaimer { display: none; }
     .chat-panel-page .chat-panel-content { overflow-y: auto; }
@@ -1639,6 +1668,18 @@ html.chat-locked body {
     min-height: 36px;
     max-height: min(144px, calc(var(--visible-height) * 0.22));
   }
+}
+
+@container (height < 520px) {
+  .chat-greeting { display: none; }
+  .chat-welcome .chat-composer-page { margin-top: auto; }
+}
+@container (height < 350px) {
+  .chat-prompts, .chat-disclaimer { display: none; }
+}
+@media (width >= 64rem) {
+  .chat-workspace.is-collapsed { grid-template-columns: minmax(0, 1fr); }
+  .chat-workspace.is-collapsed > .chat-sidebar { display: none; }
 }
 
 /* ---- 首页星伴入口卡片 ---- */
@@ -2181,10 +2222,7 @@ details[open]::details-content {
   .workspace-sidebar:has(:focus-visible) { width: var(--workspace-sidebar-expanded); }
   .workspace-sidebar:hover .workspace-sidebar-label,
   .workspace-sidebar:has(:focus-visible) .workspace-sidebar-label { opacity: 1; }
-  .workspace-main.chat-bleed {
-    height: 100dvh;
-    max-height: 100dvh;
-  }
+
 }
 
 /* ---- 手机端：卡片统一用圆角矩形（桌面端保持直角） ---- */
@@ -2192,6 +2230,7 @@ details[open]::details-content {
   :is([data-slot='card'], .border.bg-card, .dashboard-panel, .panel-box) {
     border-radius: 12px;
   }
+  .chat-workspace .chat-panel-page { border-radius: 0; }
   /* 弹层也跟着卡片走圆角 */
   :is([data-slot='sheet-content'], [data-slot='dialog-content']) {
     border-radius: 12px;

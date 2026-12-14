@@ -9,8 +9,9 @@
     "preview": "vite preview",
     "mock:api": "node scripts/mock-api.mjs",
     "typecheck": "tsc -b",
-    "test": "vitest run",
+    "test": "vitest run && node --test scripts/materials.test.mjs",
     "test:watch": "vitest",
+    "test:materials": "node --test scripts/materials.test.mjs",
     "lint": "biome lint . --reporter=summary",
     "check:bundle": "node scripts/check-bundle.mjs",
     "check:type": "node scripts/check-typography.mjs"

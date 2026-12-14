@@ -13,6 +13,7 @@ import { ConfirmDialog } from '@/components/common';
 import { Textarea } from '@/components/ui/textarea';
 
 const ChatMarkdown = lazy(() => import('./ChatMarkdown'));
+const promptLabels = { weighted: '算算加权', competitions: '找比赛', review: '安排复习' };
 const QUICK_PROMPTS = ['近期有什么比赛可以报名？', '怎么核对推免规则？'];
 
 function isWebLink(value: string) {
@@ -38,6 +39,19 @@ export function ChatPanel({ modal = false, onExpand, page = false, pageActions, 
   const headingID = useId();
   const starterPrompts = preset ? PRESET_QUESTIONS : QUICK_PROMPTS.map((question) => ({ question, id: undefined }));
   const prompts = guideProfile ? [{ question: '帮我完善个人资料', id: undefined }, ...starterPrompts] : starterPrompts;
+  const empty = !messages.length && !restored.loading && !restored.error && !pending && !error;
+  const welcome = page && empty;
+  const initialTop = useRef<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    const form = composer.current?.form;
+    if (welcome || !form || initialTop.current === undefined) return;
+    const offset = initialTop.current - form.getBoundingClientRect().top;
+    initialTop.current = undefined;
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      form.animate([{ transform: `translateY(${offset}px)` }, { transform: 'none' }],
+        { duration: 220, easing: 'ease-out' });
+    }
+  }, [welcome]);
   const followLatest = useRef(true);
   const streaming = messages.some((message) => message.streaming);
   const scrollToLatest = useCallback(() => {
@@ -56,6 +70,7 @@ export function ChatPanel({ modal = false, onExpand, page = false, pageActions, 
       enterChat?.();
       return;
     }
+    if (welcome) initialTop.current = composer.current?.form?.getBoundingClientRect().top;
     submit(academic);
     if (editing) {
       setInput(draftBeforeEdit);
@@ -85,7 +100,7 @@ export function ChatPanel({ modal = false, onExpand, page = false, pageActions, 
 
   return (
     <section aria-labelledby={headingID} data-accent="star" onClick={openChat}
-      className={cn('dashboard-panel chat-panel', modal && 'chat-panel-full', className, !page && !modal && 'cursor-pointer')}>
+      className={cn('dashboard-panel chat-panel', modal && 'chat-panel-full', welcome && 'chat-welcome', className, !page && !modal && 'cursor-pointer')}>
       <header className="dashboard-panel-header">
         <h2 id={headingID} className="flex min-w-0 items-center gap-2 text-base font-semibold">
           <Sparkles aria-hidden className="size-4 shrink-0" style={{ color: 'var(--warning-ink)' }} />星伴
@@ -115,6 +130,7 @@ export function ChatPanel({ modal = false, onExpand, page = false, pageActions, 
         description="当前对话的全部消息和未发送的草稿将被清除，清除后无法恢复。"
         busy={clearing || !canSend} onCancel={() => { if (!clearing) setClearTarget(null); }} onConfirm={confirmClear} />
       <div className="chat-panel-content">
+        {welcome ? <h1 className="chat-greeting"><Sparkles aria-hidden />今天想聊点什么？</h1> : null}
         <div ref={transcript} role="log" aria-label="对话记录" aria-live="polite" aria-busy={pending} className="chat-transcript"
           onScroll={({ currentTarget: el }) => {
             followLatest.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
@@ -124,7 +140,7 @@ export function ChatPanel({ modal = false, onExpand, page = false, pageActions, 
             {restored.error} <Button variant="outline" size="sm" onClick={restored.reload}>重试</Button>{' '}
             <Button variant="ghost" size="sm" onClick={startNew}>新对话</Button>
           </p> : null}
-          {!messages.length && !restored.loading && !restored.error ? (
+          {empty && !page ? (
             <div className="space-y-3 py-1">
               <div className="flex flex-wrap gap-2">
                 {prompts.map(({ question }) => (
@@ -147,7 +163,7 @@ export function ChatPanel({ modal = false, onExpand, page = false, pageActions, 
                   </Suspense>
                 ) : <p className="whitespace-pre-wrap wrap-break-word">{content}</p>}
               </div>
-              {page && role === 'assistant' && !writing ? <div className="flex items-center gap-1 pt-1">
+              {page && role === 'assistant' && !writing ? <div className="order-last flex items-center gap-1 pt-1">
                 <Button type="button" variant="ghost" size="icon-sm" aria-label="复制回答"
                   onClick={() => void navigator.clipboard?.writeText(String(content))}><Copy aria-hidden className="size-4" /></Button>
                 <Button type="button" variant="ghost" size="icon-sm" aria-label="重新生成" title="重新生成"
@@ -156,7 +172,7 @@ export function ChatPanel({ modal = false, onExpand, page = false, pageActions, 
                   <Sparkles aria-hidden className="size-4" />
                 </Button>
               </div> : null}
-              {page && role === 'user' ? <div className="flex items-center gap-1 pt-1">
+              {page && role === 'user' ? <div className="chat-user-tools flex items-center gap-1 pt-1">
                 <Button type="button" variant="ghost" size="icon-sm" aria-label="复制提问"
                   onClick={() => void navigator.clipboard?.writeText(String(content))}><Copy aria-hidden className="size-4" /></Button>
                 <Button type="button" variant="ghost" size="icon-sm" aria-label="编辑后重发" disabled={!canSend || editing}
@@ -164,9 +180,9 @@ export function ChatPanel({ modal = false, onExpand, page = false, pageActions, 
                   <Pencil aria-hidden className="size-4" />
                 </Button>
               </div> : null}
-              {sources?.some(({ url }) => isWebLink(url)) ? <ul aria-label="回答来源" className="space-y-1 pl-2 text-sm text-ink-2">
+              {sources?.some(({ url }) => isWebLink(url)) ? <ul aria-label="回答来源" className="chat-sources space-y-1 pl-2 text-sm text-ink-2">
                 {sources.filter(({ url }) => isWebLink(url)).map(({ title, url }) => (
-                  <li key={url}><a href={url} target="_blank" rel="noreferrer" className="underline underline-offset-4">{title || '查看来源'}</a></li>
+                  <li key={url}><a href={url} target="_blank" rel="noreferrer" className="underline underline-offset-4">{page ? '来源 · ' : null}{title || '查看来源'}</a></li>
                 ))}
               </ul> : null}
               {scenarioDraft ? <ScenarioDraftCard draft={scenarioDraft} academic={academic} /> : null}
@@ -180,11 +196,11 @@ export function ChatPanel({ modal = false, onExpand, page = false, pageActions, 
           {retry ? <Button size="sm" variant="outline" onClick={() => void send(retry, academic)} disabled={!canSend}>重试上一条</Button> : null}
         </div>
 
-        <form className={cn(page ? 'chat-composer-page' : 'flex items-end gap-2', page && (editing ? 'is-editing' : 'max-lg:flex-row! max-lg:items-end'))}
+        <form className={cn(page ? 'chat-composer-page' : 'flex items-end gap-2', page && editing && 'is-editing')}
           onSubmit={(event) => { event.preventDefault(); submitInput(); }}>
           <Textarea ref={composer} aria-label="对话消息" value={input} rows={1} maxLength={2000}
             className={cn('max-h-36 resize-none', page ? 'min-h-12 border-0 bg-transparent px-1 text-base shadow-none outline-none focus:outline-none focus-visible:ring-0' : 'min-h-11 bg-card')}
-            placeholder={page ? '给星伴发送消息' : '输入你的问题'} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => {
+            placeholder={welcome ? '问星伴一个问题…' : page ? '给星伴发送消息' : '输入你的问题'} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => {
               if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && !window.matchMedia('(pointer: coarse)').matches) {
                 event.preventDefault();
                 submitInput();
@@ -204,6 +220,14 @@ export function ChatPanel({ modal = false, onExpand, page = false, pageActions, 
           ) : pending ? <Button type="button" variant="outline" size="icon-lg" aria-label="停止" onClick={stop}><Square /></Button>
             : <Button type="submit" size="icon-lg" aria-label="发送" disabled={!canSend || !input.trim()}><Send /></Button>}
         </form>
+        {welcome ? <div className="chat-prompts">
+          {prompts.map(({ question, id }) => (
+            <Button key={question} variant="ghost" size="sm" title={question} data-prompt={id}
+              disabled={!canSend} onClick={() => { setInput(question); composer.current?.focus(); }}>
+              {id ? promptLabels[id] : question}
+            </Button>
+          ))}
+        </div> : null}
         {page ? <p className="chat-disclaimer">内容由 AI 生成，请仔细甄别</p> : null}
       </div>
     </section>

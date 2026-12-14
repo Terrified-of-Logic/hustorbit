@@ -225,7 +225,7 @@ export function AppShell() {
         <WorkspaceNavigation>
           <SiteCanvas className={chatFullWidth ? 'workspace-canvas-chat' : undefined}>
             {chatFullWidth ? null : <WorkspaceSidebar openChat={openChat} />}
-            <TopNav openChat={openChat} />
+            {!chatFullWidth ? <TopNav openChat={openChat} /> : null}
             <main className={cn('site-main workspace-main', chatFullWidth ? 'chat-bleed' : 'site-width')}>
               <div key={location.pathname}>
                 <ErrorBoundary FallbackComponent={RouteErrorFallback} resetKeys={[location.pathname]}>
