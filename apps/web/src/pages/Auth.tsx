@@ -1,4 +1,5 @@
-import { useState, type CSSProperties, type FormEvent } from 'react';
+import { useState, type CSSProperties } from 'react';
+import { useForm, type Resolver } from 'react-hook-form';
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { ApiError, describeError } from '@/app/api';
@@ -10,53 +11,61 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { credentialErrors, type AuthMode, type CredentialField, type FieldErrors } from './auth-validation';
+import { credentialErrors, type AuthMode } from './auth-validation';
+
+type Credentials = { mode: AuthMode; nickname: string; password: string };
+
+const credentialsResolver: Resolver<Credentials> = (values) => {
+  const errors = credentialErrors(values.mode, values.nickname.trim(), values.password);
+  if (!errors.nickname && !errors.password) return { values, errors: {} };
+  return {
+    values: {},
+    errors: {
+      ...(errors.nickname ? { nickname: { type: 'custom', message: errors.nickname } } : {}),
+      ...(errors.password ? { password: { type: 'custom', message: errors.password } } : {}),
+    },
+  };
+};
 
 export function AuthPage() {
   const { account, authenticate } = useApp();
   const navigate = useNavigate();
   const returnTo = useReturnPath();
   const [mode, setMode] = useState<AuthMode>('login');
-  const [nickname, setNickname] = useState('');
-  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
+  const { register, handleSubmit, setValue, setFocus, setError: setFieldError, clearErrors, formState: { errors } } = useForm<Credentials>({
+    defaultValues: { mode: 'login', nickname: '', password: '' },
+    resolver: credentialsResolver,
+  });
 
   if (account) return <Navigate to={returnTo} replace />;
 
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const submit = handleSubmit(async (values) => {
     if (busy) return;
-    const form = event.currentTarget;
-    const trimmedNickname = nickname.trim();
-    const showFieldErrors = (errors: FieldErrors) => {
-      setFieldErrors(errors);
-      const field = errors.nickname ? 'nickname' : errors.password ? 'password' : null;
-      if (field) form.querySelector<HTMLInputElement>(`[name=${field}]`)?.focus();
-    };
-
     setError(null);
-    const errors = credentialErrors(mode, trimmedNickname, password);
-    if (errors.nickname || errors.password) {
-      showFieldErrors(errors);
-      return;
-    }
-
-    setFieldErrors({});
     setBusy(true);
     try {
-      await authenticate(mode, trimmedNickname, password);
+      await authenticate(values.mode, values.nickname.trim(), values.password);
       navigate(returnTo, { replace: true });
     } catch (cause) {
       if (cause instanceof ApiError) {
-        const errors = {
+        const serverErrors = {
           nickname: cause.code === 'NICKNAME_TAKEN' ? cause.message : cause.fields.nickname,
           password: cause.fields.password,
         };
-        if (errors.nickname || errors.password) {
-          showFieldErrors(errors);
+        if (serverErrors.nickname || serverErrors.password) {
+          let focus: 'nickname' | 'password' | null = null;
+          if (serverErrors.nickname) {
+            setFieldError('nickname', { type: 'server', message: serverErrors.nickname });
+            focus = 'nickname';
+          }
+          if (serverErrors.password) {
+            setFieldError('password', { type: 'server', message: serverErrors.password });
+            focus ??= 'password';
+          }
+          if (focus) setFocus(focus);
           return;
         }
         if (cause.fields.body) {
@@ -68,14 +77,7 @@ export function AuthPage() {
     } finally {
       setBusy(false);
     }
-  };
-
-  const editField = (field: CredentialField, value: string) => {
-    if (field === 'nickname') setNickname(value);
-    else setPassword(value);
-    setFieldErrors((current) => ({ ...current, [field]: undefined }));
-    setError(null);
-  };
+  });
 
   return (
     <div className="fade-rise canvas-grain grid min-h-dvh bg-paper lg:grid-cols-[1fr_1.1fr]" style={{ '--fade-rise': '6px' } as CSSProperties}>
@@ -106,9 +108,11 @@ export function AuthPage() {
             <Tabs
               value={mode}
               onValueChange={(value) => {
-                setMode(value as AuthMode);
+                const next = value as AuthMode;
+                setMode(next);
+                setValue('mode', next);
                 setShowPassword(false);
-                setFieldErrors({});
+                clearErrors();
                 setError(null);
               }}
             >
@@ -130,11 +134,11 @@ export function AuthPage() {
           >
             <div className="space-y-1.5">
               <Label htmlFor="nickname">昵称</Label>
-              <Input id="nickname" name="nickname" className="h-11" value={nickname} autoComplete="username"
-                aria-invalid={Boolean(fieldErrors.nickname)}
-                aria-describedby={fieldErrors.nickname ? 'nickname-error' : mode === 'register' ? 'nickname-hint' : undefined}
-                onChange={(event) => editField('nickname', event.target.value)} />
-              {fieldErrors.nickname ? <p id="nickname-error" role="alert" className="text-sm text-destructive">{fieldErrors.nickname}</p>
+              <Input id="nickname" className="h-11" autoComplete="username"
+                aria-invalid={Boolean(errors.nickname)}
+                aria-describedby={errors.nickname ? 'nickname-error' : mode === 'register' ? 'nickname-hint' : undefined}
+                {...register('nickname', { onChange: () => { clearErrors('nickname'); setError(null); } })} />
+              {errors.nickname ? <p id="nickname-error" role="alert" className="text-sm text-destructive">{errors.nickname.message}</p>
                 : mode === 'register' ? <p id="nickname-hint" className="text-xs text-muted-foreground">2–20 个字符</p> : null}
             </div>
             <div className="space-y-1.5">
@@ -142,21 +146,19 @@ export function AuthPage() {
               <div className="relative">
                 <Input
                   id="password"
-                  name="password"
                   className="h-11 pr-12"
                   type={showPassword ? 'text' : 'password'}
-                  value={password}
                   autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                  aria-invalid={Boolean(fieldErrors.password)}
-                  aria-describedby={fieldErrors.password ? 'password-error' : mode === 'register' ? 'password-hint' : undefined}
-                  onChange={(event) => editField('password', event.target.value)}
+                  aria-invalid={Boolean(errors.password)}
+                  aria-describedby={errors.password ? 'password-error' : mode === 'register' ? 'password-hint' : undefined}
+                  {...register('password', { onChange: () => { clearErrors('password'); setError(null); } })}
                 />
                 <Button type="button" size="icon-lg" variant="ghost" className="absolute top-0 right-0"
                   aria-label={showPassword ? '隐藏密码' : '显示密码'} onClick={() => setShowPassword(!showPassword)}>
                   {showPassword ? <EyeOff /> : <Eye />}
                 </Button>
               </div>
-              {fieldErrors.password ? <p id="password-error" role="alert" className="text-sm text-destructive">{fieldErrors.password}</p>
+              {errors.password ? <p id="password-error" role="alert" className="text-sm text-destructive">{errors.password.message}</p>
                 : mode === 'register' ? <p id="password-hint" className="text-xs text-muted-foreground">至少 6 个字符，最多 72 字节</p> : null}
             </div>
             {error ? <p role="alert" className="text-sm text-destructive-ink">{error}</p> : null}
