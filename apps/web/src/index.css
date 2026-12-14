@@ -1116,7 +1116,7 @@ input[type='checkbox']:focus-visible {
   .chat-dialog .chat-panel-full { height: calc(100dvh - 24px); }
 }
 
-/* 减少动效：CSS 动画和过渡全部压到瞬时；Framer 组件各自用 useReducedMotion 处理。 */
+/* 减少动效：CSS 动画和过渡全部压到瞬时。 */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -2018,6 +2018,44 @@ html.chat-locked body {
   }
 }
 
+@keyframes hus-reveal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hus-fade-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--fade-rise, 8px));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-rise {
+  animation: hus-fade-rise var(--fade-duration, 180ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--fade-delay, 0ms);
+}
+
+.reveal-enter {
+  animation: hus-reveal-enter 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-rise,
+  .reveal-enter {
+    animation: none !important;
+  }
+}
+
 /* backwards：动画结束后不保留 transform，避免压掉卡片的 hover 抬升。
    覆盖：所有 SectionCard、仪表盘面板、首页三个指标方块、星伴侧栏，以及手动标注 data-reveal 的容器。 */
 [data-slot='card'],
@@ -2083,7 +2121,43 @@ details[open]::details-content {
   overflow: hidden;
 }
 
-/* 搜索型下拉（SearchSelect）的菜单入场由 framer-motion 控制 */
+/* 搜索型下拉（SearchSelect）的菜单进入/退出 */
+@keyframes hus-select-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hus-select-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.search-select-menu[data-open='true'] {
+  animation: hus-select-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.search-select-menu[data-open='false'] {
+  animation: hus-select-out 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-select-menu[data-open='false'] {
+    display: none;
+  }
+}
 
 /* ---- 工作区侧栏（桌面端主导航；窄屏仍用顶部栏 + 底部导航） ---- */
 /* 收起时是图标栏（洛谷那种），hover / 键盘聚焦时展开成文字栏，展开浮在内容之上、不推内容。 */

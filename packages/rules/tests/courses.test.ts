@@ -101,3 +101,40 @@ describe('reviewPriority', () => {
     expect(reviewPriority([courses[3]], policy())).toEqual([]);
   });
 });
+
+describe('reviewPriority 冰岩考试模式', () => {
+  const now = new Date('2026-12-14T10:00:00+08:00');
+  const exam = (id: string, examAt?: string, examStartPeriod?: number) => course({
+    id, name: `课程${id}`, credits: 4, status: 'in_progress', score: null, source: 'bingyan', examAt, examStartPeriod,
+  });
+
+  it('只保留有考试且尚未开考的本学期课程，当天开考前仍保留', () => {
+    const list = [
+      exam('today-before', '2026-12-14', 5),
+      exam('today-started', '2026-12-14', 1),
+      exam('no-exam'),
+      exam('tomorrow', '2026-12-15', 1),
+      exam('past', '2026-12-13', 5),
+    ];
+    const result = reviewPriority(list, policy(), { today: '2026-12-14', now, examMode: true });
+    expect(result.map((item) => item.course.id).sort()).toEqual(['today-before', 'tomorrow']);
+    expect(result.find((item) => item.course.id === 'today-before')?.reason).toContain('今天考试');
+  });
+
+  it('开考时刻本身算已开考，开考前仍显示', () => {
+    const examCourse = exam('today', '2026-12-14', 5);
+    expect(reviewPriority([examCourse], policy(), {
+      today: '2026-12-14', examMode: true, now: new Date('2026-12-14T13:59:00+08:00'),
+    })).toHaveLength(1);
+    expect(reviewPriority([examCourse], policy(), {
+      today: '2026-12-14', examMode: true, now: new Date('2026-12-14T14:00:00+08:00'),
+    })).toEqual([]);
+  });
+
+  it('没有节次时按考试日期判断，当天仍保留；未开启考试模式时保持旧逻辑', () => {
+    const noPeriod = exam('no-period', '2026-12-14');
+    expect(reviewPriority([noPeriod], policy(), { today: '2026-12-14', now, examMode: true })).toHaveLength(1);
+    const old = reviewPriority([exam('no-exam'), exam('past', '2026-12-13')], policy(), { today: '2026-12-14', now });
+    expect(old.map((item) => item.course.id)).toEqual(['no-exam']);
+  });
+});

@@ -1,14 +1,15 @@
 import { useState, type ReactNode } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { cn } from 'cn';
-import { useApp, usePlan } from '@/app/store';
+import { usePlan } from '@/app/favorites';
+import { useApp } from '@/app/store';
 import { Button } from '@/components/ui/button';
 
 type Write = { account: string; id: string; adding: boolean; status: 'pending' | 'success' | 'error' };
 
 /** 列表和抽屉共享同一次写入。成功后先更新按钮，再由刷新后的计划列表接管。 */
 export function useCompetitionPlan() {
-  const { account, favorites } = useApp();
+  const { account } = useApp();
   const { has, toggle, loading, error, reload } = usePlan();
   const [write, setWrite] = useState<Write>();
   const current = write?.account === account?.id ? write : undefined;
@@ -17,7 +18,7 @@ export function useCompetitionPlan() {
     const accountId = account?.id;
     if (!accountId) return;
     const change = current?.id === id ? current : undefined;
-    const inPlan = change?.status === 'success' && (loading || favorites.error) ? change.adding : has(id);
+    const inPlan = change?.status === 'success' && (loading || error) ? change.adding : has(id);
     const pending = change?.status === 'pending';
     const failed = change?.status === 'error';
     const added = change?.status === 'success' && change.adding;
@@ -32,9 +33,9 @@ export function useCompetitionPlan() {
       const success = await toggle(id);
       setWrite({ ...action, status: success ? 'success' : 'error' });
     };
-    return { inPlan, feedback, pending, save, disabled: Boolean(loading || favorites.error || current?.status === 'pending') };
+    return { inPlan, feedback, pending, save, disabled: Boolean(loading || error || current?.status === 'pending') };
   }
-  return { planFor, changedId: current?.id, error: favorites.error, reload };
+  return { planFor, changedId: current?.id, error, reload };
 }
 
 export type EventPlan = {

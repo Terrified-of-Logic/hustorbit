@@ -1,31 +1,31 @@
 import { useMemo } from 'react';
 import {
-  countedCourses, curriculumProgress, presentCompetition, requiredAverage, weightedScore,
-  type ChatContext,
+  countedCourses, curriculumProgress, curriculumRecords, matchCurriculum, policyRecords, requiredAverage, scenarioCourseID, weightedScore,
 } from '@hustorbit/rules';
-import { curriculumRecords, matchCurriculum, policyRecords, scenarioCourseID, useAcademicCatalog } from './academic-data';
+import { useAcademicCatalog } from './academic-data';
 import type { AgentAcademicContext } from './api';
-import { competitionFromAPI, rankingFromAPI, type CompetitionList } from './competition-data';
-import { useResource } from './resources';
-import { semesterOfEnrollment, useApp, useBingyan } from './store';
+import { useBingyan } from './course-data';
+import { semesterOfEnrollment, useApp } from './store';
 
-export function useAgentContext() {
-  const { api, account, profile, target, profileRecord, consent, personalization, recommendationScope } = useApp();
+/**
+ * 首页星伴面板只在用户真正要提问时才需要完整的学业上下文。
+ * 提示词是否用预设问题只看画像是否就绪，不再为它额外订阅赛事推荐列表。
+ */
+export function useAgentContext(enabled = true) {
+  const { profile, target, profileRecord, consent, personalization } = useApp();
   const { policy, curriculum, published, assigned, modules, details, policies, general, memberships } = useAcademicCatalog();
-  const { courses, grades, draftCourses, feed } = useBingyan();
-  const list = useResource<CompetitionList>(api, account ? '/competitions' : null, recommendationScope);
+  const { courses, dismissed, syncedInProgress, grades, draftCourses, feed } = useBingyan();
 
   return useMemo(() => {
-    const matched = matchCurriculum(courses, curriculum, assigned, modules, semesterOfEnrollment(profileRecord?.enrollmentYear));
+    const preset = Boolean(profile);
+    if (!enabled) return { preset, academic: undefined };
+    const matched = matchCurriculum(courses, curriculum, assigned, modules, semesterOfEnrollment(profileRecord?.enrollmentYear), { dismissed, syncedInProgress });
     const counted = policyRecords(matched, published, profileRecord?.enrollmentYear);
     const weighted = weightedScore(counted, policy);
-    const ranked = list.data?.groups.flatMap(({ items }) =>
-      items.map((item) => presentCompetition(competitionFromAPI(item), list.data!.asOf, rankingFromAPI(item)))) ?? [];
-    const preset: ChatContext | null = profile && list.data ? { profile, policy, curriculum, courses: counted, ranked, weighted, target } : null;
 
     if (!personalization || !consent?.shareGrades || !grades.data || grades.loading ||
         policies.loading || policies.error || (!published && !general.data) || details.loading || memberships.loading) {
-      return { preset };
+      return { preset, academic: undefined };
     }
     const policyId = published?.id ?? 'general';
     const academic: AgentAcademicContext = {
@@ -58,7 +58,7 @@ export function useAgentContext() {
       }
     }
     return { preset, academic };
-  }, [profile, profileRecord?.enrollmentYear, target, courses, list.data, curriculum, policy, published, assigned, modules,
+  }, [enabled, profile, profileRecord?.enrollmentYear, target, courses, dismissed, syncedInProgress, curriculum, policy, published, assigned, modules,
     personalization, consent, grades.data, grades.loading, policies.loading, policies.error, general.data,
     details.data, details.loading, memberships.loading, memberships.error, draftCourses.data, draftCourses.loading, feed.loading, feed.error]);
 }

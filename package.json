@@ -6,6 +6,13 @@
     "dev": "pnpm --filter @hustorbit/web dev",
     "build": "pnpm -r build",
     "test": "pnpm -r test",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm --filter @hustorbit/web lint",
+    "check:bundle": "pnpm --filter @hustorbit/web check:bundle",
+    "gen:api": "openapi-typescript docs/openapi.yaml -o apps/web/src/app/api-schema.d.ts"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.13.0",
+    "typescript": "5.9.3"
   }
 }

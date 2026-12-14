@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
-import { animate, motion, useReducedMotion } from 'framer-motion';
+import type { ComponentProps, CSSProperties, ReactNode } from 'react';
 import { cn } from 'cn';
 import { AlertTriangle, ChevronDown, Info, XCircle } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -57,42 +56,7 @@ export function PageTitle({ accent, icon, children }: { accent?: PageAccent; ico
 
 /** 入场：淡入上移，只播一次；reduced motion 下不动。挂载即播，不依赖滚动观察。 */
 export function Reveal({ children, delay = 0, className }: { children: ReactNode; delay?: number; className?: string }) {
-  const reduce = useReducedMotion();
-  return (
-    <motion.div
-      className={className}
-      initial={reduce ? false : { opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.36, delay, ease: [0.22, 1, 0.36, 1] }}
-    >
-      {children}
-    </motion.div>
-  );
-}
-
-/** 数字变化时滚动过去：滑块拖动时总加权跟着滚。 */
-export function AnimatedNumber({ value, digits = 1, className }: { value: number; digits?: number; className?: string }) {
-  const reduce = useReducedMotion();
-  const [shown, setShown] = useState(value);
-  const previous = useRef(0);
-
-  useEffect(() => {
-    const from = previous.current;
-    const to = value;
-    previous.current = to;
-    if (reduce || from === to) {
-      setShown(to);
-      return;
-    }
-    const controls = animate(from, to, {
-      duration: 0.4,
-      ease: [0.2, 0, 0.38, 0.9],
-      onUpdate: (current) => setShown(current),
-    });
-    return () => controls.stop();
-  }, [value, reduce]);
-
-  return <span className={cn('tabular-nums', className)}>{shown.toFixed(digits)}</span>;
+  return <div className={cn('reveal-enter', className)} style={{ animationDelay: `${delay * 1000}ms` }}>{children}</div>;
 }
 
 export function PageHeader({

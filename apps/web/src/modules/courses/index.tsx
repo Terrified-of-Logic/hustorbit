@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, ChevronDown, Plus, SlidersHorizontal } from 'lucide-react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
-import { courseLeverage, EXAMPLE_REVIEW_HOURS, reviewPriority, weightedScore, type CourseRecord, type CurriculumCourse } from '@hustorbit/rules';
+import { courseLeverage, EXAMPLE_REVIEW_HOURS, matchCurriculum, policyRecords, reviewPriority, weightedScore, type CourseRecord, type CurriculumCourse } from '@hustorbit/rules';
 import { useCandidates } from '@/app/ai-candidates';
 import { describeError } from '@/app/api';
-import { currentTerm, semesterOfEnrollment, useApp, useBingyan, useData } from '@/app/store';
-import { matchCurriculum, policyRecords, useAcademicCatalog } from '@/app/academic-data';
+import { useBingyan } from '@/app/course-data';
+import { currentTerm, semesterOfEnrollment, useApp, useData } from '@/app/store';
+import { useAcademicCatalog } from '@/app/academic-data';
+import { useNow } from '@/app/use-now';
 import { BingyanStatus } from '@/components/BingyanStatus';
 import { EmptyState, PageTitle, SectionCard, StateBanner } from '@/components/common';
 import { Button } from '@/components/ui/button';
@@ -61,15 +63,16 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
   const defaultHours = weeklyHours ?? record?.weeklyHours;
   const hours = localData.reviewHours ?? defaultHours ?? EXAMPLE_REVIEW_HOURS;
   const { today } = useData();
-  const { status, courses, feed, grades, draftCourses, removeManualCourse, dismissCourse, setExpectedScore, expectedScores, confirmCatalogCredits } = useBingyan();
+  const now = useNow();
+  const { status, courses, dismissed, syncedInProgress, feed, grades, draftCourses, removeManualCourse, dismissCourse, setExpectedScore, expectedScores, confirmCatalogCredits } = useBingyan();
   const { choices, details, policy, curriculum, published, assigned, modules, policies, general, memberships, precision } = useAcademicCatalog();
   const enrollmentYear = record?.enrollmentYear;
   const { pending, inProgress, completed, leverage, review, reviewById, weighted } = useMemo(() => {
-    const matched = matchCurriculum(courses, curriculum, assigned, modules, semesterOfEnrollment(enrollmentYear))
+    const matched = matchCurriculum(courses, curriculum, assigned, modules, semesterOfEnrollment(enrollmentYear), { dismissed, syncedInProgress })
       .map((course) => ({ ...course, expectedScore: expectedScores[course.id] ?? course.expectedScore }));
     const eligible = policyRecords(matched, published, enrollmentYear);
     const review = reviewPriority(eligible, policy, {
-      target, today, term: currentTerm(), weeklyHours: hours, improveCourses: record?.improveCourses,
+      target, today, now, examMode: syncedInProgress, term: currentTerm(), weeklyHours: hours, improveCourses: record?.improveCourses,
     });
     const display = matched.sort((a, b) => b.credits - a.credits);
     const knownCodes = new Set(matched.map((course) => course.code).filter(Boolean));
@@ -86,7 +89,7 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
       reviewById: new Map(review.map((item) => [item.course.id, item])),
       weighted: weightedScore(eligible, policy).weighted,
     };
-  }, [courses, curriculum, assigned, modules, enrollmentYear, published, policy, target, expectedScores, today, hours, record?.improveCourses]);
+  }, [courses, dismissed, syncedInProgress, curriculum, assigned, modules, enrollmentYear, published, policy, target, expectedScores, today, now, hours, record?.improveCourses]);
   const connected = status === 'connected';
   const loading = feed.loading || draftCourses.loading || grades.loading || choices.loading || details.loading;
   const reliable = !loading && !feed.error && !feed.data?.stale && !draftCourses.error && !grades.error
@@ -209,7 +212,7 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
       setResource(value);
     },
     onDeleted(course: CourseRecord) {
-      setFeedback(`已删除《${course.name}》${course.status === 'completed' ? '的成绩' : ''}`);
+      setFeedback(`已删除《${course.name}》${course.status === 'completed' && !course.assumed ? '的成绩' : ''}`);
       setPendingWeight(undefined);
       if (courseId) {
         showNotice.current = true;
@@ -328,7 +331,7 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
           </SheetContent>
         </Sheet>
         {list.length ? <ul className="divide-y divide-line">
-          {list.map((course) => <CourseRow key={course.id} course={course} today={today} actions={actions}
+          {list.map((course) => <CourseRow key={course.id} course={course} today={today} now={now} actions={actions}
             leverage={leverage[course.id]} review={reviewById.get(course.id)} />)}
         </ul> : loading ? <p role="status">正在读取课程…</p> : query
           ? <EmptyState title="没有符合条件的课程" description="换个课程名或课程代码试试" />
@@ -357,7 +360,7 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
       <div className="min-w-0 lg:space-y-4">
         {view === 'review'
           ? <section id="courses-review" tabIndex={-1}>
-            <ReviewPlan review={review} loading={loading} hours={hours} onChange={setReviewHours} />
+            <ReviewPlan review={review} loading={loading} hours={hours} now={now} onChange={setReviewHours} />
           </section>
           : view === 'pending' ? pendingList(pending) : courseList(view, view === 'completed' ? completed : inProgress)}
       </div>
@@ -367,7 +370,7 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
         </section>
         {/* 桌面端复习规划放回右侧栏；手机端走「复习规划」页签，这里隐藏避免重复 */}
         {view === 'review' ? null : <section id="courses-review" className="hidden lg:block">
-          <ReviewPlan review={review} loading={loading} hours={hours} onChange={setReviewHours} />
+          <ReviewPlan review={review} loading={loading} hours={hours} now={now} onChange={setReviewHours} />
         </section>}
       </div>
     </div>

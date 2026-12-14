@@ -2,17 +2,22 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { cn } from 'cn';
 import { GraduationCap, X } from 'lucide-react';
 import { Link } from 'react-router';
-import { curriculumRecords, matchCurriculum, policyRecords, scenarioCourseID, useAcademicCatalog } from '@/app/academic-data';
+import { useAcademicCatalog } from '@/app/academic-data';
 import { describeError, type ScenarioRecord } from '@/app/api';
+import { useBingyan } from '@/app/course-data';
 import { useResource } from '@/app/resources';
 import {
   bonusTotal,
   compositeScore,
   countedCourses,
   curriculumProgress,
+  curriculumRecords,
   currentSemester,
   estimateScore,
+  matchCurriculum,
+  policyRecords,
   requiredAverage,
+  scenarioCourseID,
   weightedScore,
   whatIf,
 } from '@hustorbit/rules';
@@ -27,7 +32,7 @@ import type {
   RequiredAverage,
   WeightedResult,
 } from '@hustorbit/rules';
-import { currentTerm, useApp, useBingyan, useProfile, useSettings } from '@/app/store';
+import { currentTerm, useApp, useProfile, useSettings } from '@/app/store';
 import { readParticipated } from '@/app/participated';
 import { ConfirmDialog, EmptyState, Metric, PageTitle, ScoreRing, SectionCard, StateBanner } from '@/components/common';
 import { SubNav } from '@/components/SubNav';
@@ -392,13 +397,13 @@ function ElectiveRequirement({ group, byCode }: { group: ElectiveGroup; byCode: 
 }
 
 function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; view?: 'analysis' | 'curriculum' }) {
-  const { courses, status, feed, grades, setExpectedScore } = useBingyan();
-  const { account, api, localData, planningRevision } = useApp();
+  const { courses, dismissed, syncedInProgress, status, feed, grades, setExpectedScore } = useBingyan();
+  const { account, api, localData } = useApp();
   const { record } = useProfile();
   const { target: profileTarget } = useSettings();
   const catalog = useAcademicCatalog();
   const { policy, curriculum, published, precision, details, assigned, modules } = catalog;
-  const scenarios = useResource<{ items: ScenarioRecord[] }>(api, '/scenarios', account ? `${account.id}:${planningRevision}` : null);
+  const scenarios = useResource<{ items: ScenarioRecord[] }>(api, '/scenarios', account?.id ?? null);
   const [targetDraft, setTargetDraft] = useState<number | null>(null);
   const target = targetDraft ?? profileTarget;
   const [expected, setExpected] = useState<Record<string, number>>({});
@@ -419,8 +424,8 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
   const term = currentTerm();
   const semester = record ? Math.max(1, 2 * (Number(term.slice(0, 4)) - record.enrollmentYear) + Number(term[4])) : currentSemester(profile.grade);
   const matched = useMemo(
-    () => matchCurriculum(courses, curriculum, assigned, modules, semester),
-    [courses, curriculum, assigned, modules, semester],
+    () => matchCurriculum(courses, curriculum, assigned, modules, semester, { dismissed, syncedInProgress }),
+    [courses, dismissed, syncedInProgress, curriculum, assigned, modules, semester],
   );
   const model = useMemo<AcademicModel>(() => {
     const matchedForProgress = curriculumRecords(matched, curriculum);

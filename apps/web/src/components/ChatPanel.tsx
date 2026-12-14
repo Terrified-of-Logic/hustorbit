@@ -26,9 +26,10 @@ export function ChatPanel({ modal = false, onExpand, page = false, pageActions, 
     || !profileRecord.teamPreference || profileRecord.recommendationIntent == null || profileRecord.target == null
     || !profileRecord.improveCourses.length;
   const guideProfile = personalization && consent?.shareProfile && consent.extractProfile && incompleteProfile;
-  const { preset, academic } = useAgentContext();
   const { messages, input, setInput, pending, error, retry, restored, canSend,
     sessionId, submit, clear, send, startNew, stop } = useAgentChat();
+  const needsAcademic = page || modal || Boolean(input.trim()) || messages.length > 0 || pending || retry !== null;
+  const { preset, academic } = useAgentContext(needsAcademic);
   const transcript = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const [draftBeforeEdit, setDraftBeforeEdit] = useState<string | null>(null);

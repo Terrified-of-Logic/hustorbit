@@ -1,5 +1,4 @@
-import { motion, useReducedMotion } from 'framer-motion';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router';
 import { KandinskyArt } from '@/components/KandinskyArt';
 import { Logo } from '@/components/Logo';
@@ -16,17 +15,10 @@ export function BrandPanel({
   kicker?: string;
   heading?: ReactNode;
 }) {
-  const reduce = useReducedMotion();
-
   return (
     <div className="canvas-grain relative hidden overflow-hidden border-r border-line bg-paper p-12 lg:flex lg:flex-col lg:justify-between">
       <KandinskyArt className="pointer-events-none absolute -right-28 -bottom-28 w-[620px] opacity-80" magnetic={magnetic} />
-      <motion.div
-        initial={reduce ? false : { opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.18, delay: 0.04, ease: [0.22, 1, 0.36, 1] }}
-        className="relative z-10"
-      >
+      <div className="fade-rise relative z-10" style={{ '--fade-delay': '40ms' } as CSSProperties}>
         {logoTo ? (
           <Link to={logoTo} aria-label="回到首页" className="inline-flex focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink">
             <Logo />
@@ -34,13 +26,8 @@ export function BrandPanel({
         ) : (
           <Logo />
         )}
-      </motion.div>
-      <motion.div
-        initial={reduce ? false : { opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.2, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-        className="relative z-10 max-w-md space-y-4"
-      >
+      </div>
+      <div className="fade-rise relative z-10 max-w-md space-y-4" style={{ '--fade-delay': '100ms', '--fade-duration': '200ms' } as CSSProperties}>
         <div className="brand-kicker kicker text-brand-deep">{kicker}</div>
         <h2 className="h2">
           {heading ?? (
@@ -51,7 +38,7 @@ export function BrandPanel({
             </>
           )}
         </h2>
-      </motion.div>
+      </div>
       {/* 占位：原来这里有一行脚注，删字后保留高度，避免整块内容被 justify-between 推到底部 */}
       <div aria-hidden className="meta-zh relative z-10">&nbsp;</div>
     </div>

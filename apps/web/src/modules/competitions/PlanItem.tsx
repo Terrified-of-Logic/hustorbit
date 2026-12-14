@@ -3,6 +3,7 @@ import { ChevronRight, Trash2 } from 'lucide-react';
 import { Link } from 'react-router';
 import { diffDays, type Competition } from '@hustorbit/rules';
 import { ApiError, describeError, type PlanRecord, type PlanTask } from '@/app/api';
+import { invalidateResources } from '@/app/query';
 import { useResource } from '@/app/resources';
 import { useApp, useData } from '@/app/store';
 import { ConfirmDialog, DisclosureSummary, SectionCard } from '@/components/common';
@@ -78,10 +79,10 @@ function TaskEditor({ editor, busy, error, onClose, onSubmit }: {
 }
 
 export function PlanItem({ competition, onRemove }: { competition: Competition; onRemove: () => void }) {
-  const { api, account, planningRevision, refreshHome } = useApp();
+  const { api, account } = useApp();
   const { today } = useData();
   const path = `/plans/${encodeURIComponent(competition.id)}`;
-  const plan = useResource<PlanRecord>(api, path, account ? `${account.id}:${planningRevision}` : null);
+  const plan = useResource<PlanRecord>(api, path, account?.id ?? null);
   const [editor, setEditor] = useState<Editor>();
   const [optimistic, setOptimistic] = useState<PlanTask[]>();
   const [feedback, setFeedback] = useState<{ message: string; undo?: PlanTask[] }>();
@@ -116,7 +117,7 @@ export function PlanItem({ competition, onRemove }: { competition: Competition; 
     try {
       const saved = await api<PlanRecord>(`${path}/tasks`, { method: 'PUT', body: { tasks: next, updatedAt: base.updatedAt } });
       plan.update(saved);
-      refreshHome();
+      void invalidateResources('/home');
       if (editor) close();
       setFeedback({ message, undo: undoable ? base.tasks : undefined });
     } catch (cause) {
@@ -134,7 +135,7 @@ export function PlanItem({ competition, onRemove }: { competition: Competition; 
       await api<void>(`${path}/acknowledge`, { method: 'POST' });
       setFeedback({ message: '已确认时间节点变更' });
       plan.reload();
-      refreshHome();
+      void invalidateResources('/home');
     } catch (cause) { setError(describeError(cause)); }
     finally { setBusy(false); }
   }

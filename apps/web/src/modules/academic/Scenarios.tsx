@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { useLocation } from 'react-router';
 import { Trash2 } from 'lucide-react';
-import type { CourseRecord } from '@hustorbit/rules';
-import { scenarioCourseID } from '@/app/academic-data';
+import { scenarioCourseID, type CourseRecord } from '@hustorbit/rules';
 import { describeError, type Account, type ScenarioRecord } from '@/app/api';
 import { useResource } from '@/app/resources';
 import { useApp } from '@/app/store';
@@ -76,9 +75,9 @@ export function Scenarios({ editor, adjustable, estimates, policyId, blocked }: 
   policyId: string;
   blocked: boolean;
 }) {
-  const { account, api, planningRevision, setExpectedScore } = useApp();
+  const { account, api, setExpectedScore } = useApp();
   const { draft, setDraft, open, setOpen, setMessage, resetting, setResetting } = editor;
-  const scenarios = useResource<{ items: ScenarioRecord[] }>(api, '/scenarios', account ? `${account.id}:${planningRevision}` : null);
+  const scenarios = useResource<{ items: ScenarioRecord[] }>(api, '/scenarios', account?.id ?? null);
   const items = scenarios.data?.items ?? [];
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<PendingAction>();

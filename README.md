@@ -138,3 +138,22 @@ location /hustorbit/ {
 ## 仓库分工
 
 本仓库是完整的参赛版本。前端位于 [apps/web](apps/web/)，共享包位于 [packages](packages/)，后端和数据位于 [src](src/)。日常维护分别在 [hustorbit-frontend](https://github.com/Terrified-of-Logic/hustorbit-frontend)、[hustorbit-backend](https://github.com/Terrified-of-Logic/hustorbit-backend) 和 [hustorbit-data](https://github.com/Terrified-of-Logic/hustorbit-data) 进行。
+
+## 前端校验
+
+```bash
+pnpm --filter @hustorbit/web typecheck
+pnpm --filter @hustorbit/web test
+pnpm --filter @hustorbit/web lint
+pnpm --filter @hustorbit/web build
+pnpm gen:api
+pnpm check:bundle
+```
+
+## PWA 安装与验证
+
+在仓库根目录运行 `pnpm build` 和 `pnpm --filter @hustorbit/web preview`，用 localhost 或 HTTPS 访问。开发模式不注册 Service Worker。根路径部署时将 `apps/web/dist` 整体发布到站点根目录，确保 `/sw.js` 和 `/manifest.webmanifest` 直接返回文件。子路径部署时构建需同时指定 Vite 的 `--base`、`VITE_ROUTER_BASE` 和 `VITE_API_BASE`，安装清单和 Service Worker 随应用路径加载。仅带内容哈希的静态资源适合长期缓存，入口 HTML 和 Service Worker 应允许重新验证。
+
+- 从首页右上角或「个人设置」点击「添加到桌面」。支持原生安装提示时直接打开系统安装框，否则显示浏览器操作说明。独立窗口内隐藏入口。
+- 首次联网打开后，断网刷新任意应用路由，应看到「暂时无法连接」。恢复网络后点击「重新加载」重试原地址。
+- Service Worker 仅缓存请求过的本次构建静态资源。页面走网络，离线时显示内置提示页。API 不经过此缓存。新版本等待旧页面关闭后再接管并清除过期的 Hustorbit 静态缓存。

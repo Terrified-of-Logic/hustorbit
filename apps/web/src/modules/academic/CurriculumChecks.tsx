@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { courseMembershipID, matchCurriculum } from '@hustorbit/rules';
 import { describeError } from '@/app/api';
-import { courseMembershipID, matchCurriculum, useAcademicCatalog } from '@/app/academic-data';
+import { useAcademicCatalog } from '@/app/academic-data';
+import { useBingyan } from '@/app/course-data';
 import { useResource } from '@/app/resources';
-import { semesterOfEnrollment, useApp, useBingyan, useProfile } from '@/app/store';
+import { semesterOfEnrollment, useApp, useProfile } from '@/app/store';
 import { DisclosureSummary, SectionCard } from '@/components/common';
 import { FieldSelect } from '@/components/FieldSelect';
 import { Button } from '@/components/ui/button';
@@ -12,9 +14,9 @@ import { Label } from '@/components/ui/label';
 
 export function CurriculumMemberships() {
   const { details, curriculum, modules, memberships, assigned, assign } = useAcademicCatalog();
-  const { courses: records } = useBingyan();
+  const { courses: records, dismissed, syncedInProgress } = useBingyan();
   const { record } = useProfile();
-  const courses = matchCurriculum(records, curriculum, assigned, modules, semesterOfEnrollment(record?.enrollmentYear));
+  const courses = matchCurriculum(records, curriculum, assigned, modules, semesterOfEnrollment(record?.enrollmentYear), { dismissed, syncedInProgress });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<string>();
   const pending = courses.filter((course) => !course.moduleId);

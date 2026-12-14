@@ -1,36 +1,18 @@
-import { memo, useLayoutEffect } from 'react';
-import Markdown, { type Components } from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import remarkMath from 'remark-math-extended';
-import rehypeKatex from 'rehype-katex';
-import 'katex/dist/katex.min.css';
-import './ChatMarkdown.css';
+import { lazy, memo, Suspense, useMemo } from 'react';
+import ChatMarkdownPlain from './ChatMarkdownPlain';
 
-const components: Components = {
-  a: ({ href, children }) => href
-    ? <a href={href} target="_blank" rel="noreferrer">{children}</a>
-    : <>{children}</>,
-  // Loading an assistant-provided image would contact its host before the user opens it.
-  img: ({ src, alt }) => src
-    ? <a href={src} target="_blank" rel="noreferrer">{alt || '查看图片'}</a>
-    : <>{alt}</>,
-  table: ({ children }) => <div className="chat-markdown-table"><table>{children}</table></div>,
-};
+const ChatMarkdownMath = lazy(() => import('./ChatMarkdownMath'));
+
+const HAS_MATH = /\$\$[\s\S]+?\$\$|\$[^\s$][^$\n]*?\$|\\\(|\\\[/;
 
 function ChatMarkdown({ content, onRender }: { content: string; onRender: () => void }) {
-  useLayoutEffect(onRender, [content, onRender]);
+  const math = useMemo(() => HAS_MATH.test(content), [content]);
+  if (!math) return <ChatMarkdownPlain content={content} onRender={onRender} />;
 
   return (
-    <div className="chat-markdown">
-      <Markdown
-        skipHtml
-        components={components}
-        remarkPlugins={[remarkGfm, remarkMath]}
-        rehypePlugins={[[rehypeKatex, { trust: false, maxSize: 20, maxExpand: 200 }]]}
-      >
-        {content}
-      </Markdown>
-    </div>
+    <Suspense fallback={<ChatMarkdownPlain content={content} onRender={onRender} />}>
+      <ChatMarkdownMath content={content} onRender={onRender} />
+    </Suspense>
   );
 }
 

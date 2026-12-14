@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { reviewDuration, reviewMinutes, type ReviewItem } from '@hustorbit/rules';
+import { examStartAt, examStartLabel, formatExamRemaining, reviewDuration, reviewMinutes, type ReviewItem } from '@hustorbit/rules';
 import { SectionCard } from '@/components/common';
 import { signed } from '@/lib/format';
 import { Input } from '@/components/ui/input';
@@ -10,10 +10,11 @@ interface Props {
   review: ReviewItem[];
   loading: boolean;
   hours: number;
+  now: Date;
   onChange: (hours: number) => void;
 }
 
-export function ReviewPlan({ review, loading, hours, onChange }: Props) {
+export function ReviewPlan({ review, loading, hours, now, onChange }: Props) {
   const [draft, setDraft] = useState<string>();
   const invalid = draft !== undefined && (!draft || Number(draft) < 0 || Number(draft) > 60);
   const budget = reviewMinutes(hours);
@@ -38,8 +39,10 @@ export function ReviewPlan({ review, loading, hours, onChange }: Props) {
         {invalid ? <p role="alert" className="mt-1 text-sm text-destructive-ink">请输入 0 到 60 之间的小时数</p> : null}
       </div>
       <ul className="divide-y divide-line-strong">
-        {review.map((item) => (
-          <li key={item.course.id} className="py-3 first:pt-0">
+        {review.map((item) => {
+          const examStart = item.course.examAt ? examStartAt(item.course) : undefined;
+          const examRemaining = examStart ? formatExamRemaining(examStart, now) : undefined;
+          return <li key={item.course.id} className="py-3 first:pt-0">
             <div className="flex flex-wrap items-center justify-between gap-x-3">
               <Link className="control-focus flex min-h-11 min-w-0 items-center font-medium hover:underline"
                 to={`/app/courses?course=${encodeURIComponent(item.course.id)}`}>
@@ -58,8 +61,11 @@ export function ReviewPlan({ review, loading, hours, onChange }: Props) {
                 {item.gap === 0 ? '±0' : signed(item.gap, 1)}
               </span></> : null}
             </p>
+            {item.course.examAt ? <p className="mt-1 text-sm text-ink-2 tabular">
+              {examStartLabel(item.course)}{examRemaining ? `，${examRemaining}` : ''}
+            </p> : null}
           </li>
-        ))}
+        })}
       </ul>
     </> : loading ? <p role="status">正在读取课程…</p> :
       <p className="text-sm text-muted-foreground">暂无可安排的课程。请核对本学期在修课程的学分、加权范围和考试日期。</p>}

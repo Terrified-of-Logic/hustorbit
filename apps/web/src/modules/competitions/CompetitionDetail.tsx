@@ -12,7 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { canPrepare, countdown, countdownClass, eligibilityLabel, isOpen, levelVariant, teamLabel } from './labels';
 import { PlanButton, type EventPlan } from './CompetitionPlan';
 
-import { RecognitionRules } from './RecognitionRules';
+import { RecognitionRules } from '@/components/RecognitionRules';
 
 interface Props {
   requestedId: string | null;

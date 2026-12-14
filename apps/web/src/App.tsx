@@ -1,25 +1,29 @@
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router';
-import { useEffect, type ReactNode } from 'react';
 import { AcademicCatalogProvider } from '@/app/academic-data';
+import { CourseDataProvider } from '@/app/course-data';
+import { FavoritesProvider } from '@/app/favorites';
 import { AppProvider, DataProvider, useApp } from '@/app/store';
 import { AppShell } from '@/components/AppShell';
 import { SiteCanvas } from '@/components/SiteCanvas';
 import { PublicHeader } from '@/components/SiteHeader';
 import { Button } from '@/components/ui/button';
-import { RecommendationPage } from '@/modules/academic/Recommendation';
-import { AcademicPage } from '@/modules/academic';
-import { CompetitionsPage, PlanPage } from '@/modules/competitions';
-import { JoinedCompetitionsPage } from '@/modules/competitions/Joined';
-import { CoursesPage } from '@/modules/courses';
-import { TeamsPage } from '@/modules/teams';
-import { AdminPage } from '@/pages/Admin';
-import { AccountPage } from '@/pages/Account';
-import { AuthPage } from '@/pages/Auth';
-import { HomePage } from '@/pages/Home';
-import { LandingPage } from '@/pages/Landing';
-import { NotificationsPage } from '@/pages/Notifications';
-import { ChatPage } from '@/pages/ChatPage';
-import { OnboardingPage } from '@/pages/Onboarding';
+
+const LandingPage = lazy(() => import('@/pages/Landing').then((module) => ({ default: module.LandingPage })));
+const AuthPage = lazy(() => import('@/pages/Auth').then((module) => ({ default: module.AuthPage })));
+const OnboardingPage = lazy(() => import('@/pages/Onboarding').then((module) => ({ default: module.OnboardingPage })));
+const HomePage = lazy(() => import('@/pages/Home').then((module) => ({ default: module.HomePage })));
+const ChatPage = lazy(() => import('@/pages/ChatPage').then((module) => ({ default: module.ChatPage })));
+const NotificationsPage = lazy(() => import('@/pages/Notifications').then((module) => ({ default: module.NotificationsPage })));
+const AdminPage = lazy(() => import('@/pages/Admin').then((module) => ({ default: module.AdminPage })));
+const AccountPage = lazy(() => import('@/pages/Account').then((module) => ({ default: module.AccountPage })));
+const CompetitionsPage = lazy(() => import('@/modules/competitions').then((module) => ({ default: module.CompetitionsPage })));
+const PlanPage = lazy(() => import('@/modules/competitions').then((module) => ({ default: module.PlanPage })));
+const JoinedCompetitionsPage = lazy(() => import('@/modules/competitions/Joined').then((module) => ({ default: module.JoinedCompetitionsPage })));
+const CoursesPage = lazy(() => import('@/modules/courses').then((module) => ({ default: module.CoursesPage })));
+const AcademicPage = lazy(() => import('@/modules/academic').then((module) => ({ default: module.AcademicPage })));
+const RecommendationPage = lazy(() => import('@/modules/academic/Recommendation').then((module) => ({ default: module.RecommendationPage })));
+const TeamsPage = lazy(() => import('@/modules/teams').then((module) => ({ default: module.TeamsPage })));
 
 function RequireAuth({ children }: { children: ReactNode }) {
   const { pathname, search } = useLocation();
@@ -58,9 +62,23 @@ function PublicLayout({ children }: { children: ReactNode }) {
   return (
     <SiteCanvas>
       <PublicHeader />
-      <main className="site-width site-main">{children}</main>
+      <main className="site-width site-main">
+        <Suspense fallback={null}>{children}</Suspense>
+      </main>
     </SiteCanvas>
   );
+}
+
+/** 只给需要数据的路由挂 provider，避免进工作区后每个页面都拉全套工作区数据。 */
+function RouteData({ data, academic, courses, favorites, children }: {
+  data?: boolean; academic?: boolean; courses?: boolean; favorites?: boolean; children: ReactNode;
+}) {
+  let content = children;
+  if (favorites) content = <FavoritesProvider>{content}</FavoritesProvider>;
+  if (courses) content = <CourseDataProvider>{content}</CourseDataProvider>;
+  if (academic) content = <AcademicCatalogProvider>{content}</AcademicCatalogProvider>;
+  if (data) content = <DataProvider>{content}</DataProvider>;
+  return content;
 }
 
 export default function App() {
@@ -91,54 +109,58 @@ export default function App() {
   }, []);
   return (
     <AppProvider>
-      <AcademicCatalogProvider>
-        <DataProvider>
-          <BrowserRouter basename={import.meta.env.VITE_ROUTER_BASE || undefined}>
-            <Routes>
-              <Route path="/" element={<LandingPage />} />
-              <Route path="/competitions" element={<PublicLayout><CompetitionsPage /></PublicLayout>} />
-              <Route path="/auth" element={<AuthPage />} />
-              <Route
-                path="/onboarding"
-                element={
-                  <RequireAuth>
-                    <OnboardingPage />
-                  </RequireAuth>
-                }
-              />
-              <Route
-                path="/app"
-                element={
-                  <RequireAuth>
-                    <RequireProfile>
-                      <AppShell />
-                    </RequireProfile>
-                  </RequireAuth>
-                }
-              >
-                <Route index element={<Navigate to="/app/home" replace />} />
-                <Route path="home" element={<HomePage />} />
-                <Route path="chat" element={<ChatPage />} />
-                <Route path="competitions" element={<CompetitionsPage />} />
-                <Route path="competitions/joined" element={<JoinedCompetitionsPage />} />
-                <Route path="plan" element={<PlanPage />} />
-                <Route path="courses" element={<CoursesPage />} />
-            <Route path="courses/completed" element={<CoursesPage view="completed" />} />
-            <Route path="courses/pending" element={<CoursesPage view="pending" />} />
-            <Route path="courses/review" element={<CoursesPage view="review" />} />
-                <Route path="recommendation" element={<RecommendationPage />} />
-                <Route path="academic" element={<AcademicPage />} />
-                <Route path="academic/curriculum" element={<AcademicPage view="curriculum" />} />
-                <Route path="teams" element={<TeamsPage />} />
-                <Route path="notifications" element={<NotificationsPage />} />
-                <Route path="admin" element={<AdminPage />} />
-                <Route path="account" element={<AccountPage />} />
-              </Route>
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </BrowserRouter>
-        </DataProvider>
-      </AcademicCatalogProvider>
+      <BrowserRouter basename={import.meta.env.VITE_ROUTER_BASE || undefined}>
+        <Suspense fallback={null}>
+          <Routes>
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/competitions" element={
+              <PublicLayout>
+                <RouteData data favorites>
+                  <CompetitionsPage />
+                </RouteData>
+              </PublicLayout>
+            } />
+            <Route path="/auth" element={<AuthPage />} />
+            <Route
+              path="/onboarding"
+              element={
+                <RequireAuth>
+                  <OnboardingPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/app"
+              element={
+                <RequireAuth>
+                  <RequireProfile>
+                    <AppShell />
+                  </RequireProfile>
+                </RequireAuth>
+              }
+            >
+              <Route index element={<Navigate to="/app/home" replace />} />
+              <Route path="home" element={<RouteData data academic courses><HomePage /></RouteData>} />
+              <Route path="chat" element={<RouteData academic courses><ChatPage /></RouteData>} />
+              <Route path="competitions" element={<RouteData data favorites><CompetitionsPage /></RouteData>} />
+              <Route path="competitions/joined" element={<RouteData data favorites><JoinedCompetitionsPage /></RouteData>} />
+              <Route path="plan" element={<RouteData data favorites><PlanPage /></RouteData>} />
+              <Route path="courses" element={<RouteData data academic courses><CoursesPage /></RouteData>} />
+              <Route path="courses/completed" element={<RouteData data academic courses><CoursesPage view="completed" /></RouteData>} />
+              <Route path="courses/pending" element={<RouteData data academic courses><CoursesPage view="pending" /></RouteData>} />
+              <Route path="courses/review" element={<RouteData data academic courses><CoursesPage view="review" /></RouteData>} />
+              <Route path="recommendation" element={<RecommendationPage />} />
+              <Route path="academic" element={<RouteData academic courses><AcademicPage /></RouteData>} />
+              <Route path="academic/curriculum" element={<RouteData academic courses><AcademicPage view="curriculum" /></RouteData>} />
+              <Route path="teams" element={<RouteData data><TeamsPage /></RouteData>} />
+              <Route path="notifications" element={<NotificationsPage />} />
+              <Route path="admin" element={<AdminPage />} />
+              <Route path="account" element={<RouteData academic courses><AccountPage /></RouteData>} />
+            </Route>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
+      </BrowserRouter>
     </AppProvider>
   );
 }

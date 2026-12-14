@@ -43,11 +43,6 @@ function matches({ competition: event }: RankedCompetition, filters: Filters, cu
 
 export const groupNames = { open: '报名中', upcoming: '即将报名', unannounced: '报名时间待公布', closed: '已截止' };
 export type Group = keyof typeof groupNames;
-export interface ListPosition {
-  limits: Partial<Record<Group, number>>;
-  closed: boolean;
-  loaded?: number;
-}
 export const groupOrder = Object.keys(groupNames) as Group[];
 
 function groupItems(items: RankedCompetition[], filters: Filters, currentYear: string, keyword: string) {
