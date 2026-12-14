@@ -76,7 +76,7 @@ flowchart LR
 `POST /ai/chat` 由 [Go Agent](backend/internal/agent/opencode.go) 请求模型。模型密钥由后端加载。未配置模型时返回 `503 AI_UNAVAILABLE`。
 星伴调用 `POST /ai/chat` 时发送 `Accept: application/x-ndjson`。浏览器按行读取 JSON，收到 `delta` 时追加正文，收到 `reset` 时清空当前临时回答。只有 `done.result` 包含最终回答和来源、草稿等信息。若收到 `error` 或连接提前关闭，可重试当前问题。反向代理应关闭该接口的响应缓冲。
 
-1. [工具注册](backend/internal/server/ai_tools.go) 提供公开赛事和政策查询，并按个性化开关及摘要授权添加个人工具。新账号默认共享画像摘要，课程、成绩和课表摘要默认关闭。
+1. [工具注册](backend/internal/server/ai_tools.go) 提供公开赛事和政策查询，并按个性化开关及摘要授权添加个人工具。新账号默认共享画像摘要，课程、成绩和课表摘要默认关闭。`get_course_summary` 合并手动课程与冰岩课程；未连接冰岩时仍返回手动课程，但不包含课表和考试日期。
 2. [学业工具](backend/internal/server/ai_planning.go) 复用学业页的计算结果。读取加权需要个性化与成绩授权，读取在修课还需课程授权，读取目标还需画像授权。服务端会移除未授权的字段。
 3. [草稿组件](../apps/web/src/components/AgentDrafts.tsx) 在学生确认后才调用 `POST /scenarios` 或 `POST /plans/:id/tasks`。学业数据或授权变化时，旧推演草稿需要重新生成。
 4. [偏好提取](backend/internal/store/profile_extraction.go) 独立于草稿保存。开启自动应用后，明确且无冲突的偏好可以直接生效。手动值、已确认值与有歧义的内容受保护，学生可以处理建议或恢复偏好。

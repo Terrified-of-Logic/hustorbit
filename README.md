@@ -8,7 +8,7 @@
 
 ## 本地部署
 
-以下命令适用于 Linux、macOS 或 WSL 的 Bash。准备 Git、Go 1.26、Node.js 22（验证版本 22.22.1）和 pnpm 12.6.0。SQLite 随 Go 服务运行，无需另装数据库服务。
+以下命令适用于 Linux、macOS 或 WSL 的 Bash。准备 Git、Go 1.26、Node.js 24（CI 使用 24.x）和 pnpm 12.6.0。SQLite 随 Go 服务运行，无需另装数据库服务。
 
 ```bash
 git clone https://github.com/Terrified-of-Logic/hustorbit.git
@@ -127,6 +127,31 @@ location /hustorbit/ {
 
 </details>
 
+### 当前生产部署
+
+- 线上地址：<https://8.148.13.142/hustorbit/>（子路径部署，HTTPS 复用服务器现有证书）
+- 服务器：`aliyun_server`（`8.148.13.142`）。服务器没有 Node、Go、pnpm，前端与 Go 二进制在本地构建后上传。
+- 运行方式：systemd 服务 `hustorbit.service`（用户 `hustorbit`，工作目录 `/opt/hustorbit/current`，监听 `127.0.0.1:8791`）；Nginx 片段 `/etc/nginx/snippets/hustorbit-https.conf` 将 `/hustorbit/api/` 反代到后端 `/api/`，静态文件来自 `/opt/hustorbit/current/www`。
+- 发布目录：`/opt/hustorbit/releases/<commit>`，`/opt/hustorbit/current` 为指向当前版本的符号链接；release 包含 `www/hustorbit`、`hustorbit-backend`、`data/`、`config -> /etc/hustorbit`、`release-versions` 和校验文件。
+- 数据与环境：数据库在 `/var/lib/hustorbit/hustorbit.db`（`DATABASE_PATH`），环境变量在 `/etc/hustorbit/backend.env`，模型配置在 `/etc/hustorbit/ai.local.json`。发布时不要覆盖数据库和 `/etc/hustorbit`；只有数据文件变化时才执行导入，导入前先 `--dry-run` 并备份数据库。
+- 构建：
+
+  ```bash
+  VITE_ROUTER_BASE=/hustorbit/ VITE_API_BASE=/hustorbit/api/v1 \
+    pnpm --filter @hustorbit/web exec vite build --base=/hustorbit/
+  (cd src/backend && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /tmp/hustorbit-backend .)
+  ```
+
+- 发布：上传前端产物、二进制和数据到临时目录，组装 release；将 `current` 原子切到新 release，`systemctl restart hustorbit`，再验证：
+
+  ```bash
+  systemctl is-active hustorbit
+  curl -fsS http://127.0.0.1:8791/healthz
+  curl -fsk -H 'Host: 8.148.13.142' https://127.0.0.1/hustorbit/healthz
+  ```
+
+- 回滚：把 `current` 指回上一个 release 并重启 `hustorbit.service`；旧版本保留在 `/opt/hustorbit/releases/`。
+
 ## 常见问题
 
 | 现象 | 排查方法 |
@@ -149,6 +174,8 @@ pnpm --filter @hustorbit/web build
 pnpm gen:api
 pnpm check:bundle
 ```
+
+GitHub Actions（`.github/workflows/ci.yml`）在 push 和 PR 上运行同一套检查。修改 `docs/openapi.yaml` 后必须运行 `pnpm gen:api` 并提交 `apps/web/src/app/api-schema.d.ts`，否则 CI 会在生成文件 diff 检查处失败。
 
 ## PWA 安装与验证
 
