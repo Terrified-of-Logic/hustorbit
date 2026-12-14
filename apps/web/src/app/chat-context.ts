@@ -4,23 +4,20 @@ import {
 } from '@hustorbit/rules';
 import { useAcademicCatalog } from './academic-data';
 import type { AgentAcademicContext } from './api';
-import type { CompetitionList } from './competition-data';
 import { useBingyan } from './course-data';
-import { useResource } from './resources';
 import { semesterOfEnrollment, useApp } from './store';
 
 /**
  * 首页星伴面板只在用户真正要提问时才需要完整的学业上下文。
- * preset 仍按原逻辑由画像和赛事目录是否就绪决定，避免首屏提示文案变化。
+ * 提示词是否用预设问题只看画像是否就绪，不再为它额外订阅赛事推荐列表。
  */
 export function useAgentContext(enabled = true) {
-  const { api, account, profile, target, profileRecord, consent, personalization, recommendationScope } = useApp();
+  const { profile, target, profileRecord, consent, personalization } = useApp();
   const { policy, curriculum, published, assigned, modules, details, policies, general, memberships } = useAcademicCatalog();
   const { courses, dismissed, syncedInProgress, grades, draftCourses, feed } = useBingyan();
-  const list = useResource<CompetitionList>(api, account ? '/competitions' : null, recommendationScope);
 
   return useMemo(() => {
-    const preset = Boolean(profile && list.data);
+    const preset = Boolean(profile);
     if (!enabled) return { preset, academic: undefined };
     const matched = matchCurriculum(courses, curriculum, assigned, modules, semesterOfEnrollment(profileRecord?.enrollmentYear), { dismissed, syncedInProgress });
     const counted = policyRecords(matched, published, profileRecord?.enrollmentYear);
@@ -61,7 +58,7 @@ export function useAgentContext(enabled = true) {
       }
     }
     return { preset, academic };
-  }, [enabled, profile, profileRecord?.enrollmentYear, target, courses, dismissed, syncedInProgress, list.data, curriculum, policy, published, assigned, modules,
+  }, [enabled, profile, profileRecord?.enrollmentYear, target, courses, dismissed, syncedInProgress, curriculum, policy, published, assigned, modules,
     personalization, consent, grades.data, grades.loading, policies.loading, policies.error, general.data,
     details.data, details.loading, memberships.loading, memberships.error, draftCourses.data, draftCourses.loading, feed.loading, feed.error]);
 }
