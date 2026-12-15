@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, expect, it } from 'vitest';
 import type { CourseRecord } from '@hustorbit/rules';
 import type { HomeCard, HomeTodo } from '@/app/api';
-import { HomeAgenda } from './HomeAgenda';
+import { HomeAgenda, HomeAgendaDesktop } from './HomeAgenda';
 
 afterEach(cleanup);
 
@@ -50,4 +50,29 @@ it('首次使用可直接录课或连接冰岩，没有提醒时不占据版面'
   expect(screen.getByRole('link', { name: '添加课程' })).toHaveAttribute('href', '/app/courses?add=new');
   expect(screen.getByRole('link', { name: '连接冰岩' })).toHaveAttribute('href', '/app/courses?tab=sync');
   expect(screen.queryByText('值得关注')).toBeNull();
+});
+
+it('桌面端共用同一组关注项，默认显示前四条并可展开全部', () => {
+  const todo: HomeTodo = { eventType: 'favorite_deadline_soon', targetId: 'a', eventId: 'a1', version: '1',
+    title: '数学竞赛报名即将截止', dueDate: '2026-12-16' };
+  const card: HomeCard = { id: 'competition:a', type: 'competition', title: '数学竞赛', targetId: 'a', reason: '推荐' };
+  render(<MemoryRouter><HomeAgendaDesktop {...props} weighted={87} composite={{ total: 78.3, bonus: 0 }}
+    courses={[{ ...course, examAt: '2026-12-17' }]}
+    todos={[
+      { ...todo, eventId: 't1', eventType: 'task_due', title: '完成报告' },
+      todo,
+      { ...todo, eventId: 'd1', eventType: 'deadline_changed', title: '数学竞赛时间调整' },
+    ]}
+    competitions={[card, { ...card, id: 'competition:b', title: '编程竞赛', targetId: 'b' }]} /></MemoryRouter>);
+  expect(screen.getByText('当前加权')).toBeVisible();
+  expect(screen.getByText('87.00')).toBeVisible();
+  expect(screen.getByText('差 2.00 分')).toBeVisible();
+  const region = screen.getByRole('heading', { name: '值得关注' }).closest('section');
+  if (!region) throw new Error('缺少值得关注区域');
+  expect(within(region).getAllByRole('listitem')).toHaveLength(4);
+  expect(within(region).getByText('数学竞赛时间调整')).toBeVisible();
+  expect(within(region).queryByText('编程竞赛')).toBeNull();
+  fireEvent.click(within(region).getByRole('button', { name: '全部 5 条' }));
+  expect(within(region).getAllByRole('listitem')).toHaveLength(5);
+  expect(within(region).getByText('编程竞赛')).toBeVisible();
 });

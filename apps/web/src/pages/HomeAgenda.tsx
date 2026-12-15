@@ -1,13 +1,14 @@
 import { Expandable } from '@/components/Expandable';
 import { useState, type ReactNode } from 'react';
-import { ArrowRight, ChevronRight } from 'lucide-react';
+import { ArrowRight, ChevronRight, Sparkles } from 'lucide-react';
 import { Link } from 'react-router';
 import { diffDays, type CourseRecord } from '@hustorbit/rules';
 import type { HomeCard, HomeTodo } from '@/app/api';
+import { DashboardLink, DashboardMetric, DashboardPanel } from '@/components/Dashboard';
 import { score } from '@/lib/format';
 import { notificationLink } from './Notifications';
 
-type Action = {
+export type AgendaItem = {
   id: string;
   title: string;
   label: string;
@@ -33,8 +34,8 @@ function dueLabel(days: number) {
   return days === 0 ? '今天' : days === 1 ? '明天' : `${days} 天后`;
 }
 
-function agendaItems(today: string, courses: CourseRecord[], todos: HomeTodo[], competitions: HomeCard[]) {
-  const items: Action[] = [];
+export function buildAgendaItems(today: string, courses: CourseRecord[], todos: HomeTodo[], competitions: HomeCard[]) {
+  const items: AgendaItem[] = [];
   for (const { eventId, eventType, targetId, title, dueDate } of todos) {
     const { label, priority } = events[eventType];
     const deadline = eventType === 'task_due' || eventType === 'favorite_deadline_soon';
@@ -97,7 +98,7 @@ interface Props {
 export function HomeAgenda({ today, courses, todos, competitions, hideButton, loading, failed,
   connected, weighted, target, precision, earned, inProgress, open, composite }: Props) {
   const [expanded, setExpanded] = useState(false);
-  const items = agendaItems(today, courses, todos, competitions);
+  const items = buildAgendaItems(today, courses, todos, competitions);
   const gap = weighted === null ? null : Number((target - weighted).toFixed(precision));
   const newUser = !courses.some(course => !course.assumed) && !failed && !loading;
   const highlight = (item: (typeof items)[number]) => <li key={item.id} className="brief-highlight">
@@ -155,5 +156,97 @@ export function HomeAgenda({ today, courses, todos, competitions, hideButton, lo
         <ul className="space-y-2 pt-2">{items.slice(2).map(highlight)}</ul>
       </Expandable> : null}
     </section> : null}
+  </>;
+}
+
+const DESKTOP_AGENDA_PREVIEW = 4;
+
+function DesktopAgendaRow({ item, hideButton }: {
+  item: AgendaItem;
+  hideButton: Props['hideButton'];
+}) {
+  const urgent = item.days !== undefined && item.days <= 1;
+  const label = item.label || (item.id === 'credits' ? '学分核对'
+    : item.id === 'scores' ? '成绩补录'
+      : item.recommendation ? '推荐比赛' : '提醒');
+  return <li className="home-agenda-row" data-urgent={urgent ? 'true' : undefined}>
+    <Link to={item.to} className="home-agenda-link">
+      <span className="home-agenda-label">{label}</span>
+      <span className="home-agenda-title">{item.title}</span>
+      {!item.recommendation ? <ChevronRight aria-hidden className="size-4 shrink-0" /> : null}
+    </Link>
+    {item.recommendation ? <div className="home-agenda-action">{hideButton(item.recommendation)}</div> : null}
+  </li>;
+}
+
+/** 桌面首页与移动端共用同一套内容：学业概览、指标、值得关注（同样的排序与来源）。 */
+export function HomeAgendaDesktop({ today, courses, todos, competitions, hideButton, loading, failed,
+  connected, weighted, target, precision, earned, inProgress, open, composite }: Props) {
+  const [expanded, setExpanded] = useState(false);
+  const items = buildAgendaItems(today, courses, todos, competitions);
+  const gap = weighted === null ? null : Number((target - weighted).toFixed(precision));
+  const newUser = !courses.some(course => !course.assumed) && !failed && !loading;
+  const hasMore = items.length > DESKTOP_AGENDA_PREVIEW;
+  return <>
+    <DashboardPanel title="学业概览" accent="home" className="dashboard-overview"
+      icon={<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className="shrink-0">
+        <path d="M5 0.2 6.35 3.55 9.9 3.8 7.15 6.1 8 9.55 5 7.7 2 9.55 2.85 6.1 0.1 3.8 3.65 3.55 Z"
+          fill="var(--home)" />
+      </svg>}
+      action={<DashboardLink to="/app/academic">{newUser ? '学业分析' : '加权推演'}</DashboardLink>}>
+      <div className="dashboard-overview-content">
+        <div className={weighted === null ? 'dashboard-academic-figures dashboard-academic-single' : 'dashboard-academic-figures'} aria-busy={loading}>
+          {weighted !== null ? <>
+            <div className="dashboard-figure">
+              <p className="dashboard-figure-label">当前加权</p>
+              <p className="dashboard-figure-value">{score(weighted, precision)}</p>
+            </div>
+            <div className="dashboard-figure">
+              <p className="dashboard-figure-label">目标加权</p>
+              <p className="dashboard-figure-value">{score(target, precision)}</p>
+            </div>
+            {gap !== null ? <div className="dashboard-figure-summary">
+              <span className={gap > 0 ? 'text-warning-ink' : 'text-success-ink'}>
+                {gap > 0 ? `差 ${score(gap, precision)} 分` : '已达标'}
+              </span>
+              {composite ? <DashboardLink to="/app/recommendation">综合估分 {composite.total.toFixed(2)}</DashboardLink> : null}
+            </div> : null}
+          </> : <>
+            <div className="dashboard-figure">
+              <p className="dashboard-figure-label">目标加权</p>
+              <p className="dashboard-figure-value">{score(target, precision)}</p>
+            </div>
+            {!failed && !loading ? <div className="dashboard-figure-actions">
+              <DashboardLink to="/app/courses/completed?add=new">录入成绩</DashboardLink>
+            </div> : null}
+          </>}
+          {newUser ? <div className="dashboard-figure-actions">
+            <DashboardLink to="/app/courses?add=new">添加课程</DashboardLink>
+            {!connected ? <DashboardLink to="/app/courses?tab=sync">连接冰岩</DashboardLink> : null}
+          </div> : null}
+        </div>
+        <div className="dashboard-stat-strip">
+          <DashboardMetric label="在修课程" value={loading || failed ? '—' : inProgress} to="/app/courses" accent="course" />
+          <DashboardMetric label="已修学分" value={earned ?? '—'} to="/app/academic/curriculum" accent="academic" />
+          <DashboardMetric label="可报比赛" value={open ?? '—'} to="/app/competitions?view=all#open" accent="competition" />
+        </div>
+      </div>
+    </DashboardPanel>
+    {items.length ? <DashboardPanel title="值得关注" accent="star" className="home-agenda"
+      icon={<Sparkles aria-hidden className="size-4" style={{ color: 'var(--warning-ink)' }} />}
+      action={hasMore ? <button type="button" className="home-agenda-toggle" aria-expanded={expanded}
+        onClick={() => setExpanded(value => !value)}>
+        {expanded ? '收起' : `全部 ${items.length} 条`}
+        <ChevronRight aria-hidden className={expanded ? '-rotate-90' : 'rotate-90'} />
+      </button> : undefined}>
+      <ul className="home-agenda-list">
+        {items.slice(0, DESKTOP_AGENDA_PREVIEW).map(item => <DesktopAgendaRow key={item.id} item={item} hideButton={hideButton} />)}
+      </ul>
+      {hasMore ? <Expandable open={expanded}>
+        <ul className="home-agenda-list home-agenda-more">
+          {items.slice(DESKTOP_AGENDA_PREVIEW).map(item => <DesktopAgendaRow key={item.id} item={item} hideButton={hideButton} />)}
+        </ul>
+      </Expandable> : null}
+    </DashboardPanel> : null}
   </>;
 }

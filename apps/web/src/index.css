@@ -2494,32 +2494,56 @@ html.chat-locked body {
   border-top: 1px solid color-mix(in srgb, var(--line) 36%, transparent);
 }
 
-/* ---------- 桌面首页：学业概览 + 主列 / 右栏 ---------- */
+/* ---------- 桌面首页：与移动端同内容，按桌面直角语言排版 ---------- */
 .dashboard-overview-content {
   display: grid;
-  grid-template-columns: minmax(10rem, 0.8fr) minmax(0, 1.6fr);
+  grid-template-columns: minmax(14rem, 0.9fr) minmax(0, 1.65fr);
   align-items: stretch;
 }
-.dashboard-composite {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+.dashboard-academic-figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: center;
+  gap: 12px 24px;
   min-width: 0;
-  padding: 8px 24px 8px 0;
+  padding: 4px 24px 4px 0;
   border-right: 1px solid color-mix(in srgb, var(--line) 38%, var(--card));
 }
-.dashboard-composite-value {
-  font-size: clamp(30px, 3vw, 40px);
-  font-weight: 600;
-  line-height: 1.05;
-  font-variant-numeric: tabular-nums;
+.dashboard-academic-figures.dashboard-academic-single {
+  grid-template-columns: minmax(0, 1fr);
 }
-.dashboard-composite-formula {
-  margin-top: 8px;
+.dashboard-figure {
+  min-width: 0;
+}
+.dashboard-figure-label {
   color: var(--ink-2);
   font-size: 14px;
-  line-height: 24px;
+  line-height: 20px;
+}
+.dashboard-figure-value {
+  margin-top: 4px;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 32px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dashboard-figure-summary {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 24px;
+}
+.dashboard-figure-actions {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
 }
 .dashboard-stat-strip {
   display: grid;
@@ -2540,34 +2564,96 @@ html.chat-locked body {
 .dashboard-stat-strip .dashboard-metric > div:last-child {
   margin-top: 8px;
   font-size: 30px;
-  line-height: 1.15;
+  line-height: 32px;
   letter-spacing: normal;
 }
 
-.home-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.58fr) minmax(19rem, 1fr);
-  align-items: start;
-  gap: var(--space-group);
+.home-agenda .dashboard-panel-body {
+  padding-block: 4px;
 }
-.home-primary,
-.home-rail {
-  display: grid;
-  align-content: start;
+.home-agenda-list {
+  display: flex;
   min-width: 0;
-  gap: var(--space-group);
+  flex-direction: column;
+  list-style: none;
 }
-.chat-panel-preview {
-  min-height: 0;
-  height: 340px;
+.home-agenda-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
 }
-.chat-panel-preview .chat-panel-content {
-  padding: 12px 20px;
+.home-agenda-row + .home-agenda-row,
+.home-agenda-more > .home-agenda-row:first-child {
+  border-top: 1px solid color-mix(in srgb, var(--line) 34%, var(--card));
+}
+.home-agenda-link {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 16px;
+  padding-block: 12px;
+  color: var(--ink);
+}
+.home-agenda-link:hover .home-agenda-title {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.home-agenda-label {
+  width: 11rem;
+  flex: none;
+  color: var(--competition-ink);
+  font-size: 14px;
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.home-agenda-row[data-urgent='true'] .home-agenda-label {
+  color: var(--destructive-ink);
+}
+.home-agenda-title {
+  min-width: 0;
+  flex: 1;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+.home-agenda-link > svg {
+  flex: none;
+  color: var(--ink-2);
+}
+.home-agenda-action {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+.home-agenda-action button {
+  color: var(--ink-2);
+}
+.home-agenda-toggle {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 4px;
+  color: var(--brand-deep);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 24px;
+  cursor: pointer;
+}
+.home-agenda-toggle:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.home-agenda-toggle svg {
+  transition: rotate var(--motion-base) var(--ease-out);
 }
 
-@media (min-width: 80rem) {
-  .home-rail {
-    position: sticky;
-    top: 24px;
-  }
+.home-materials-desktop {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
 }
