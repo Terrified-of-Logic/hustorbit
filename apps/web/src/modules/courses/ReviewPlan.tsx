@@ -20,7 +20,7 @@ export function ReviewPlan({ review, loading, hours, now, onChange }: Props) {
   const budget = reviewMinutes(hours);
   return <SectionCard title="复习规划" accent="course">
     {review.length ? <>
-      <div className="mb-4 border-l-2 border-course bg-paper px-3 py-2">
+      <div className="mb-4 rounded-lg border-l-2 border-course bg-paper px-3 py-2">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <Label htmlFor="review-hours" className="text-base">未来 7 天可复习</Label>
           <Input id="review-hours" type="number" min={0} max={60} step="any" inputMode="decimal"
@@ -52,7 +52,7 @@ export function ReviewPlan({ review, loading, hours, now, onChange }: Props) {
                 {item.suggestedMinutes ? reviewDuration(item.suggestedMinutes) : '暂未分配'}
               </span> : null}
             </div>
-            <div className="my-2 h-1.5 bg-paper-2" aria-hidden="true">
+            <div className="review-meter my-2 h-1.5 bg-paper-2" aria-hidden="true">
               <span className="block h-full bg-course" style={{ width: `${item.priority}%` }} />
             </div>
             <p className="wrap-anywhere text-sm text-ink-2 tabular">

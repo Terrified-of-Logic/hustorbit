@@ -1,3 +1,4 @@
+import { TermCaption } from '@/components/TermCaption';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, ChevronDown, Plus, Search, SlidersHorizontal } from 'lucide-react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
@@ -7,6 +8,7 @@ import { describeError } from '@/app/api';
 import { useBingyan } from '@/app/course-data';
 import { currentTerm, semesterOfEnrollment, useApp, useData } from '@/app/store';
 import { useAcademicCatalog } from '@/app/academic-data';
+import { useMobile } from '@/app/use-mobile';
 import { useNow } from '@/app/use-now';
 import { BingyanStatus } from '@/components/BingyanStatus';
 import { EmptyState, PageTitle, SectionCard, StateBanner } from '@/components/common';
@@ -18,16 +20,10 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { SubNav } from '@/components/SubNav';
 import { CourseEditor, semesterLabel, type EditorTarget } from './CourseEditor';
 import { ReviewPlan } from './ReviewPlan';
-import { CourseResources } from './CourseResources';
-import { CourseRow, RESOURCE_LABEL, type Resource } from './CourseRow';
+import { CourseEvaluation } from './CourseResources';
+import { CourseRow, type EvaluationTarget } from './CourseRow';
 
 type Tab = 'current' | 'completed' | 'pending' | 'review';
-
-function TermCaption() {
-  const term = currentTerm();
-  const year = Number(term.slice(0, 4));
-  return <p className="mt-1 text-sm text-ink-2">{year} — {year + 1} 学年 · {term.endsWith('1') ? '秋' : '春'}季学期</p>;
-}
 
 function SyncPanel({ onChanged }: { onChanged: () => void }) {
   const { status, keyMasked, bindingPending, connect, disconnect } = useBingyan();
@@ -64,6 +60,7 @@ function SyncPanel({ onChanged }: { onChanged: () => void }) {
 }
 
 export function CoursesPage({ view = 'current' }: { view?: 'current' | 'completed' | 'pending' | 'review' }) {
+  const mobile = useMobile();
   const { target, profileRecord: record, localData, setReviewHours } = useApp();
   const { weeklyHours } = useCandidates();
   const defaultHours = weeklyHours ?? record?.weeklyHours;
@@ -120,7 +117,7 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
     : requested === 'completed' ? 'completed'
       : view === 'completed' ? 'completed' : view === 'pending' ? 'pending' : view === 'review' ? 'review' : 'current';
   const [editor, setEditor] = useState<EditorTarget>();
-  const [resource, setResource] = useState<Resource>();
+  const [evaluation, setEvaluation] = useState<EvaluationTarget>();
   const [feedback, setFeedback] = useState('');
   const [pendingWeight, setPendingWeight] = useState<{ before: number | null; previous: typeof grades.data }>();
   const sheetTrigger = useRef<HTMLButtonElement | null>(null);
@@ -140,7 +137,7 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
     }
     if (courseId && (loading || !focused)) return;
     if (requested === 'review' && loading) return;
-    if (editor || resource) return;
+    if (editor || evaluation) return;
     const frame = requestAnimationFrame(() => {
       revealed.current = location.key;
       if (showNotice.current) {
@@ -164,7 +161,7 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [location.key, newCourse, courseId, requested, focused, tab, loading, editor, resource]);
+  }, [location.key, newCourse, courseId, requested, focused, tab, loading, editor, evaluation]);
 
   // saveGrade only schedules a reload. Report a difference after actual grades return, not a client-side guess.
   useEffect(() => {
@@ -214,9 +211,9 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
 
   const actions = {
     status, removeManualCourse, dismissCourse, setExpectedScore, confirmCatalogCredits, edit,
-    showResource(value: Resource, trigger: HTMLButtonElement) {
+    showEvaluation(value: EvaluationTarget, trigger: HTMLButtonElement) {
       sheetTrigger.current = trigger;
-      setResource(value);
+      setEvaluation(value);
     },
     onDeleted(course: CourseRecord) {
       setFeedback(`已删除《${course.name}》${course.status === 'completed' && !course.assumed ? '的成绩' : ''}`);
@@ -316,7 +313,7 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
           {current ? '添加课程' : '添加已修课程'}
         </Button>}>
         {current && connected && feed.data && !feed.data.term && !feed.data.schedule.length ? (
-          <p className="mb-3 bg-course-soft px-3 py-2 text-sm">冰岩还没有你的课表。在 Houstoday App 的「设置 → 课表云同步」上传本学期课表后，这里会显示在修课程。</p>
+          <p className="mb-3 rounded-sm bg-course-soft px-3 py-2 text-sm">冰岩还没有你的课表。在 Houstoday App 的「设置 → 课表云同步」上传本学期课表后，这里会显示在修课程。</p>
         ) : null}
         <div className="course-search mb-3 flex items-center gap-2">
           <Search aria-hidden className="size-5 lg:hidden" />
@@ -349,7 +346,7 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
           </SheetContent>
         </Sheet>
         {list.length ? <ul className="divide-y divide-line">
-          {list.map((course) => <CourseRow key={course.id} course={course} today={today} now={now} actions={actions}
+          {list.map((course) => <CourseRow mobile={mobile} key={course.id} course={course} today={today} now={now} actions={actions}
             leverage={leverage[course.id]} review={reviewById.get(course.id)} />)}
         </ul> : loading ? <p role="status">正在读取课程…</p> : query
           ? <EmptyState title="没有符合条件的课程" description="换个课程名或课程代码试试" />
@@ -368,7 +365,7 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
           <h1 className="text-3xl font-bold">课程</h1>
           <TermCaption />
         </div>
-        {addKind ? <button type="button" className="control-focus grid size-11 shrink-0 place-items-center rounded-[10px] bg-course text-white"
+        {addKind ? <button type="button" className="control-focus grid size-11 shrink-0 place-items-center rounded-md bg-course text-white"
           aria-label={addKind === 'current' ? '添加课程' : '添加已修课程'} onClick={(event) => edit(addKind, event.currentTarget)}>
           <Plus aria-hidden className="size-7" strokeWidth={1.6} />
         </button> : null}
@@ -376,7 +373,7 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
       <SubNav group="courses" currentCount={loading ? undefined : inProgress.length} />
     </header>
     <div ref={notice} tabIndex={-1} className="space-y-2 empty:m-0">
-      {feedback && !editor ? <p role="status" className="wrap-anywhere bg-course-soft p-3 text-sm text-course-ink">{feedback}</p> : null}
+      {feedback && !editor ? <p role="status" className="wrap-anywhere rounded-sm bg-course-soft p-3 text-sm text-course-ink">{feedback}</p> : null}
       {courseId && !focused && !loading ? <p role="status" className="text-sm text-ink-2">未找到这门课程，请核对课程或重新同步。</p> : null}
       {feed.error || feed.data?.stale ? <StateBanner kind={feed.error ? 'error' : 'warning'} title="冰岩同步未完成"
         description={feed.error || '正在显示上次同步的课程。'} action={<Button size="sm" disabled={feed.loading} onClick={feed.reload}>重试同步</Button>} /> : null}
@@ -395,7 +392,7 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
       </div>
       <div className="min-w-0 space-y-4">
         <section id="courses-sync" tabIndex={-1}>
-          <SyncPanel onChanged={() => { setResource(undefined); setFeedback(''); }} />
+          <SyncPanel onChanged={() => { setEvaluation(undefined); setFeedback(''); }} />
         </section>
         {/* 桌面端复习规划放回右侧栏；手机端走「复习规划」页签，这里隐藏避免重复 */}
         {view === 'review' ? null : <section id="courses-review" className="hidden lg:block">
@@ -404,14 +401,14 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
       </div>
     </div>
     {editor ? <CourseEditor target={editor} feedback={feedback} onClose={closeEditor} onSaved={saved} restoreFocus={restoreSheetFocus} /> : null}
-    <Sheet open={Boolean(resource)} onOpenChange={(open) => { if (!open) setResource(undefined); }}>
+    <Sheet open={Boolean(evaluation)} onOpenChange={(open) => { if (!open) setEvaluation(undefined); }}>
       <SheetContent side="right" onCloseAutoFocus={restoreSheetFocus} className="w-full! max-w-[480px]! gap-0 p-0">
         <SheetHeader className="shrink-0 border-b pr-14">
-          <SheetTitle>{resource ? `${resource.name} ${RESOURCE_LABEL[resource.mode]}` : '课程资料'}</SheetTitle>
-          <SheetDescription className="sr-only">课程评价与资料</SheetDescription>
+          <SheetTitle>{evaluation ? `${evaluation.name} 课程评价` : '课程评价'}</SheetTitle>
+          <SheetDescription className="sr-only">查看这门课的评价和回复</SheetDescription>
         </SheetHeader>
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
-          {resource ? <CourseResources key={`${resource.id}:${resource.mode}`} id={resource.id} manual={resource.manual} mode={resource.mode} /> : null}
+          {evaluation ? <CourseEvaluation key={evaluation.id} id={evaluation.id} /> : null}
         </div>
       </SheetContent>
     </Sheet>

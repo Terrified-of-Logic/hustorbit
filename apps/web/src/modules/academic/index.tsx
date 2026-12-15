@@ -1,7 +1,7 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { cn } from 'cn';
-import { GraduationCap, X } from 'lucide-react';
-import { Link } from 'react-router';
+import { X } from 'lucide-react';
+import { Link, useLocation } from 'react-router';
 import { useAcademicCatalog } from '@/app/academic-data';
 import { describeError, type ScenarioRecord } from '@/app/api';
 import { useBingyan } from '@/app/course-data';
@@ -32,10 +32,12 @@ import type {
   RequiredAverage,
   WeightedResult,
 } from '@hustorbit/rules';
-import { currentTerm, useApp, useProfile, useSettings } from '@/app/store';
+import { currentTerm, useApp, useProfile } from '@/app/store';
 import { readParticipated } from '@/app/participated';
-import { ConfirmDialog, EmptyState, Metric, PageTitle, ScoreRing, SectionCard, StateBanner } from '@/components/common';
-import { SubNav } from '@/components/SubNav';
+import { ConfirmDialog, EmptyState, Metric, DisclosureSummary, ScoreRing, SectionCard, StateBanner } from '@/components/common';
+import { useMobile } from '@/app/use-mobile';
+import { AcademicHeader, MobileAnalysis, StudySheet, TargetButton } from './MobileAcademic';
+import { useAcademicDraft } from './use-academic-draft';
 import { FieldSelect } from '@/components/FieldSelect';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -157,7 +159,7 @@ function SummaryMetrics({ model, target, bonus, onTarget, selector }: {
   );
 }
 
-function CurriculumCard({ model }: { model: AcademicModel }) {
+function CurriculumCard({ model, mobile }: { model: AcademicModel; mobile: boolean }) {
   const { curriculum, progress, byCode } = model;
 
   const byCategory = useMemo(() => {
@@ -180,6 +182,47 @@ function CurriculumCard({ model }: { model: AcademicModel }) {
     }
     return grouped;
   }, [curriculum, byCode]);
+
+  if (mobile) {
+    const active = [...byCode.values()].filter((course) => course.status === 'in_progress');
+    return <>
+      <div className="study-hero">
+        <div className="flex items-center justify-between text-ink-2">
+          <h2>已修学分</h2>
+          {curriculum.sourceUrl ? <a href={curriculum.sourceUrl} target="_blank" rel="noreferrer">方案原文 ↗</a> : null}
+        </div>
+        <p className="study-value">{progress.earned} <span className="text-base font-normal tracking-normal">/ {progress.required} 学分</span></p>
+        <progress className="dashboard-progress my-3 h-1.5 rounded-full" aria-label="学分进度" value={progress.earned} max={progress.required || 1} />
+        <div className="flex justify-between"><span>在修 {progress.inProgress} 学分</span><span>还差 {progress.remaining} 学分</span></div>
+      </div>
+      {progress.failed.length ? <p className="text-sm text-destructive">未通过：{progress.failed.map((item) => item.name).join('、')}</p> : null}
+      <section key={curriculum.version}>
+        <div className="brief-heading"><h2>分类进度</h2><span>已修 / 应修</span></div>
+        {progress.categories.map((item) => <details className="study-disclosure" key={item.category}>
+          <DisclosureSummary><span className="flex items-center justify-between gap-2">
+            <span>{item.category}</span><span className="shrink-0 text-academic-ink tabular-nums">{item.earned} / {item.required} 学分</span>
+          </span></DisclosureSummary>
+          <ul className="study-list" aria-label={`${item.category}课程清单`}>
+            {byCategory.get(item.category)?.map((course) => {
+              const state = courseState(byCode.get(course.code));
+              return <li className="study-row" key={course.code}>
+                <div className="min-w-0"><p>{course.name}</p><p className="text-sm text-ink-2">
+                  {course.semester ? `第 ${course.semesterList?.join('、') || (course.semesterEnd ? `${course.semester}–${course.semesterEnd}` : course.semester)} 学期 · ` : ''}{course.credits} 学分
+                </p></div>
+                <span className={cn('shrink-0 text-sm', STATE_TONE[state.tone])}>{state.label}</span>
+              </li>;
+            }) ?? <li className="py-2 text-sm text-ink-2">暂无课程</li>}
+          </ul>
+        </details>)}
+      </section>
+      {active.length ? <section>
+        <div className="brief-heading"><h2>本学期在修</h2><Link to="/app/courses">{active.length} 门 ›</Link></div>
+        <ul className="study-list">{active.map((course) => <li className="study-row" key={course.id}>
+          <span className="min-w-0">{course.name}</span><span className="shrink-0 text-ink-2">{course.credits} 学分</span>
+        </li>)}</ul>
+      </section> : null}
+    </>;
+  }
 
   const maxSemester = Math.max(1, ...curriculum.courses.map((course) => course.semesterList?.length
     ? Math.max(...course.semesterList)
@@ -396,17 +439,29 @@ function ElectiveRequirement({ group, byCode }: { group: ElectiveGroup; byCode: 
   </li>;
 }
 
+function ElectiveSection({ mobile, children }: { mobile: boolean; children: ReactNode }) {
+  return mobile ? <details className="study-disclosure"><DisclosureSummary>选修与替代要求</DisclosureSummary>{children}</details>
+    : <SectionCard title="选修与替代要求" accent="academic">{children}</SectionCard>;
+}
+
 function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; view?: 'analysis' | 'curriculum' }) {
   const { courses, dismissed, syncedInProgress, status, feed, grades, setExpectedScore } = useBingyan();
   const { account, api, localData } = useApp();
   const { record } = useProfile();
-  const { target: profileTarget } = useSettings();
+  const mobile = useMobile();
+  const location = useLocation();
+  const [savedOpen, setSavedOpen] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  useEffect(() => {
+    if (mobile && location.hash === '#scenarios') setSavedOpen(true);
+  }, [location, mobile]);
   const catalog = useAcademicCatalog();
   const { policy, curriculum, published, precision, details, assigned, modules } = catalog;
   const scenarios = useResource<{ items: ScenarioRecord[] }>(api, '/scenarios', account?.id ?? null);
-  const [targetDraft, setTargetDraft] = useState<number | null>(null);
-  const target = targetDraft ?? profileTarget;
-  const [expected, setExpected] = useState<Record<string, number>>({});
+  const { draft: { expected }, setDraft, target, changeTarget } = useAcademicDraft();
+  function setExpected(values: Record<string, number>) {
+    setDraft((current) => ({ ...current, expected: values }));
+  }
   const [scenarioName, setScenarioName] = useState('');
   const [scenarioId, setScenarioId] = useState('');
   const [scenarioMessage, setScenarioMessage] = useState('');
@@ -452,7 +507,7 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
       required: requiredAverage(counted, target, policy),
       expected: values,
     };
-  }, [profile, record, matched, target, expected, localData, curriculum, policy, published, precision, semester]);
+  }, [record, matched, target, expected, localData, curriculum, policy, published, precision, semester]);
 
   async function saveScenario(targetId?: string) {
     setSaving(true);
@@ -467,7 +522,7 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
           courseIds: Object.keys(scenariosExpected), expected: scenariosExpected },
       });
       setScenarioId(item.id);
-      setScenarioMessage('已保存场景');
+      setScenarioMessage('已保存推演');
       scenarios.reload();
     } catch (cause) { setScenarioMessage(describeError(cause)); }
     finally { setSaving(false); }
@@ -481,6 +536,7 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
   }
 
   function loadScenario(item: ScenarioRecord) {
+    setSavedOpen(false);
     setScenarioId(item.id);
     setScenarioName(item.name);
     setExpected(item.expected);
@@ -524,12 +580,59 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
       }} />
   );
 
+  const selector = catalog.items.length > 1 ? <>
+    {curriculumSelect}
+    {choiceError ? <p role="alert" className="text-sm text-destructive-ink">{choiceError}</p> : null}
+  </> : null;
+  const bonus = bonusTotal(bonusItems);
+  function changeEstimate(course: CourseRecord, value: number) {
+    setScenarioMessage('');
+    setExpected({ ...expected, [scenarioCourseID(course)]: value });
+  }
+  const savedList = <>
+    {scenarioMessage ? <p role="status" className="mb-2 text-sm">{scenarioMessage}</p> : null}
+    {scenarios.error ? <p role="alert" className="mb-2 text-sm">{scenarios.error} <Button size="sm" onClick={scenarios.reload}>重试</Button></p> : null}
+    {scenarios.loading ? <p role="status">读取中…</p> : scenarioItems.length ? <ul className="divide-y divide-line-strong">
+      {scenarioItems.map((item) => (
+        <li key={item.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 py-4 first:pt-1 last:pb-1">
+          <div className="min-w-0">
+            <p className="truncate text-[16px] leading-6 font-medium">{item.name}</p>
+            <p className="meta-zh mt-1">
+              {Object.keys(item.expected).length} 门课程
+              {item.stale ? ' 成绩已变动，请核对后重新保存' : ''}
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <Button size="sm" variant="outline" disabled={saving} onClick={() => loadScenario(item)}>载入</Button>
+            <Button size="sm" variant="outline" disabled={saving} onClick={() => applyScenarioToCourses(item)}>加载到课程预估</Button>
+            <Button size="icon-sm" variant="ghost" aria-label={`删除场景 ${item.name}`} disabled={saving}
+              className="hover:bg-destructive-soft hover:text-destructive-ink"
+              onClick={() => setPendingScenario(item)}><X aria-hidden className="size-4" /></Button>
+          </div>
+        </li>
+      ))}
+    </ul> : scenarios.error ? null : <div className="grid min-h-32 flex-1 place-items-center"><p className="text-base text-ink-2">尚无已保存的推演</p></div>}
+  </>;
+  const footerNotes = <div className="academic-footer-notes">
+    {published?.cohort && record?.targetCohort && published.cohort < record.targetCohort ?
+      <p className="meta-zh">{record.targetCohort} 届暂按 {published.cohort} 届口径估算，以本届正式细则为准。</p> : null}
+    {published?.includedModuleIds?.length ?
+      <p className="meta-zh">{details.data ? '按已匹配的培养方案识别专业课，未匹配的课程暂不计入加权。'
+        : '专业课加权需要匹配培养方案，当前可在「推免认定」中查看公式。'}</p> : null}
+  </div>;
+  const settings = <div className="grid gap-3">
+    <div className="flex items-center justify-between">
+      <TargetButton target={target} onTarget={changeTarget} />
+      <Link to="/app/account" className="text-ink-2">个人设置 ›</Link>
+    </div>
+    {selector ?? (catalog.selected ? <p>{catalog.selected.version}{catalog.selected.direction || catalog.selected.major}</p> : null)}
+    <Link className="flex min-h-11 items-center justify-between" to="/app/recommendation">目标推免综合 <span>{score(compositeScore(target, bonus)?.total ?? null, 2)} ›</span></Link>
+    <Link className="flex min-h-11 items-center justify-between" to="/app/competitions/joined">竞赛加分 <span>{bonus} 分 ›</span></Link>
+  </div>;
+
   return (
-    <div className="space-y-6">
-      <header className="titled-subnav-header">
-        <PageTitle accent="academic" icon={<GraduationCap />}>学业</PageTitle>
-        <SubNav group="academic" />
-      </header>
+    <div className="study-page space-y-4 lg:space-y-6">
+      <AcademicHeader settings={mobile ? settings : null} />
 
       {status === 'expired' ? (
         <StateBanner
@@ -557,81 +660,70 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
       ) : null}
 
 
-      {published && !published.includedCategories.length ? <p className="meta-zh">站内按已有课程成绩估算学业加权，正式成绩以学院核定为准。</p> : null}
-      {view === 'analysis' ? <SummaryMetrics model={model} target={target} bonus={bonusTotal(bonusItems)} onTarget={setTargetDraft}
-        selector={catalog.items.length > 1 ? <>
-          {curriculumSelect}
-          {choiceError ? <p role="alert" className="mt-1 text-sm text-destructive-ink">{choiceError}</p> : null}
-        </> : undefined} /> : null}
-
-      {view === 'curriculum' && catalog.items.length > 1 ? <section aria-labelledby="curriculum-choice-heading" className="space-y-2 border border-line bg-card px-4 py-3 sm:px-5">
+      {!mobile && published && !published.includedCategories.length ? <p className="meta-zh">站内按已有课程成绩估算学业加权，正式成绩以学院核定为准。</p> : null}
+      {!mobile && view === 'analysis' ? <SummaryMetrics model={model} target={target} bonus={bonus} onTarget={changeTarget} selector={selector} /> : null}
+      {view === 'curriculum' && selector ? mobile ? (!details.data ? selector : null) : <section aria-labelledby="curriculum-choice-heading" className="space-y-2 border border-line bg-card px-4 py-3 sm:px-5">
         <div className="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(14rem,26rem)]">
-          <div>
-            <h2 id="curriculum-choice-heading" className="h3">选择培养方案</h2>
-          </div>
-          {curriculumSelect}
+          <h2 id="curriculum-choice-heading" className="h3">选择培养方案</h2>
+          {selector}
         </div>
-        {choiceError ? <p role="alert" className="text-sm text-destructive-ink">{choiceError}</p> : null}
       </section> : null}
 
       {view === 'curriculum' ? <div id="curriculum" className="space-y-4 scroll-mt-24">
-        {details.data ? <CurriculumCard model={model} /> :
+        {details.data ? <CurriculumCard model={model} mobile={mobile} /> :
           <SectionCard title="培养方案">
             {catalog.choices.loading || details.loading ? <p role="status">正在读取培养方案…</p> :
               <p className="text-sm">{catalog.choices.error ?? details.error ??
                 (catalog.items.length > 1 ? '选择班型后查看课程和学分进度' : `暂无${record ? ` ${record.enrollmentYear} 级${record.major}` : ''}已发布方案`)}</p>}
           </SectionCard>}
         {details.data ? <div className={cn('grid items-start gap-4', hasElectiveRules ? 'lg:grid-cols-2' : '')}>
-          <ExtracurricularCredits />
+          {mobile && details.data.extracurricular ? <details className="study-disclosure study-extra">
+            <DisclosureSummary>课外学分</DisclosureSummary><ExtracurricularCredits />
+          </details> : <ExtracurricularCredits />}
           {hasElectiveRules ?
-            <SectionCard title="选修与替代要求" accent="academic">
+            <ElectiveSection mobile={mobile}>
               <ul className="space-y-3 text-base">
                 {(details.data.electiveGroups ?? []).map((group) => <ElectiveRequirement key={group.id} group={group} byCode={model.byCode} />)}
                 {(details.data.substitutions ?? []).map((rule, index) => <li key={index}>{rule.from} → {rule.to} {rule.condition}</li>)}
                 {(details.data.additionalRequirements ?? []).map((text) => <li key={text}>{text}</li>)}
               </ul>
-            </SectionCard> : null}
+            </ElectiveSection> : null}
         </div> : null}
       </div> : null}
 
       {view === 'analysis' ? <div className="space-y-4">
-        <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        {mobile ? <>
+          <MobileAnalysis model={model} hasGrades={courses.some((course) => course.status === 'completed' && course.score !== null)}
+            target={target} onTarget={changeTarget} onExpected={changeEstimate}
+            onSaved={() => setSavedOpen(true)} onSave={openSaveScenario} onRules={() => setRulesOpen(true)}
+            count={scenarioItems.length} message={scenarioMessage} />
+          <StudySheet title="已保存的推演" open={savedOpen} onClose={() => setSavedOpen(false)}>{savedList}</StudySheet>
+          <StudySheet title="加权计算" open={rulesOpen} onClose={() => setRulesOpen(false)}>
+            <p>已出分 {model.weighted.countedCourses} 门 · {model.weighted.countedCredits} 学分</p>
+            <p>计入反推 {model.required.inProgressCourses} 门 · {model.required.inProgressCredits} 学分</p>
+            <p>加权平均分 = Σ（成绩 × 学分）÷ 总学分</p>
+            {published?.gradeScale ? <p>{published.gradeScale}</p> : null}
+            {published?.termCutoff ? <p>出分截止 {published.termCutoff}</p> : null}
+            {footerNotes}
+            <Link to="/app/recommendation" className="text-academic-ink">推免细则 ›</Link>
+          </StudySheet>
+        </> : <>
+          <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+            <div id="scenarios" className="scroll-mt-18"><SectionCard title="保存的推演" accent="academic" className="h-full" contentClassName="flex flex-1 flex-col">
+              {savedList}
+            </SectionCard></div>
+            <WhatIfCard model={model} target={target} onSaveCurrent={openSaveScenario}
+              onExpected={(id, value) => {
+                const course = model.adjustable.find((item) => item.id === id);
+                if (course) changeEstimate(course, value);
+              }} />
+          </div>
 
-          <div id="scenarios" className="scroll-mt-18"><SectionCard title="保存的推演" accent="academic" className="h-full" contentClassName="flex flex-1 flex-col">
-            {scenarioMessage ? <p role="status" className="mb-2 text-sm">{scenarioMessage}</p> : null}
-            {scenarios.error ? <p role="alert" className="mb-2 text-sm">{scenarios.error} <Button size="sm" onClick={scenarios.reload}>重试</Button></p> : null}
-            {scenarioItems.length ? <ul className="divide-y divide-line-strong">
-              {scenarioItems.map((item) => (
-                <li key={item.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 py-4 first:pt-1 last:pb-1">
-                  <div className="min-w-0">
-                    <p className="truncate text-[16px] leading-6 font-medium">{item.name}</p>
-                    <p className="meta-zh mt-1">
-                      {Object.keys(item.expected).length} 门课程
-                      {item.stale ? ' 成绩已变动，请核对后重新保存' : ''}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <Button size="sm" variant="outline" disabled={saving} onClick={() => loadScenario(item)}>载入</Button>
-                    <Button size="sm" variant="outline" disabled={saving} onClick={() => applyScenarioToCourses(item)}>加载到课程预估</Button>
-                    <Button size="icon-sm" variant="ghost" aria-label={`删除场景 ${item.name}`} disabled={saving}
-                      className="hover:bg-destructive-soft hover:text-destructive-ink"
-                      onClick={() => setPendingScenario(item)}><X aria-hidden className="size-4" /></Button>
-                  </div>
-                </li>
-              ))}
-            </ul> : <div className="grid min-h-32 flex-1 place-items-center"><p className="text-base text-ink-2">尚无已保存的推演</p></div>}
-          </SectionCard></div>
-          <WhatIfCard model={model} target={target} onSaveCurrent={openSaveScenario}
-            onExpected={(id, value) => {
-              const course = model.adjustable.find((item) => item.id === id);
-              if (course) setExpected((current) => ({ ...current, [scenarioCourseID(course)]: value }));
-            }} />
-        </div>
-
-        {published?.termCutoff || published?.gradeScale ? <SectionCard title="口径细节">
-          {published.gradeScale ? <p className="text-sm">{published.gradeScale}</p> : null}
-          {published.termCutoff ? <p className="text-sm">出分截止 {published.termCutoff}。跨越截止日的学期请补录出分日期。</p> : null}
-        </SectionCard> : null}
+          {published?.termCutoff || published?.gradeScale ? <SectionCard title="口径细节">
+            {published.gradeScale ? <p className="text-sm">{published.gradeScale}</p> : null}
+            {published.termCutoff ? <p className="text-sm">出分截止 {published.termCutoff}。跨越截止日的学期请补录出分日期。</p> : null}
+          </SectionCard> : null}
+        </>}
 
         <ConfirmDialog open={pendingScenario !== null}
           title={`删除「${pendingScenario?.name ?? ''}」`}
@@ -663,12 +755,12 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
           }} />
 
         <Sheet open={scenarioOpen} onOpenChange={setScenarioOpen}>
-          <SheetContent side="right" className="w-full! max-w-[420px]! gap-0 p-0">
-            <SheetHeader className="shrink-0 border-b pr-14">
+          <SheetContent side={mobile ? 'bottom' : 'right'} className={mobile ? 'study-sheet' : 'w-full! max-w-[420px]! gap-0 p-0'}>
+            <SheetHeader className="shrink-0 border-b pr-14 max-lg:border-0 max-lg:p-0 max-lg:pr-10">
               <SheetTitle>{scenarioId ? '更新推演' : '保存推演'}</SheetTitle>
-              <SheetDescription>把当前各门课的预估分存成一份推演，之后可以载入或写入课程预估分</SheetDescription>
+              <SheetDescription className="max-lg:sr-only">把当前各门课的预估分存成一份推演，之后可以载入或写入课程预估分</SheetDescription>
             </SheetHeader>
-            <form className="space-y-4 p-4" onSubmit={async (event) => {
+            <form className="space-y-4 lg:p-4" onSubmit={async (event) => {
               event.preventDefault();
               const name = scenarioName.trim();
               const existing = scenarioItems.find((item) => item.name === name && item.id !== scenarioId);
@@ -681,27 +773,21 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
                 <Input aria-label="场景名称" maxLength={50} required value={scenarioName}
                   onChange={(event) => setScenarioName(event.target.value)} />
               </label>
-              <p className="text-sm text-ink-2">
+              <p className="text-sm text-ink-2 max-lg:hidden">
                 当前推演包含 {Object.keys(model.expected).length} 门在修课程的预估分
               </p>
-              {scenarioMessage ? <p role="status" className="text-sm">{scenarioMessage}</p> : null}
+              {scenarioOpen && scenarioMessage ? <p role="status" className="text-sm">{scenarioMessage}</p> : null}
               <div className="flex flex-wrap justify-end gap-2">
                 <Button type="button" variant="outline" onClick={() => setScenarioOpen(false)}>取消</Button>
                 <Button type="button" variant="outline" disabled={saving} onClick={resetScenario}>重置推演</Button>
-                <Button disabled={saving || Object.keys(model.expected).length === 0}>{scenarioId ? '更新' : '保存'}</Button>
+                <Button type="submit" disabled={saving || Object.keys(model.expected).length === 0}>{scenarioId ? '更新' : '保存'}</Button>
               </div>
             </form>
           </SheetContent>
         </Sheet>
       </div> : null}
 
-      {view === 'analysis' ? <div className="academic-footer-notes">
-        {published?.cohort && record?.targetCohort && published.cohort < record.targetCohort ?
-          <p className="meta-zh">{record.targetCohort} 届暂按 {published.cohort} 届口径估算，以本届正式细则为准。</p> : null}
-        {published?.includedModuleIds?.length ?
-          <p className="meta-zh">{details.data ? '按已匹配的培养方案识别专业课，未匹配的课程暂不计入加权。'
-            : '专业课加权需要匹配培养方案，当前可在「推免认定」中查看公式。'}</p> : null}
-      </div> : null}
+      {!mobile && view === 'analysis' ? footerNotes : null}
     </div>
   );
 }

@@ -14,7 +14,9 @@ const mocks = vi.hoisted(() => ({
 vi.mock('react-router', () => ({
   useLocation: () => ({ hash: '' }),
   useNavigate: () => mocks.navigate,
+  useParams: () => ({}),
 }));
+vi.mock('@/app/use-mobile', () => ({ useMobile: () => false }));
 vi.mock('@/app/store', () => ({
   useApp: () => ({
     account: { id: 'acc-1', nickname: '林同学' },

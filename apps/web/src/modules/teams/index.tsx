@@ -1,3 +1,4 @@
+import { Expandable } from '@/components/Expandable';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { cn } from 'cn';
@@ -155,7 +156,7 @@ function MyTeamCard({
           {competition ? `${competition.name} 报名截止 ${competition.registrationEnd}` : '比赛信息暂缺'}
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           <span className="tabular">成员 {team.members.length} / {team.maxSize}</span>
           <span className="text-muted-foreground">{team.neededRoles.length > 0 ? `还在找：${team.neededRoles.join('、')}` : '角色已齐'}</span>
@@ -167,149 +168,151 @@ function MyTeamCard({
           </Button>
         </div>
         {!expanded && <ActionFeedback feedback={feedback} />}
-        {expanded ? <>
-        <div className="space-y-2">
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {team.members.map((member) => (
-              <li key={member.id} className="flex items-center gap-2 rounded-lg bg-muted/50 px-2.5 py-2">
-                <Avatar member={member} />
-                <div className="min-w-0">
-                  <div className="truncate text-sm">
-                    {member.nickname}
-                    {member.id === meId ? '（我）' : ''}
-                    {member.role === '队长' ? ' 队长' : ''}
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {isOwner && team.applications?.length ? <div className="space-y-2">
-          <h3 className="text-sm font-medium">入队申请</h3>
-          <ul className="divide-y">{team.applications.map((item) => <li key={item.userId} className="flex flex-wrap items-center gap-2 py-2 text-sm">
-            <span className="min-w-0 flex-1 break-words">{item.nickname}</span>
-            <Button size="sm" variant="outline" disabled={busy} aria-label={`拒绝 ${item.nickname} 的申请`} onClick={() => onDecide(item.userId, false)}>拒绝</Button>
-            <Button size="sm" disabled={busy} aria-label={`同意 ${item.nickname} 加入`} onClick={() => onDecide(item.userId, true)}>同意加入</Button>
-          </li>)}</ul>
-        </div> : null}
-
-        {reviewAction && <ActionFeedback feedback={feedback} />}
-        {nodes.length > 0 ? (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">共享备战时间线</span>
-              <span className="text-xs text-muted-foreground tabular-nums">
-                {done} / {nodes.length}
-              </span>
-            </div>
-            <Progress aria-label="共享备战进度" aria-valuetext={`已完成 ${done} / ${nodes.length} 个节点`} value={(done / nodes.length) * 100} />
-            {nodeAction && <ActionFeedback feedback={feedback} />}
-            <ul className="space-y-1">
-              {nodes.map((node) => {
-                const checked = team.checked[node.id] === true;
-                return (
-                  <li key={node.id}>
-                    <button
-                      type="button"
-                      role="checkbox"
-                      aria-checked={checked}
-                      disabled={busy}
-                      onClick={() => onToggleNode(node.id)}
-                      className="control-focus flex min-h-11 w-full cursor-pointer items-start gap-2 px-2 py-2 text-left transition-colors hover:bg-brand-soft disabled:opacity-60"
-                    >
-                      {checked ? (
-                        <Check className="mt-0.5 size-4 shrink-0 text-success" />
-                      ) : (
-                        <Circle className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                      )}
-                      <span className="min-w-0 flex-1">
-                        <span className={cn('text-sm', checked && 'text-muted-foreground line-through')}>{node.title}</span>
-                        <span className="ml-2 text-xs text-muted-foreground tabular-nums">{shortDate(node.date)}</span>
-                        {node.past ? (
-                          <Badge variant="outline" className="ml-2 text-muted-foreground">已过期</Badge>
-                        ) : null}
-                        <span className="block text-xs text-muted-foreground">{node.note}</span>
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ) : null}
-
-        <div className="space-y-2">
-          <h3 className="text-sm font-medium">任务{team.tasks.length ? ` 已完成 ${team.tasks.length - openTasks} / ${team.tasks.length}` : ''}</h3>
-          {team.tasks.length === 0 ? (
-            <p className="text-sm text-muted-foreground">还没有任务</p>
-          ) : (
-            <ul className="space-y-1">
-              {team.tasks.map((task) => (
-                <li key={task.id} className="flex items-center gap-1 hover:bg-brand-soft">
-                  {/* 整行是勾选热区；之前只有 16×16 的图标可点，紧挨着删除键。 */}
-                  <button
-                    type="button"
-                    role="checkbox"
-                    aria-checked={task.done}
-                    disabled={busy}
-                    onClick={() => onToggleTask(task.id)}
-                    className="control-focus flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 px-2 text-left disabled:opacity-60"
-                  >
-                    {task.done ? <Check className="size-4 shrink-0 text-success" /> : <Circle className="size-4 shrink-0 text-muted-foreground" />}
-                    <span className={cn('min-w-0 flex-1 text-sm wrap-anywhere', task.done && 'text-muted-foreground line-through')}><span className="sr-only">完成 </span>{task.title}</span>
-                    <span className="max-w-1/3 truncate text-xs text-muted-foreground">
-                      {team.members.find((member) => member.id === task.assigneeId)?.nickname ?? '未认领'}
-                    </span>
-                  </button>
-                  <Button type="button" variant="ghost" size="icon-lg" disabled={busy} aria-label={`删除任务 ${task.title}`} onClick={() => onRemoveTask(task.id)}>
-                    <X />
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <form
-            className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(7rem,30%)_auto]"
-            onSubmit={submitTask}
-          >
-            <Input aria-label="新任务" className="max-sm:col-span-2" maxLength={100} disabled={taskBusy} placeholder="新任务" {...registerTask('title')} />
-            <Select disabled={taskBusy} value={assignee} onValueChange={(value) => setTaskValue('assignee', value)}>
-              <SelectTrigger aria-label="任务负责人" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent position="popper">
-                <SelectItem value={NO_ASSIGNEE}>未认领</SelectItem>
+        <Expandable open={expanded}>
+          <div className="space-y-4 pt-4">
+            <div className="space-y-2">
+              <ul className="grid gap-2 sm:grid-cols-2">
                 {team.members.map((member) => (
-                  <SelectItem key={member.id} value={member.id}>
-                    {member.nickname}
-                  </SelectItem>
+                  <li key={member.id} className="flex items-center gap-2 rounded-lg bg-muted/50 px-2.5 py-2">
+                    <Avatar member={member} />
+                    <div className="min-w-0">
+                      <div className="truncate text-sm">
+                        {member.nickname}
+                        {member.id === meId ? '（我）' : ''}
+                        {member.role === '队长' ? ' 队长' : ''}
+                      </div>
+                    </div>
+                  </li>
                 ))}
-              </SelectContent>
-            </Select>
-            <Button type="submit" variant="outline" aria-label="添加任务" disabled={taskBusy || !taskTitle.trim()}>
-              <Plus className="size-3.5" />
-              添加
-            </Button>
-          </form>
-          {!reviewAction && !nodeAction && <ActionFeedback feedback={feedback} />}
-        </div>
+              </ul>
+            </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-          <div className="flex flex-wrap items-center gap-2 text-sm wrap-anywhere text-muted-foreground">
-            <span>
-              邀请码 <code className="rounded bg-muted px-1.5 py-0.5 text-foreground">{team.id}</code>
-            </span>
-            <Button variant="ghost" size="sm" onClick={copy}>
-              <Copy className="size-3.5" />
-              <span aria-live="polite">{copyStatus || '复制'}</span>
-            </Button>
+            {isOwner && team.applications?.length ? <div className="space-y-2">
+              <h3 className="text-sm font-medium">入队申请</h3>
+              <ul className="divide-y">{team.applications.map((item) => <li key={item.userId} className="flex flex-wrap items-center gap-2 py-2 text-sm">
+                <span className="min-w-0 flex-1 break-words">{item.nickname}</span>
+                <Button size="sm" variant="outline" disabled={busy} aria-label={`拒绝 ${item.nickname} 的申请`} onClick={() => onDecide(item.userId, false)}>拒绝</Button>
+                <Button size="sm" disabled={busy} aria-label={`同意 ${item.nickname} 加入`} onClick={() => onDecide(item.userId, true)}>同意加入</Button>
+              </li>)}</ul>
+            </div> : null}
+
+            {reviewAction && <ActionFeedback feedback={feedback} />}
+            {nodes.length > 0 ? (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium">共享备战时间线</span>
+                  <span className="text-xs text-muted-foreground tabular-nums">
+                    {done} / {nodes.length}
+                  </span>
+                </div>
+                <Progress aria-label="共享备战进度" aria-valuetext={`已完成 ${done} / ${nodes.length} 个节点`} value={(done / nodes.length) * 100} />
+                {nodeAction && <ActionFeedback feedback={feedback} />}
+                <ul className="space-y-1">
+                  {nodes.map((node) => {
+                    const checked = team.checked[node.id] === true;
+                    return (
+                      <li key={node.id}>
+                        <button
+                          type="button"
+                          role="checkbox"
+                          aria-checked={checked}
+                          disabled={busy}
+                          onClick={() => onToggleNode(node.id)}
+                          className="control-focus flex min-h-11 w-full cursor-pointer items-start gap-2 px-2 py-2 text-left transition-colors hover:bg-brand-soft disabled:opacity-60"
+                        >
+                          {checked ? (
+                            <Check className="mt-0.5 size-4 shrink-0 text-success" />
+                          ) : (
+                            <Circle className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                          )}
+                          <span className="min-w-0 flex-1">
+                            <span className={cn('text-sm', checked && 'text-muted-foreground line-through')}>{node.title}</span>
+                            <span className="ml-2 text-xs text-muted-foreground tabular-nums">{shortDate(node.date)}</span>
+                            {node.past ? (
+                              <Badge variant="outline" className="ml-2 text-muted-foreground">已过期</Badge>
+                            ) : null}
+                            <span className="block text-xs text-muted-foreground">{node.note}</span>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ) : null}
+
+            <div className="space-y-2">
+              <h3 className="text-sm font-medium">任务{team.tasks.length ? ` 已完成 ${team.tasks.length - openTasks} / ${team.tasks.length}` : ''}</h3>
+              {team.tasks.length === 0 ? (
+                <p className="text-sm text-muted-foreground">还没有任务</p>
+              ) : (
+                <ul className="space-y-1">
+                  {team.tasks.map((task) => (
+                    <li key={task.id} className="flex items-center gap-1 hover:bg-brand-soft">
+                      {/* 整行是勾选热区；之前只有 16×16 的图标可点，紧挨着删除键。 */}
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={task.done}
+                        disabled={busy}
+                        onClick={() => onToggleTask(task.id)}
+                        className="control-focus flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 px-2 text-left disabled:opacity-60"
+                      >
+                        {task.done ? <Check className="size-4 shrink-0 text-success" /> : <Circle className="size-4 shrink-0 text-muted-foreground" />}
+                        <span className={cn('min-w-0 flex-1 text-sm wrap-anywhere', task.done && 'text-muted-foreground line-through')}><span className="sr-only">完成 </span>{task.title}</span>
+                        <span className="max-w-1/3 truncate text-xs text-muted-foreground">
+                          {team.members.find((member) => member.id === task.assigneeId)?.nickname ?? '未认领'}
+                        </span>
+                      </button>
+                      <Button type="button" variant="ghost" size="icon-lg" disabled={busy} aria-label={`删除任务 ${task.title}`} onClick={() => onRemoveTask(task.id)}>
+                        <X />
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <form
+                className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(7rem,30%)_auto]"
+                onSubmit={submitTask}
+              >
+                <Input aria-label="新任务" className="max-sm:col-span-2" maxLength={100} disabled={taskBusy} placeholder="新任务" {...registerTask('title')} />
+                <Select disabled={taskBusy} value={assignee} onValueChange={(value) => setTaskValue('assignee', value)}>
+                  <SelectTrigger aria-label="任务负责人" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent position="popper">
+                    <SelectItem value={NO_ASSIGNEE}>未认领</SelectItem>
+                    {team.members.map((member) => (
+                      <SelectItem key={member.id} value={member.id}>
+                        {member.nickname}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button type="submit" variant="outline" aria-label="添加任务" disabled={taskBusy || !taskTitle.trim()}>
+                  <Plus className="size-3.5" />
+                  添加
+                </Button>
+              </form>
+              {!reviewAction && !nodeAction && <ActionFeedback feedback={feedback} />}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+              <div className="flex flex-wrap items-center gap-2 text-sm wrap-anywhere text-muted-foreground">
+                <span>
+                  邀请码 <code className="rounded bg-muted px-1.5 py-0.5 text-foreground">{team.id}</code>
+                </span>
+                <Button variant="ghost" size="sm" onClick={copy}>
+                  <Copy className="size-3.5" />
+                  <span aria-live="polite">{copyStatus || '复制'}</span>
+                </Button>
+              </div>
+              <Button variant="outline" size="sm" disabled={busy} onClick={onLeave}>
+                {isOwner ? (team.members.length > 1 ? '退出并转让' : '解散队伍') : '退出队伍'}
+              </Button>
+            </div>
           </div>
-          <Button variant="outline" size="sm" disabled={busy} onClick={onLeave}>
-            {isOwner ? (team.members.length > 1 ? '退出并转让' : '解散队伍') : '退出队伍'}
-          </Button>
-        </div>
-        </> : null}
+        </Expandable>
       </CardContent>
     </Card>
   );
@@ -334,7 +337,7 @@ function RecruitCard({
   const full = memberCount >= team.maxSize;
   const owner = team.members.find((member) => member.id === team.ownerId);
   return (
-    <Card className="flex h-full flex-col motion-safe:transition-transform motion-safe:duration-200 motion-safe:hover:-translate-y-0.5">
+    <Card className="flex h-full flex-col transition-transform duration-200 hover:-translate-y-0.5">
       <CardHeader>
         <CardTitle className="text-base">{team.name}</CardTitle>
         <CardDescription>

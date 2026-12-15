@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Expandable } from '@/components/Expandable';
+import { useMobile } from '@/app/use-mobile';
+import { useMemo, useState } from 'react';
 import { Ellipsis, EyeOff } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 import { bonusTotal, compositeScore, matchCurriculum, policyRecords, presentCompetition, weightedScore } from '@hustorbit/rules';
@@ -65,13 +67,7 @@ function AcademicProgress({ progress, loading, weighted }: { progress: HomeData[
 export function HomePage() {
   const navigate = useNavigate();
   const now = useNow(60_000);
-  const [media] = useState(() => window.matchMedia('(width < 64rem)'));
-  const [mobile, setMobile] = useState(media.matches);
-  useEffect(() => {
-    const update = () => setMobile(media.matches);
-    media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
-  }, [media]);
+  const mobile = useMobile();
   const { api, account, target, recommendationScope } = useApp();
   const { record } = useProfile();
   const catalog = useData();
@@ -169,12 +165,12 @@ export function HomePage() {
       onClick={() => setHiddenOpen((open) => !open)}>
       {hiddenItems.length} 条推荐已隐藏{hiddenOpen ? ' 收起' : ' 恢复'}
     </button>
-    {hiddenOpen ? <ul className="mt-2 space-y-1">
+    <Expandable open={hiddenOpen}><ul className="mt-2 space-y-1">
       {hiddenItems.map((id) => <li key={id} className="flex items-center justify-between gap-2">
         <span className="min-w-0 truncate text-ink-2">{hiddenTitle(id)}</span>
         <Button size="sm" variant="ghost" disabled={hiding === id} onClick={() => void restore(id)}>恢复</Button>
       </li>)}
-    </ul> : null}
+    </ul></Expandable>
   </div> : null;
 
   if (mobile) return (

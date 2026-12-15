@@ -79,10 +79,10 @@ export function NotificationsPage() {
         {list.loading && !list.data ? <p role="status" className="text-sm">正在读取通知…</p> : null}
         {list.error || error ? <p role="alert" className="text-sm">{error || list.error} <Button size="sm" onClick={list.reload}>重试</Button></p> : null}
         {list.data && items.length === 0 ? <EmptyState title="暂无通知" /> : null}
-        <ul id="notification-list" className="scroll-mt-20 divide-y">{items.map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+        <ul key={cursor} id="notification-list" className="scroll-mt-20 divide-y">{items.map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
           <div className="flex min-w-0 gap-2">
             {/* 未读靠左侧色块，不只靠字重：14px 下 600/400 的差别扫列表时看不出来。 */}
-            <span aria-hidden className={`mt-1.5 size-2 shrink-0 ${item.read ? 'bg-transparent' : 'bg-competition'}`} />
+            <span aria-hidden className={`mt-1.5 size-2 shrink-0 max-lg:rounded-full ${item.read ? 'bg-transparent' : 'bg-competition'}`} />
             <div className="min-w-0 space-y-1 text-sm">
               <Link className={item.read ? 'underline' : 'font-medium underline'} to={notificationLink(item.eventType, item.targetId)}>{item.title}</Link>
               <p className="text-xs text-muted-foreground">{notificationLabels[item.eventType]} {item.dueDate ?? dateTime(item.createdAt)}</p>

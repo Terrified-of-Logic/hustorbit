@@ -66,7 +66,7 @@ export function PersonalData() {
   }
 
   return <SectionCard title="个人数据" actions={<Button size="sm" variant="outline" disabled={busy} onClick={() => void saveFile()}>{busy ? '正在导出…' : '导出数据'}</Button>}>
-    <details className="space-y-3 border border-line p-3">
+    <details className="space-y-3 rounded-md border border-line p-3">
       <DisclosureSummary>删除数据或注销账号</DisclosureSummary>
       <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); void clear(); }}>
         <div className="space-y-1.5">

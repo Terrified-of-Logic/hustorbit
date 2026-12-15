@@ -3,10 +3,13 @@ import { useLocation, useNavigationType } from 'react-router';
 
 export interface ListPosition {
   limits: Partial<Record<string, number>>;
+  expanded?: Partial<Record<string, boolean>>;
   closed: boolean;
   loaded?: number;
 }
 
+// The routed header remounts between tabs. Keep only the last selection, not DOM nodes.
+export const LastSubNav = createContext<{ current: { group: string; index: number } | null } | null>(null);
 const Destinations = createContext<ReadonlyMap<string, string>>(new Map());
 export const CompetitionViews = createContext<Map<string, ListPosition> | null>(null);
 
@@ -28,6 +31,7 @@ export function useDestination() {
 export function WorkspaceNavigation({ children }: { children: ReactNode }) {
   const { pathname, search, hash, state } = useLocation();
   const navigation = useNavigationType();
+  const lastSubNav = useRef<{ group: string; index: number } | null>(null);
   const views = useRef(new Map<string, string>());
   const positions = useRef(new Map<string, number>());
   const [competitionViews] = useState(() => new Map<string, ListPosition>());
@@ -87,6 +91,8 @@ export function WorkspaceNavigation({ children }: { children: ReactNode }) {
   }, [scrollKey]);
 
   return <Destinations.Provider value={views.current}>
-    <CompetitionViews.Provider value={competitionViews}>{children}</CompetitionViews.Provider>
+    <CompetitionViews.Provider value={competitionViews}>
+      <LastSubNav.Provider value={lastSubNav}>{children}</LastSubNav.Provider>
+    </CompetitionViews.Provider>
   </Destinations.Provider>;
 }

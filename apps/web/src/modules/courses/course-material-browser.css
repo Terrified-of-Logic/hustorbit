@@ -1,0 +1,18 @@
+@media (width < 64rem) {
+  .course-material-browser[data-slot='sheet-content'] {
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    translate: none;
+    border: 0;
+    border-radius: 0;
+    outline: 0;
+    background: var(--card-warm);
+  }
+
+  .course-material-header { padding-top: max(8px, env(safe-area-inset-top, 0px)); }
+  .course-material-row { border-radius: var(--mobile-radius-card); }
+  .course-material-footer { padding-bottom: max(12px, var(--mobile-nav-inset)); }
+}

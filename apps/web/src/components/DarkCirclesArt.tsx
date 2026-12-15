@@ -121,7 +121,6 @@ export function DarkCirclesArt({ className, seed = 'hustorbit' }: { className?: 
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const host = svgRef.current?.closest('.dashboard-hero') as HTMLElement | null;
     let hovered = false;
     const enter = () => { hovered = true; };

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { SquarePen } from 'lucide-react';
 import { describeError } from '@/app/api';
 import { useResource } from '@/app/resources';
 import { useApp } from '@/app/store';
@@ -21,7 +22,7 @@ export interface CompetitionLead {
 
 export const leadStatuses = { pending: '待处理', reviewing: '核对中', resolved: '已处理', rejected: '未采纳' };
 
-export function CompetitionLeads() {
+export function CompetitionLeads({ mobile }: { mobile: boolean }) {
   const { account, api } = useApp();
   const [open, setOpen] = useState(false);
   const [kind, setKind] = useState('new');
@@ -32,9 +33,11 @@ export function CompetitionLeads() {
   const [busy, setBusy] = useState(false);
   const leads = useResource<{ items: CompetitionLead[] }>(api, open ? '/competitions/leads' : null, account?.id);
 
-  return <SectionCard title="比赛线索">
-    <details className="space-y-3" onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <DisclosureSummary>提交新比赛或报告更正</DisclosureSummary>
+  const content = (
+    <details className="space-y-3" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+      {mobile ? <summary className="control-focus flex min-h-11 cursor-pointer list-none items-center justify-center gap-2 text-sm text-ink-2 [&::-webkit-details-marker]:hidden">
+        <SquarePen aria-hidden className="size-4" />补充赛事或报错
+      </summary> : <DisclosureSummary>提交新比赛或报告更正</DisclosureSummary>}
       <form className="space-y-2" onSubmit={async (event) => {
         event.preventDefault();
         setBusy(true);
@@ -64,5 +67,6 @@ export function CompetitionLeads() {
         {lead.reply ? <p>{lead.reply}</p> : null}
       </li>)}</ul>
     </details>
-  </SectionCard>;
+  );
+  return mobile ? content : <SectionCard title="比赛线索">{content}</SectionCard>;
 }

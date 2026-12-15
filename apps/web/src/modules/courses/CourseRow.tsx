@@ -1,10 +1,10 @@
-import { wikiSearch } from './materials';
+import { Expandable } from '@/components/Expandable';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { ChevronDown, ChevronRight, Ellipsis, FileText, PenLine, Sparkles, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, Ellipsis, FileText, MessageSquare, PenLine, Sparkles, Trash2 } from 'lucide-react';
 import { DEFAULT_EXPECTED, diffDays, examStartAt, examStartClock, examStartLabel, formatExamRemaining, type CourseRecord, type ReviewItem } from '@hustorbit/rules';
 import { describeError, type Binding } from '@/app/api';
-import { useApp } from '@/app/store';
+import { currentTerm, useApp } from '@/app/store';
 import { cn } from 'cn';
 import { ConfirmDialog } from '@/components/common';
 import { ScoreControl } from '@/components/ScoreControl';
@@ -12,9 +12,11 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { signed } from '@/lib/format';
 import { semesterLabel } from './CourseEditor';
+import { CourseMaterialBrowser } from './CourseMaterialBrowser';
+import { MobileExpectedScore } from './MobileExpectedScore';
+import './course-row-mobile.css';
 
-export const RESOURCE_LABEL = { evaluation: '课程评价', materials: '资料' } as const;
-export type Resource = { id: string; manual?: boolean; name: string; mode: keyof typeof RESOURCE_LABEL };
+export type EvaluationTarget = { id: string; name: string };
 
 interface Actions {
   status: Binding['status'];
@@ -23,7 +25,7 @@ interface Actions {
   confirmCatalogCredits: (id: string, credits: number) => Promise<void>;
   setExpectedScore: (id: string, value?: number) => void;
   edit: (course: CourseRecord, trigger: HTMLButtonElement) => void;
-  showResource: (resource: Resource, trigger: HTMLButtonElement) => void;
+  showEvaluation: (target: EvaluationTarget, trigger: HTMLButtonElement) => void;
   onDeleted: (course: CourseRecord) => void;
 }
 
@@ -33,7 +35,7 @@ function CourseActions({ course, actions }: { course: CourseRecord; actions: Act
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const { syncedId, name } = course;
-  const resources = syncedId && !syncedId.startsWith('manual-') && actions.status === 'connected';
+  const syncedMaterialId = actions.status === 'connected' && !syncedId?.startsWith('manual-') ? syncedId : undefined;
   const removable = true;
   const current = course.status === 'in_progress';
   const assumed = Boolean(course.assumed);
@@ -58,33 +60,31 @@ function CourseActions({ course, actions }: { course: CourseRecord; actions: Act
     finally { setBusy(false); }
   }
 
-  function resource(mode: Resource['mode']) {
-    if (syncedId && menu.current) actions.showResource({ id: syncedId, name, mode }, menu.current);
-  }
   const manual = current && course.source === 'manual' && !syncedId && actions.status === 'connected';
 
   return <div className="course-actions flex flex-wrap items-center gap-1">
-    <Button size="sm" variant="default" aria-label={course.score == null ? '录入成绩' : '编辑成绩'}
+    <Button size="sm" variant="default"
+      aria-label={course.score == null ? '录入成绩' : '编辑成绩'}
       onClick={(event) => actions.edit(course, event.currentTarget)}>
       <PenLine aria-hidden className="size-4 max-[360px]:hidden lg:hidden" />
       <span>{course.score == null ? '录入成绩' : '编辑成绩'}</span>
     </Button>
-    {resources || manual ? <Button size="sm" variant="outline" aria-label="课程资料" onClick={event => actions.showResource({ id: syncedId ?? course.id, manual, name, mode: 'materials' }, event.currentTarget)}>
-      <FileText aria-hidden className="size-4 max-[360px]:hidden lg:hidden" /><span>资料</span>
-    </Button>
-      : <Button size="sm" variant="outline" asChild aria-label="课程资料"><a href={wikiSearch(name)} target="_blank" rel="noreferrer">
+    <CourseMaterialBrowser id={manual ? course.id : syncedMaterialId} name={name} manual={manual} backLabel="返回课程列表"
+      trigger={<Button type="button" size="sm" variant="outline" aria-label="课程资料">
         <FileText aria-hidden className="size-4 max-[360px]:hidden lg:hidden" /><span>资料</span>
-      </a></Button>}
-    {current ? <Button size="sm" variant="ghost" asChild><Link to="/app/chat" state={{ prompt }} aria-label="问星伴"><Sparkles aria-hidden className="size-4" style={{ color: 'var(--warning-ink)' }} /></Link></Button> : null}
-    {resources || removable || !current ? <DropdownMenu>
+      </Button>} />
+    {current ? <Button size="sm" variant="ghost" asChild className="max-lg:hidden"><Link to="/app/chat" state={{ prompt }} aria-label="问星伴"><Sparkles aria-hidden className="size-4" style={{ color: 'var(--warning-ink)' }} /></Link></Button> : null}
+    {syncedMaterialId || removable || !current ? <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button ref={menu} size="icon-sm" variant="ghost" aria-label={`${name} 更多操作`}><Ellipsis aria-hidden="true" /></Button>
+        <Button ref={menu} size="icon-sm" variant="ghost" className="course-more-trigger" aria-label={`${name} 更多操作`}><Ellipsis aria-hidden="true" /></Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-44">
-        {!current ? <DropdownMenuItem asChild><Link to="/app/chat" state={{ prompt }}><Sparkles aria-hidden className="size-4" style={{ color: 'var(--warning-ink)' }} />星伴</Link></DropdownMenuItem> : null}
-        {resources ? <DropdownMenuItem onSelect={() => resource('evaluation')}>{RESOURCE_LABEL.evaluation}</DropdownMenuItem> : null}
+      <DropdownMenuContent align="end" sideOffset={6} className="w-44">
+        <DropdownMenuItem asChild className={cn(current && 'lg:hidden')}><Link to="/app/chat" state={{ prompt }}><Sparkles aria-hidden className="size-4" style={{ color: 'var(--warning-ink)' }} />问星伴</Link></DropdownMenuItem>
+        {syncedMaterialId ? <DropdownMenuItem onSelect={() => {
+          if (menu.current) actions.showEvaluation({ id: syncedMaterialId, name }, menu.current);
+        }}><MessageSquare className="lg:hidden" />课程评价</DropdownMenuItem> : null}
         {removable ? <>
-          {!current || resources ? <DropdownMenuSeparator /> : null}
+          <DropdownMenuSeparator className={cn(current && !syncedMaterialId && 'lg:hidden')} />
           <DropdownMenuItem variant="destructive" onSelect={() => { setError(''); setConfirm(true); }}><Trash2 />{removeLabel}</DropdownMenuItem>
         </> : null}
       </DropdownMenuContent>
@@ -122,8 +122,8 @@ function ConfirmCredits({ course, actions }: { course: CourseRecord; actions: Ac
   </div>;
 }
 
-export function CourseRow({ course, actions, today, now, review, leverage = 0 }: {
-  course: CourseRecord; actions: Actions; today: string; now: Date; review?: ReviewItem; leverage?: number;
+export function CourseRow({ course, actions, today, now, review, mobile, leverage = 0 }: {
+  course: CourseRecord; actions: Actions; today: string; now: Date; review?: ReviewItem; leverage?: number; mobile: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
   const { localData } = useApp();
@@ -137,9 +137,12 @@ export function CourseRow({ course, actions, today, now, review, leverage = 0 }:
 
   const completed = course.status === 'completed';
   const score = course.gradeLabel || (course.score != null ? `${course.score} 分` : null);
+  const expected = localData.expected[course.id] ?? course.expectedScore;
+  const mobileTerm = course.term && course.term !== currentTerm() ? semesterLabel(course.term) : '';
   const facts = <span className="flex flex-wrap items-center gap-x-2 text-sm text-ink-2">
     {credits}{credits && category ? <span aria-hidden className="lg:hidden">·</span> : null}{category}
     {course.assumed ? <span>培养方案推断</span> : null}{course.retake ? <span>重修</span> : null}
+    {expanded && course.instructor ? <span className="text-ink-2/85 lg:hidden">· {course.instructor}</span> : null}
   </span>;
 
   const days = course.examAt ? diffDays(course.examAt, today) : undefined;
@@ -148,57 +151,62 @@ export function CourseRow({ course, actions, today, now, review, leverage = 0 }:
   const examStart = course.examAt ? examStartAt(course) : undefined;
   const examClock = course.examAt ? examStartClock(course.examAt, course.examStartPeriod) : undefined;
   const examRemaining = examStart ? formatExamRemaining(examStart, now) : undefined;
-  return <li id={id} tabIndex={-1} className="focus:bg-course-soft lg:py-4 lg:first:pt-1 lg:last:pb-1">
-    <div className="lg:flex lg:flex-wrap lg:items-center lg:gap-x-4 lg:gap-y-2">
-      <div className="min-w-0 flex-[1_1_13rem]">
-        {completed ? <div className="hidden space-y-1 lg:block">
+  const rowActions = <div className="course-row-actions flex flex-col gap-2 lg:col-start-2 lg:row-start-1 lg:items-end">
+    {completed && score ? <span className="hidden text-xl font-medium tabular lg:inline">{score}</span> : null}
+    <CourseActions course={course} actions={actions} />
+  </div>;
+  return <li id={id} tabIndex={-1} className="focus:bg-course-soft lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-x-4 lg:py-4 lg:first:pt-1 lg:last:pb-1">
+    <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+      {completed ? <div className="hidden space-y-1 lg:block">
+        {title}
+        {facts}
+        {metadata ? <p className="meta-zh wrap-anywhere">{metadata}</p> : null}
+      </div> : null}
+      <button type="button" aria-expanded={expanded} aria-controls={`${id}-detail`}
+        onClick={() => setExpanded((open) => !open)}
+        className={cn('control-focus flex w-full items-center gap-2 text-left max-lg:py-4 max-lg:transition-[padding] max-lg:aria-expanded:pb-2', completed && 'lg:hidden')}>
+        <span className="course-summary flex min-w-0 flex-1 flex-col gap-1">
           {title}
           {facts}
-          {metadata ? <p className="meta-zh wrap-anywhere">{metadata}</p> : null}
-        </div> : null}
-        <button type="button" aria-expanded={expanded} aria-controls={expanded ? `${id}-detail` : undefined}
-          onClick={() => setExpanded((open) => !open)}
-          className={cn('control-focus flex w-full items-center gap-2 text-left max-lg:py-4', completed && 'lg:hidden')}>
-          <span className="course-summary flex min-w-0 flex-1 flex-col gap-1">
-            {title}
-            {facts}
-            {!completed && (soon || urgent) ? <span className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
-              {soon ? <span className="text-destructive-ink">
-                {days === 0 ? '今天' : days === 1 ? '明天' : `${days} 天后`}{examClock ? ` ${examClock}` : ''} 考试
-                {examRemaining ? `，${examRemaining}` : ''}
-              </span> : null}
-              {urgent && review ? <span className="text-warning-ink">优先复习</span> : null}
+          {!completed && (soon || urgent) ? <span className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
+            {soon ? <span className="text-destructive-ink">
+              {days === 0 ? '今天' : days === 1 ? '明天' : `${days} 天后`}{examClock ? ` ${examClock}` : ''} 考试
+              {examRemaining ? `，${examRemaining}` : ''}
             </span> : null}
-          </span>
-          {completed && score ? <span className="font-medium tabular">{score}</span> : null}
-          <ChevronRight aria-hidden className={cn('size-5 shrink-0 text-ink-2/70 transition-transform lg:hidden', expanded && 'rotate-90')} />
-          <ChevronDown aria-hidden className={cn('hidden size-4 text-ink-2 transition-transform lg:block', expanded && 'rotate-180')} />
-        </button>
-        <ConfirmCredits course={course} actions={actions} />
-      </div>
-      <div className={cn('ml-auto flex shrink-0 flex-col gap-2 lg:items-end', !expanded && 'max-lg:hidden')}>
-        {completed && score ? <span className="hidden text-xl font-medium tabular lg:inline">{score}</span> : null}
-        <CourseActions course={course} actions={actions} />
-      </div>
+            {urgent && review ? <span className="text-warning-ink">优先复习</span> : null}
+          </span> : null}
+        </span>
+        {completed && score ? <span className="font-medium tabular">{score}</span> : null}
+        <ChevronRight aria-hidden className={cn('size-5 shrink-0 text-ink-2/70 transition-transform lg:hidden', expanded && 'rotate-90')} />
+        <ChevronDown aria-hidden className={cn('hidden size-4 text-ink-2 transition-transform lg:block', expanded && 'rotate-180')} />
+      </button>
+      <ConfirmCredits course={course} actions={actions} />
     </div>
-    {expanded ? <div id={`${id}-detail`} className={cn('space-y-3 max-lg:pb-4 lg:mt-3 lg:border-t lg:border-line lg:pt-3', completed && 'lg:hidden')}>
-      {metadata ? <p className="meta-zh wrap-anywhere">{metadata}</p> : null}
-      {course.examAt ? <p className={soon ? 'text-destructive' : 'text-ink-2'}>
-        考试时间：{examStartLabel(course)}
-        {days !== undefined && days < 0 ? '（已结束）' : examRemaining ? `，${examRemaining}` : ''}
-      </p> : null}
-      {!completed && course.credits ? <>
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-baseline justify-between gap-1"><span className="text-base font-medium">预估分</span>
-            {course.expectedScore == null ? <span className="meta-zh">未填 默认 {DEFAULT_EXPECTED} 分</span> : null}</div>
-          <ScoreControl label={`${course.name}的预估分`} value={localData.expected[course.id] ?? course.expectedScore ?? DEFAULT_EXPECTED} integer
-            onChange={(value) => actions.setExpectedScore(course.id, value)} />
-        </div>
-        {leverage > 0 ? <p className="text-sm text-ink-2">每提高
-          <span className="mx-1 text-base font-semibold tabular-nums text-ink">1</span>分，预计总加权
-          <span className="ml-1.5 text-base font-semibold tabular-nums" style={{ color: 'var(--academic)' }}>{signed(leverage / 10)}</span>
+    <Expandable open={expanded} id={`${id}-detail`} className="lg:col-span-2 lg:row-start-2">
+      <div className="min-w-0 space-y-1 max-lg:pl-4 lg:mt-3 lg:space-y-3 lg:border-t lg:border-line lg:pt-3">
+        {!completed && course.credits ? <MobileExpectedScore name={course.name} value={expected ?? DEFAULT_EXPECTED}
+          usingDefault={expected == null} leverage={leverage / 10} onSave={(value) => actions.setExpectedScore(course.id, value)} /> : null}
+        {metadata ? <p className="meta-zh hidden wrap-anywhere lg:block">{metadata}</p> : null}
+        {mobileTerm ? <p className="meta-zh lg:hidden">{mobileTerm}</p> : null}
+        {course.examAt ? <p className={cn('text-sm', soon ? 'text-destructive' : 'text-ink-2')}>
+          考试时间：{examStartLabel(course)}
+          {days !== undefined && days < 0 ? '（已结束）' : examRemaining ? `，${examRemaining}` : ''}
         </p> : null}
-      </> : null}
-    </div> : null}
+        {!completed && course.credits ? <div className="hidden space-y-3 lg:block">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-baseline justify-between gap-1"><span className="text-base font-medium">预估分</span>
+              {expected == null ? <span className="meta-zh">未填 默认 {DEFAULT_EXPECTED} 分</span> : null}</div>
+            <ScoreControl label={`${course.name}的预估分`} value={expected ?? DEFAULT_EXPECTED} integer
+              onChange={(value) => actions.setExpectedScore(course.id, value)} />
+          </div>
+          {leverage > 0 ? <p className="text-sm text-ink-2">每提高
+            <span className="mx-1 text-base font-semibold tabular-nums text-ink">1</span>分，预计总加权
+            <span className="ml-1.5 text-base font-semibold tabular-nums" style={{ color: 'var(--academic)' }}>{signed(leverage / 10)}</span>
+          </p> : null}
+        </div> : null}
+      </div>
+      {mobile ? rowActions : null}
+    </Expandable>
+    {!mobile ? rowActions : null}
   </li>;
 }

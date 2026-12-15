@@ -1,0 +1,210 @@
+/* Mobile workspace and portal controls share a warm paper surface. */
+@media (width < 64rem) {
+  :root {
+    --mobile-radius-inset: 8px;
+    --mobile-radius-control: 10px;
+    --mobile-radius-card: 12px;
+    --mobile-radius-menu: 14px;
+    --mobile-radius-sheet: 18px;
+  }
+
+  .site-canvas:has(.workspace-main):not(.workspace-canvas-chat) { background: var(--card-warm); }
+  .site-canvas:has(.workspace-main) > .site-art { display: none; }
+  .workspace-header, .site-mobile-nav {
+    background: var(--card-warm);
+    border-color: color-mix(in srgb, var(--line) 32%, transparent);
+  }
+  .workspace-header > .site-width { height: 52px; }
+  .workspace-header [data-slot='button'] svg,
+  .mobile-nav-link svg { width: 22px; height: 22px; stroke-width: 1.7; }
+
+  /* The links stay transparent even during touch hover. Only one pill moves. */
+  .mobile-nav-link, .mobile-nav-indicator {
+    display: grid;
+    grid-template-rows: 30px 18px;
+    place-items: center;
+    align-content: center;
+    gap: 1px;
+    min-height: 62px;
+  }
+  .mobile-nav-indicator {
+    position: absolute;
+    inset: 0 auto auto 0;
+    pointer-events: none;
+    transition: transform 250ms var(--ease-out), color 200ms ease-out;
+  }
+  .mobile-nav-indicator::before {
+    content: '';
+    width: 50px;
+    height: 30px;
+    border-radius: 999px;
+    background-color: currentColor;
+    opacity: .15;
+  }
+  .mobile-nav-link {
+    position: relative;
+    color: var(--ink-2);
+    font-weight: 600;
+    -webkit-tap-highlight-color: transparent;
+    transition: color var(--motion-base) ease-out;
+  }
+  .mobile-nav-link:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+  .mobile-nav-link[aria-current='page'] { color: color-mix(in srgb, var(--nav-accent) 78%, var(--ink)); }
+  .mobile-nav-link[aria-current='page'] svg { animation: nav-select 280ms var(--ease-out); }
+
+  /* Shared segmented navigation, including competitions and teams. */
+  .titled-subnav-header:has(.subnav) { border: 0; gap: 18px; padding: 0; }
+  .titled-subnav-header .subnav {
+    width: 100%;
+    margin: 0;
+    gap: 0;
+    flex-wrap: nowrap;
+    padding: 3px;
+    border-radius: var(--mobile-radius-control);
+    background: var(--paper);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .subnav[data-group='competitions'] { --section-ink: var(--competition-ink); }
+  .subnav[data-group='academic'] { --section-ink: var(--academic-ink); }
+  .subnav .subnav-indicator {
+    border-radius: calc(var(--mobile-radius-control) - 3px);
+    background: white;
+    box-shadow: 0 1px 3px rgb(36 32 24 / 8%);
+  }
+  .subnav .subnav-item {
+    position: relative;
+    flex: 1 0 auto;
+    justify-content: center;
+    padding: 0 4px;
+    min-height: 38px;
+    margin: 0;
+    border: 0;
+    border-radius: calc(var(--mobile-radius-control) - 3px);
+    font-size: 14px;
+  }
+  .subnav .subnav-item-active { color: var(--section-ink, var(--course-ink)); font-weight: 600; }
+  .subnav .subnav-item:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+
+  .control-menu {
+    padding: 5px;
+    border: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+    border-radius: var(--mobile-radius-menu);
+    background: var(--card-warm);
+    box-shadow: 0 6px 20px rgb(36 32 24 / 10%);
+    outline: none;
+    overscroll-behavior: contain;
+  }
+  [data-slot='dropdown-menu-content'] {
+    min-width: min(11rem, calc(100vw - 16px));
+    max-width: calc(100vw - 16px);
+  }
+  .control-menu .control-option {
+    min-height: 44px;
+    padding-inline: 10px;
+    border-radius: var(--mobile-radius-inset);
+    overflow-wrap: anywhere;
+  }
+  .control-menu :is([role='menuitemcheckbox'], [role='menuitemradio'], [data-slot='select-item']) {
+    padding-inline-end: 32px;
+  }
+  .control-menu [data-slot='dropdown-menu-separator'] { margin: 6px -5px; }
+  [data-slot='dropdown-menu-trigger'][aria-haspopup='menu']:has(> svg:only-child) {
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 50%;
+    transition: color var(--motion-fast), background-color var(--motion-fast);
+  }
+  [aria-haspopup='menu'][aria-expanded='true']:has(> svg:only-child) {
+    background-color: color-mix(in srgb, var(--ink) 8%, transparent);
+  }
+
+  :is([data-slot='card'], .dashboard-panel, .panel-box, :where(.border.bg-card:not(.control-menu)), .chat-teaser, .dashboard-metric) {
+    border-radius: var(--mobile-radius-card);
+  }
+  :is(.control-button, [data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger'], [data-slot='tabs-list']) {
+    border-radius: var(--mobile-radius-control);
+  }
+  .control-field:is([data-slot='input'], [data-slot='select-trigger']) { min-height: 44px; }
+  :is(.control-button[data-size^='icon'], [data-slot='tabs-trigger'], [data-slot='alert'], [data-slot='skeleton']) {
+    border-radius: var(--mobile-radius-inset);
+  }
+  :is([data-slot='badge'], [data-slot='progress'], [data-slot='slider-track'], [data-slot='slider-thumb'], .dashboard-progress, .review-meter),
+  .score-slider::before, .score-slider::after { border-radius: 999px; }
+  .review-meter > span { border-radius: inherit; }
+
+  /* Only round edges that float above another surface. */
+  :is([data-slot='sheet-content'], [data-slot='dialog-content']) { border-radius: var(--mobile-radius-sheet); }
+  [data-slot='sheet-content'][data-side='bottom'] { border-radius: var(--mobile-radius-sheet) var(--mobile-radius-sheet) 0 0; }
+  [data-slot='sheet-content'][data-side='top'] { border-radius: 0 0 var(--mobile-radius-sheet) var(--mobile-radius-sheet); }
+  [data-slot='sheet-content'][data-side='left'] { border-radius: 0 var(--mobile-radius-sheet) var(--mobile-radius-sheet) 0; }
+  .chat-workspace .chat-panel-page { border-radius: 0; }
+  .competition-list .competition-search { background: var(--paper); }
+  .event-card {
+    background: white;
+    box-shadow: 0 1px 4px rgb(36 32 24 / 7%), inset 0 0 0 1px rgb(36 32 24 / 5%);
+  }
+}
+
+@media (width < 40rem) {
+  .mobile-editor[data-slot='dialog-content'] { border-radius: 0; }
+}
+
+/* React disclosures: animate the intrinsic height in both directions. */
+[data-expandable] {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 210ms var(--ease-out), opacity 140ms ease-out;
+}
+[data-expandable] > div { min-width: 0; min-height: 0; overflow: clip; }
+[data-expandable='open'] { grid-template-rows: 1fr; opacity: 1; transition-duration: 260ms, 180ms; }
+[data-expandable='open'] > div { overflow-clip-margin: 4px; }
+
+button[aria-expanded] > .lucide-chevron-down,
+.brief-heading button > svg { transition: rotate 220ms var(--ease-out), transform 220ms var(--ease-out); }
+.review-meter > span { transition: width 240ms var(--ease-out); }
+.workspace-view:not(:has(.mobile-settings)), .material-view, #notification-list:not(:empty) {
+  animation: workspace-enter 220ms var(--ease-out) backwards;
+}
+.settings-detail, .settings-overview { animation: settings-enter 240ms var(--ease-out) backwards; }
+.settings-overview { --settings-offset: -12px; }
+.event-card, .course-material-row { animation: hus-card-reveal 200ms var(--ease-out) backwards; }
+.event-card:nth-child(2) { animation-delay: 25ms; }
+.event-card:nth-child(3) { animation-delay: 50ms; }
+
+@media (width < 64rem) {
+  /* Keep the route change short; don't replay the desktop card cascade inside it. */
+  .workspace-view :is([data-slot='card'], .dashboard-panel, [data-reveal], .reveal-enter) {
+    animation: none;
+  }
+  .control-menu[data-state='open'], [data-slot='sheet-content'][data-state='open'] {
+    animation-duration: 220ms;
+    animation-timing-function: var(--ease-out);
+  }
+  .control-menu[data-state='closed'], [data-slot='sheet-content'][data-state='closed'] {
+    animation-duration: 150ms;
+    animation-timing-function: ease-in;
+  }
+  .course-material-browser[data-state='open'] { animation-name: material-in; }
+  .course-material-browser[data-state='closed'] { animation-name: material-out; }
+}
+
+@keyframes workspace-enter {
+  from { opacity: .45; transform: translateY(6px); }
+}
+@keyframes settings-enter {
+  from { opacity: .5; transform: translateX(var(--settings-offset, 12px)); }
+}
+@keyframes nav-select {
+  0% { transform: scale(.88); }
+  55% { transform: scale(1.1); }
+}
+@keyframes material-in {
+  from { opacity: .45; transform: translateX(8%); }
+}
+@keyframes material-out {
+  to { opacity: 0; transform: translateX(8%); }
+}

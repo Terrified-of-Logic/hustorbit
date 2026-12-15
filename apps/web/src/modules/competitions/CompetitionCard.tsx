@@ -1,22 +1,49 @@
 import type { CSSProperties } from 'react';
 import { cn } from 'cn';
-import { ExternalLink, Info } from 'lucide-react';
+import { BookmarkCheck, BookmarkPlus, ExternalLink, Info } from 'lucide-react';
 import type { RankedCompetition } from '@hustorbit/rules';
 import { ScoreRing } from '@/components/common';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { CompetitionTiming } from './CompetitionTiming';
 import { PlanButton, type EventPlan } from './CompetitionPlan';
 import { canPrepare, countdown, countdownClass, eligibilityLabel, isOpen, levelVariant, recognitionLabel, teamLabel } from './labels';
 
 /** 桌面端默认收起，鼠标悬停或键盘聚焦到卡片时才浮现。 */
-const hoverReveal = 'motion-safe:transition-opacity motion-safe:duration-200 md:opacity-0 md:group-hover/card:opacity-100 md:group-focus-within/card:opacity-100';
+const hoverReveal = 'transition-opacity duration-200 md:opacity-0 md:group-hover/card:opacity-100 md:group-focus-within/card:opacity-100';
 
 interface Props {
   item: RankedCompetition;
   plan: EventPlan;
   personalized: boolean;
   onOpen: (trigger: HTMLButtonElement) => void;
+}
+
+export function MobileCompetitionCard({ item, plan, onOpen, today }: Omit<Props, 'personalized'> & { today: string }) {
+  const { competition, eligible } = item;
+  const { name, level } = competition;
+  const meta = [level, teamLabel(competition)].filter(Boolean).join(' · ');
+  const PlanIcon = plan?.inPlan ? BookmarkCheck : BookmarkPlus;
+  const action = plan?.pending ? '保存中' : plan?.inPlan ? '移出计划' : '加入计划';
+  return <article className="event-card rounded-lg bg-card shadow-xs">
+    <div className="flex items-center pr-1">
+      <button type="button" className="control-focus flex min-w-0 flex-1 flex-col gap-1 rounded-lg py-3 pr-1 pl-3.5 text-left"
+        aria-haspopup="dialog" onClick={(event) => onOpen(event.currentTarget)}>
+        <span className="line-clamp-2 text-pretty text-base leading-snug font-semibold wrap-anywhere">{name}</span>
+        {meta || eligible === false ? <span className="flex flex-wrap gap-x-2 text-sm leading-5 text-ink-2">
+          {meta}{eligible === false ? <span className="text-destructive">{eligibilityLabel(eligible)}</span> : null}
+        </span> : null}
+        <CompetitionTiming item={item} today={today} />
+      </button>
+      {plan && (canPrepare(item) || plan.inPlan) ? <button type="button"
+        className="control-focus grid size-11 shrink-0 place-items-center rounded-sm text-competition active:bg-competition-soft disabled:opacity-50"
+        aria-label={`${action}：${name}`} aria-pressed={plan.inPlan} disabled={plan.disabled} onClick={plan.save}>
+        <PlanIcon aria-hidden className={cn('size-5', plan.inPlan && 'fill-competition-soft')} />
+      </button> : null}
+    </div>
+    {plan?.feedback ? <div className="px-3.5 pb-2">{plan.feedback}</div> : null}
+  </article>;
 }
 
 export function CompetitionCard({ item, plan, personalized, onOpen }: Props) {
@@ -29,7 +56,7 @@ export function CompetitionCard({ item, plan, personalized, onOpen }: Props) {
   const eligibility = eligibilityLabel(eligible);
   return (
     <Card size="sm" style={{ borderTop: '2px solid var(--competition)', '--card-spacing': '1.25rem' } as CSSProperties}
-      className={cn('@container/competition motion-safe:transition-transform motion-safe:duration-200 md:motion-safe:hover:-translate-y-0.5',
+      className={cn('@container/competition transition-transform duration-200 md:hover:-translate-y-0.5',
         !ready && !plan?.inPlan && 'md:opacity-70')}>
       <CardHeader>
         <CardTitle className="min-w-0 text-base leading-snug group-data-[size=sm]/card:text-base md:group-data-[size=sm]/card:text-[20px]">

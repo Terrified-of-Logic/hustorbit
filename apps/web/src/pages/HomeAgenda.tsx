@@ -1,3 +1,4 @@
+import { Expandable } from '@/components/Expandable';
 import { useState, type ReactNode } from 'react';
 import { ArrowRight, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router';
@@ -99,6 +100,16 @@ export function HomeAgenda({ today, courses, todos, competitions, hideButton, lo
   const items = agendaItems(today, courses, todos, competitions);
   const gap = weighted === null ? null : Number((target - weighted).toFixed(precision));
   const newUser = !courses.some(course => !course.assumed) && !failed && !loading;
+  const highlight = (item: (typeof items)[number]) => <li key={item.id} className="brief-highlight">
+    <Link to={item.to} className="flex min-w-0 flex-1 items-center justify-between gap-3">
+      <span className="min-w-0 wrap-anywhere">
+        {item.label ? <span className={item.days !== undefined && item.days <= 1 ? 'text-destructive-ink' : 'text-competition-ink'}>{item.label}</span> : null}
+        <strong className="block text-base font-medium not-first:mt-1">{item.title}</strong>
+      </span>
+      {!item.recommendation ? <ChevronRight aria-hidden className="size-5 shrink-0" /> : null}
+    </Link>
+    {item.recommendation ? hideButton(item.recommendation) : null}
+  </li>;
   return <>
     <section aria-labelledby="academic-overview">
       <div className="brief-heading">
@@ -139,18 +150,10 @@ export function HomeAgenda({ today, courses, todos, competitions, hideButton, lo
           {expanded ? '收起' : `全部 ${items.length} 条`} <ChevronRight className={expanded ? '-rotate-90' : 'rotate-90'} />
         </button> : null}
       </div>
-      <ul className="space-y-2">
-        {(expanded ? items : items.slice(0, 2)).map(item => <li key={item.id} className="brief-highlight">
-          <Link to={item.to} className="flex min-w-0 flex-1 items-center justify-between gap-3">
-            <span className="min-w-0 wrap-anywhere">
-              {item.label ? <span className={item.days !== undefined && item.days <= 1 ? 'text-destructive-ink' : 'text-competition-ink'}>{item.label}</span> : null}
-              <strong className="block text-base font-medium not-first:mt-1">{item.title}</strong>
-            </span>
-            {!item.recommendation ? <ChevronRight aria-hidden className="size-5 shrink-0" /> : null}
-          </Link>
-          {item.recommendation ? hideButton(item.recommendation) : null}
-        </li>)}
-      </ul>
+      <ul className="space-y-2">{items.slice(0, 2).map(highlight)}</ul>
+      {items.length > 2 ? <Expandable open={expanded}>
+        <ul className="space-y-2 pt-2">{items.slice(2).map(highlight)}</ul>
+      </Expandable> : null}
     </section> : null}
   </>;
 }

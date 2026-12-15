@@ -47,7 +47,6 @@ export function KandinskyArt({ className, magnetic = false }: { className?: stri
   // 同时保留实心圆球磁吸（最大实心圆的 4R 内朝光标偏，最多 0.5R）。
   useEffect(() => {
     if (!magnetic) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const svg = svgRef.current;
     if (!svg) return;
 

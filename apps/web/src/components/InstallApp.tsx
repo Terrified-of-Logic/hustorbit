@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore } from 'react';
-import { Download } from 'lucide-react';
+import { ChevronRight, Download } from 'lucide-react';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dialog';
 
@@ -41,7 +41,7 @@ function installationGuide() {
   return '在 Chrome 或 Edge 的地址栏或菜单中选择安装应用。使用 Mac 上的 Safari 时，选择「文件」→「添加到程序坞」。';
 }
 
-export function InstallApp() {
+export function InstallApp({ settingsRow = false }: { settingsRow?: boolean }) {
   const [guide, setGuide] = useState(false);
   const hidden = useSyncExternalStore(subscribe, () => installed || standalone.matches);
   if (hidden || !window.isSecureContext) return null;
@@ -62,7 +62,13 @@ export function InstallApp() {
 
   return (
     <>
-      <Button variant="outline" size="sm" onClick={install}><Download />添加到桌面</Button>
+      {settingsRow ? (
+        <button type="button" className="settings-row control-focus" onClick={install}>
+          <Download aria-hidden="true" className="settings-row-icon" />
+          <span className="settings-row-label">添加到桌面</span>
+          <ChevronRight aria-hidden="true" className="settings-row-arrow" />
+        </button>
+      ) : <Button variant="outline" size="sm" onClick={install}><Download />添加到桌面</Button>}
       <Dialog open={guide} onOpenChange={setGuide}>
         <DialogContent className="sm:max-w-sm">
           <img src={import.meta.env.BASE_URL + "apple-touch-icon.png"} width="56" height="56" alt="" />

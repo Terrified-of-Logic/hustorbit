@@ -69,7 +69,7 @@ function CatalogEditor({ kind, id, onChange }: { kind: Kind; id: string; onChang
       </Label>
       {live && review ? <details className="min-w-0">
         <DisclosureSummary>查看线上版本以便对照</DisclosureSummary>
-        <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-words border p-2 text-xs">{JSON.stringify(live, null, 2)}</pre>
+        <pre className="max-h-56 overflow-auto whitespace-pre-wrap break-words rounded-md border p-2 text-xs">{JSON.stringify(live, null, 2)}</pre>
       </details> : null}
       <div className="flex flex-wrap gap-2">
         {editable && id !== 'general' ? <Button size="sm" disabled={busy || !text.trim()} onClick={() => void mutate('draft')}>保存草稿</Button> : null}

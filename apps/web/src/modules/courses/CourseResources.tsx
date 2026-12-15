@@ -1,4 +1,3 @@
-import { materialsPath, type Material } from './materials';
 import { useState } from 'react';
 import { useApp } from '@/app/store';
 import { useResource } from '@/app/resources';
@@ -19,7 +18,6 @@ function Replies({ items }: { items: Reply[] }) {
     {item.replies?.length ? <Replies items={item.replies} /> : null}
   </li>)}</ul>;
 }
-
 function ReviewItem({ review }: { review: Review }) {
   const { api, account } = useApp();
   const [open, setOpen] = useState(false);
@@ -35,9 +33,9 @@ function ReviewItem({ review }: { review: Review }) {
   </li>;
 }
 
-function CourseEvaluation({ path }: { path: string }) {
+export function CourseEvaluation({ id }: { id: string }) {
   const { api, account } = useApp();
-  const evaluation = useResource<Evaluation>(api, path, account?.id);
+  const evaluation = useResource<Evaluation>(api, `/courses/${encodeURIComponent(id)}/evaluation`, account?.id);
   if (evaluation.loading) return <p role="status">正在读取评价…</p>;
   if (evaluation.error) return <p role="alert">{evaluation.error} <Button size="sm" onClick={evaluation.reload}>重试</Button></p>;
   const result = evaluation.data;
@@ -48,30 +46,5 @@ function CourseEvaluation({ path }: { path: string }) {
     <p className="text-sm text-muted-foreground">{result.reviewCount ?? result.review_count ?? 0} 条评价
       {result.quality != null ? ` 质量 ${result.quality.toFixed(2)}（1–3，越低越好）` : ''}</p>
     <ul className="divide-y">{reviews.map((review) => <ReviewItem key={review.id} review={review} />)}</ul>
-  </div>;
-}
-
-/** 面板内容本身不带卡片：标题和关闭由 Sheet 提供，之前插在页面中段时结果出现在视口之外。 */
-export function CourseResources({ id, mode, manual = false }: { id: string; manual?: boolean; mode: 'materials' | 'evaluation' }) {
-  const path = `/courses/${encodeURIComponent(id)}`;
-  return mode === 'evaluation' ? <CourseEvaluation path={`${path}/evaluation`} /> : <CourseMaterials id={id} manual={manual} />;
-}
-
-function CourseMaterials({ id, manual }: { id: string; manual: boolean }) {
-  const { api, account } = useApp();
-  const [page, setPage] = useState(1);
-  const materials = useResource<{ items: Material[]; hasMore: boolean }>(api, materialsPath(id, manual, page), account?.id);
-
-  return <div className="space-y-3 text-sm">
-    {materials.error ? <p role="alert">{materials.error} <Button size="sm" onClick={materials.reload}>重试</Button></p> : null}
-    {materials.loading && !materials.data ? <p role="status">正在读取…</p> : null}
-    {materials.data ? (materials.data.items.length ? <ul className="space-y-2">{materials.data.items.map((item) => <li key={item.id}>
-      <a href={item.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center wrap-anywhere underline">{item.title}</a>
-      {item.category ? <span className="text-muted-foreground"> {item.category}</span> : null}
-    </li>)}</ul> : <p className="text-muted-foreground">暂无匹配资料</p>) : null}
-    <div className="flex gap-2">
-      <Button size="sm" variant="outline" disabled={page === 1 || materials.loading} onClick={() => setPage(page - 1)}>上一页</Button>
-      <Button size="sm" variant="outline" disabled={!materials.data?.hasMore || materials.loading} onClick={() => setPage(page + 1)}>下一页</Button>
-    </div>
   </div>;
 }

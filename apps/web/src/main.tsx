@@ -5,6 +5,7 @@ import { ErrorBoundary } from 'react-error-boundary';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/jetbrains-mono';
 import './index.css';
+import './mobile-ui.css';
 import App from './App';
 import { queryClient } from '@/app/query';
 import { RootErrorFallback } from '@/components/AppError';

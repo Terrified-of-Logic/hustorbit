@@ -74,10 +74,10 @@
   --color-night-coral: var(--night-coral);
   --color-night-cyan: var(--night-cyan);
 
-  --radius-sm: 0px;
-  --radius-md: 0px;
-  --radius-lg: 0px;
-  --radius-xl: 0px;
+  --radius-sm: var(--mobile-radius-inset, 0px);
+  --radius-md: var(--mobile-radius-control, 0px);
+  --radius-lg: var(--mobile-radius-card, 0px);
+  --radius-xl: var(--mobile-radius-menu, 0px);
 }
 
 @theme {
@@ -107,7 +107,7 @@
   --control-row: 40px;
   --mobile-nav-inset: env(safe-area-inset-bottom, 0px);
 
-  /* 动效：短、轻、只做位移和淡入；不做弹跳和缩放强调 */
+  /* 动效：短、轻、只做位移和淡入；导航选中例外 */
   --motion-fast: 120ms;
   --motion-base: 180ms;
   --motion-enter: 360ms;
@@ -248,7 +248,7 @@
   }
 }
 
-/* 直角：shadcn 组件统一去掉圆角，开关保留胶囊形。 */
+/* 桌面使用直角，移动端圆角层级见 mobile-ui.css。 */
 [data-slot='card'],
 [data-slot='button'],
 [data-slot='badge'],
@@ -271,7 +271,7 @@
   border-radius: 0;
 }
 
-/* 例外：带边框的图标按钮在桌面端也是正方形圆角矩形（6px）；手机端跟其他按钮一起走 12px。 */
+/* 例外：带边框的图标按钮在桌面端也是正方形圆角矩形（6px）。 */
 @media (width >= 64rem) {
   [data-slot='button'][data-size^='icon'][data-variant='outline'],
   [data-slot='button'][data-size^='icon'][data-variant='choice'],
@@ -1086,11 +1086,9 @@ input[type='checkbox']:focus-visible {
   background: var(--brand-deep);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .chat-writing .chat-markdown > :last-child::after,
-  .chat-writing .chat-markdown > :last-child > li:last-child::after {
-    animation: chat-pulse 0.8s ease-in-out infinite alternate;
-  }
+.chat-writing .chat-markdown > :last-child::after,
+.chat-writing .chat-markdown > :last-child > li:last-child::after {
+  animation: chat-pulse 0.8s ease-in-out infinite alternate;
 }
 
 @keyframes chat-pulse { to { opacity: 0.3; } }
@@ -1112,18 +1110,6 @@ input[type='checkbox']:focus-visible {
   .dashboard-metric svg:last-child { display: none; }
   .chat-dialog { width: calc(100% - 16px); }
   .chat-dialog .chat-panel-full { height: calc(100dvh - 24px); }
-}
-
-/* 减少动效：CSS 动画和过渡全部压到瞬时。 */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
 }
 
 /* ---------- 落地页首屏：隐藏系统滚动条，右侧只留一根进度刻度 ---------- */
@@ -1228,24 +1214,12 @@ html.landing-scroll::-webkit-scrollbar {
   border-bottom: 1px solid var(--line);
 }
 
-/* 高亮条：位置由 SubNav 实测写入 left/top，切换栏目时滑动过去，首次出现时从左向右画出。 */
+/* SubNav measures the active tab, including after font or viewport changes. */
 .subnav-indicator {
   position: absolute;
-  left: 0;
-  top: 0;
-  height: 2px;
-  background: var(--ink);
+  background: linear-gradient(var(--ink), var(--ink)) bottom / 100% 2px no-repeat;
   pointer-events: none;
   transform-origin: left center;
-  transition:
-    left var(--motion-interact) var(--ease-out),
-    top var(--motion-interact) var(--ease-out),
-    width var(--motion-interact) var(--ease-out);
-  animation: hus-underline-in 200ms var(--ease-out) both;
-}
-
-@keyframes hus-underline-in {
-  from { transform: scaleX(0); }
 }
 
 .subnav-item {
@@ -1321,7 +1295,7 @@ html.chat-locked { scrollbar-gutter: auto; }
   margin-bottom: 12px;
 }
 .chat-brand button[aria-expanded="true"]:not(:hover) { color: var(--ink-2); background: transparent; }
-.chat-panel-page .dashboard-panel-header .chat-create { border-radius: 6px; background: #f2eee6; }
+.chat-panel-page .dashboard-panel-header .chat-create { border-radius: var(--mobile-radius-inset, 6px); background: #f2eee6; }
 .chat-panel-page .dashboard-panel-header .chat-create:hover { background: #e7e1d6; }
 .chat-brand img { width: 40px; height: 40px; }
 .chat-brand span { font-size: 20px; gap: 8px; }
@@ -1594,7 +1568,7 @@ html.chat-locked { scrollbar-gutter: auto; }
   cursor: pointer;
 }
 
-.chat-sidebar .chat-sidebar-row, .chat-sidebar .chat-new-chat { border-radius: 6px; }
+.chat-sidebar .chat-sidebar-row, .chat-sidebar .chat-new-chat { border-radius: var(--mobile-radius-inset, 6px); }
 .chat-sidebar-row:hover { background: #eeeae2; }
 .chat-sidebar-row.is-active { background: #e7e1d6; color: var(--ink); }
 
@@ -1857,6 +1831,15 @@ html.chat-locked body {
 }
 
 /* ---- 赛事搜索框：更显眼 ---- */
+@media (width < 48rem) {
+  .titled-subnav-header:has(.competition-nav) > h1 { @apply sr-only; }
+  .competition-list .competition-search {
+    height: 44px;
+    border-color: transparent;
+  }
+  .competition-list .competition-search:focus-visible { border-color: var(--competition); }
+}
+
 .competition-search {
   height: 52px;
   padding-left: 40px !important;
@@ -1973,18 +1956,6 @@ html.chat-locked body {
   transform: translateY(-1px);
 }
 
-/* reduced motion：位移类反馈直接归零；过渡时长仍由文件里的全局 reduce 规则压到瞬时。 */
-@media (prefers-reduced-motion: reduce) {
-  .control-button:active:not(:disabled),
-  [data-slot='button']:active:not(:disabled),
-  .dashboard-panel:not(.chat-panel):hover,
-  .chat-teaser:hover,
-  .dashboard-metric:hover,
-  .dashboard-metric-square:hover {
-    transform: none;
-  }
-}
-
 /* ---------- 补充动效：标签页、消息、进度条 ---------- */
 /* 弹层/抽屉/菜单本来就由 tw-animate-css 的 data-open 动画驱动，这里不重复定义，避免两套 animation 打架。 */
 @keyframes hus-tab-in {
@@ -2005,7 +1976,7 @@ html.chat-locked body {
 
 /* 进度条宽度变化跟随过渡 */
 [role='progressbar'] > div {
-  transition: width 500ms var(--ease-out);
+  transition: width 400ms var(--ease-out), transform 400ms var(--ease-out);
 }
 
 /* ---------- 卡片浮现：页面内容不整页淡入，只有卡片自己冒出来 ---------- */
@@ -2047,13 +2018,6 @@ html.chat-locked body {
   animation: hus-reveal-enter 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .fade-rise,
-  .reveal-enter {
-    animation: none !important;
-  }
-}
-
 /* backwards：动画结束后不保留 transform，避免压掉卡片的 hover 抬升。
    覆盖：所有 SectionCard、仪表盘面板、首页三个指标方块、星伴侧栏，以及手动标注 data-reveal 的容器。 */
 [data-slot='card'],
@@ -2088,35 +2052,23 @@ html.chat-locked body {
 [data-reveal]:nth-child(n + 6) { animation-delay: 200ms; }
 
 /* ---------- 折叠展开更顺：高度从 0 过渡到 auto ---------- */
-details {
-  interpolate-size: allow-keywords;
-}
+@supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+  details {
+    interpolate-size: allow-keywords;
+  }
 
-details::details-content {
-  block-size: 0;
-  overflow: hidden;
-  transition:
-    block-size 260ms var(--ease-out),
-    content-visibility 260ms allow-discrete;
-}
+  details::details-content {
+    block-size: 0;
+    overflow: hidden;
+    transition:
+      block-size 260ms var(--ease-out),
+      content-visibility 260ms allow-discrete;
+  }
 
-details[open]::details-content {
-  block-size: auto;
-  content-visibility: visible;
-}
-
-/* 课程行折叠：grid 0fr -> 1fr，开和合都有高度过渡（不依赖 details-content 支持） */
-.course-collapse {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 240ms var(--ease-out);
-}
-
-.course-collapse-open { grid-template-rows: 1fr; }
-
-.course-collapse-inner {
-  min-height: 0;
-  overflow: hidden;
+  details[open]::details-content {
+    block-size: auto;
+    content-visibility: visible;
+  }
 }
 
 /* 搜索型下拉（SearchSelect）的菜单进入/退出 */
@@ -2149,12 +2101,6 @@ details[open]::details-content {
 .search-select-menu[data-open='false'] {
   animation: hus-select-out 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
   pointer-events: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .search-select-menu[data-open='false'] {
-    display: none;
-  }
 }
 
 /* ---- 工作区侧栏（桌面端主导航；窄屏仍用顶部栏 + 底部导航） ---- */
@@ -2223,25 +2169,7 @@ details[open]::details-content {
 
 }
 
-/* ---- 手机端：卡片统一用圆角矩形（桌面端保持直角） ---- */
 @media (width < 64rem) {
-  :is([data-slot='card'], .border.bg-card, .dashboard-panel, .panel-box) {
-    border-radius: 12px;
-  }
-  .chat-workspace .chat-panel-page { border-radius: 0; }
-  /* 弹层也跟着卡片走圆角 */
-  :is([data-slot='sheet-content'], [data-slot='dialog-content']) {
-    border-radius: 12px;
-  }
-  /* 按钮跟卡片同一套圆角；桌面端仍是直角 */
-  [data-slot='button'] {
-    border-radius: 12px;
-  }
-  /* 小按钮用更小的圆角，否则 32px 的图标按钮会像 App 图标 */
-  [data-slot='button'][data-size='sm'],
-  [data-slot='button'][data-size^='icon'] {
-    border-radius: 8px;
-  }
   /* 移动端图标按钮：固定 32×32，压过 .control-button 的 40px 行高和 padding-block */
   .control-button.icon-button-compact {
     width: 2rem;
@@ -2267,9 +2195,6 @@ details[open]::details-content {
     border-color: var(--brand);
     background-color: var(--brand-soft);
     color: var(--brand-deep);
-  }
-  .site-main [data-slot='card'] > :is([data-slot='card-header'], [data-slot='card-content'], [data-slot='card-footer']) {
-    border-radius: inherit;
   }
 }
 
@@ -2356,48 +2281,6 @@ details[open]::details-content {
 
 /* Mobile workspace chrome and the course library share a single paper surface. */
 @media (width < 64rem) {
-  .workspace-header, .site-mobile-nav {
-    background: var(--card-warm);
-    border-color: color-mix(in srgb, var(--line) 32%, transparent);
-  }
-  .workspace-header > .site-width { height: 52px; }
-  .workspace-header .site-wordmark img { display: none; }
-  .workspace-header .site-wordmark span { font-size: 20px; }
-  .workspace-header [data-slot='button'] svg,
-  .site-mobile-nav .site-nav-link svg { width: 22px; height: 22px; stroke-width: 1.7; }
-  .site-mobile-nav .site-nav-link { color: var(--ink-2); min-height: 62px; gap: 1px; }
-  .mobile-nav-icon { display: grid; place-items: center; width: 50px; height: 30px; border-radius: 20px; }
-  .site-mobile-nav [aria-current='page'] .mobile-nav-icon {
-    background: color-mix(in srgb, var(--nav-accent) 15%, transparent);
-  }
-  .site-mobile-nav .site-nav-link[aria-current='page'] {
-    background: transparent;
-    font-weight: 600;
-    color: color-mix(in srgb, var(--nav-accent) 78%, var(--ink));
-  }
-  .site-canvas:has(.courses-page, .home-brief) { background: var(--card-warm); }
-  .site-canvas:has(.courses-page, .home-brief) > .site-art { display: none; }
-  .courses-page .titled-subnav-header { border: 0; gap: 18px; padding: 0; }
-  .courses-page .subnav {
-    width: 100%;
-    margin: 0;
-    gap: 0;
-    flex-wrap: nowrap;
-    padding: 3px;
-    border-radius: 10px;
-    background: var(--paper);
-  }
-  .courses-page .subnav-indicator { display: none; }
-  .courses-page .subnav-item {
-    flex: 1 0 auto;
-    justify-content: center;
-    padding: 0 4px;
-    min-height: 38px;
-    border: 0;
-    border-radius: 7px;
-    font-size: 14px;
-  }
-  .courses-page .subnav-item-active { background: white; color: var(--course-ink); font-weight: 600; }
   .courses-page .course-list, .courses-page #courses-review > [data-slot='card'] {
     background: transparent;
     padding: 0;
@@ -2414,7 +2297,7 @@ details[open]::details-content {
     padding-inline: 12px 4px;
     color: var(--ink-2);
     background: var(--paper);
-    border-radius: 10px;
+    border-radius: var(--mobile-radius-control);
   }
   .course-search:focus-within { outline: 2px solid var(--course); }
   .course-search input { height: 44px; padding: 0; background: transparent; border: none; outline: none; }
@@ -2469,14 +2352,12 @@ details[open]::details-content {
   transform-origin: 77px 60px;
   transform: rotate(-32deg);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .brief-orbit > g {
-    animation: orbit-tilt 16s ease-in-out infinite alternate;
-  }
-  @keyframes orbit-tilt {
-    from { transform: rotate(-32deg); }
-    to { transform: rotate(-17deg); }
-  }
+.brief-orbit > g {
+  animation: orbit-tilt 16s ease-in-out infinite alternate;
+}
+@keyframes orbit-tilt {
+  from { transform: rotate(-32deg); }
+  to { transform: rotate(-17deg); }
 }
 .brief-heading, .brief-next {
   display: flex;
@@ -2500,7 +2381,7 @@ details[open]::details-content {
   background: color-mix(in srgb, var(--academic-soft) 54%, var(--card-warm));
   padding: 14px 16px;
   color: var(--academic-ink);
-  border-radius: 12px;
+  border-radius: var(--mobile-radius-card, 12px);
   font-size: 14px;
 }
 .brief-academic:has(.brief-next) { padding-bottom: 2px; }
@@ -2525,7 +2406,7 @@ details[open]::details-content {
   display: flex;
   align-items: center;
   padding-inline: 15px 4px;
-  border-radius: 12px;
+  border-radius: var(--mobile-radius-card, 12px);
   background: color-mix(in srgb, var(--competition-soft) 60%, var(--card-warm));
   font-size: 14px;
 }
@@ -2534,10 +2415,10 @@ details[open]::details-content {
 .brief-resources li, .brief-resources a { display: flex; align-items: center; }
 .brief-resources li { border-bottom: 1px solid var(--brief-rule); }
 .brief-resources a { gap: 12px; min-width: 0; flex: 1; padding-block: 10px; font-size: 15px; }
-.brief-resources a > svg {
+:is(.brief-resources a > svg, .course-material-icon) {
   color: var(--course-ink);
   background: color-mix(in srgb, var(--course-soft) 65%, var(--card-warm));
-  border-radius: 8px;
+  border-radius: var(--mobile-radius-inset, 8px);
   flex-shrink: 0;
   width: 38px;
   height: 40px;

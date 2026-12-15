@@ -11,6 +11,23 @@ const scopes = [{ value: 'recognized', label: '本专业加分相关' }, { value
 const levels = LEVELS.map((label) => label === '全部' ? { value: '', label: '全部级别' } : { value: label, label });
 const sorting = [{ value: 'default', label: '默认排序' }, { value: 'time', label: '按截止时间' }];
 
+export function CompetitionScope({ view, onChange }: { view: string; onChange: (view: string) => void }) {
+  return <DropdownMenu>
+    <DropdownMenuTrigger asChild>
+      <button type="button" className="control-focus flex min-h-11 items-center gap-1 text-sm font-medium text-competition">
+        {scopes.find((option) => option.value === view)?.label}<ChevronDown aria-hidden className="size-4" />
+      </button>
+    </DropdownMenuTrigger>
+    <DropdownMenuContent align="end">
+      <DropdownMenuRadioGroup value={view} onValueChange={onChange}>
+        {scopes.map((option) => <DropdownMenuRadioItem key={option.value} value={option.value} className="min-h-11">
+          {option.label}
+        </DropdownMenuRadioItem>)}
+      </DropdownMenuRadioGroup>
+    </DropdownMenuContent>
+  </DropdownMenu>;
+}
+
 interface Props {
   filters: Filters;
   query: string;
@@ -48,7 +65,7 @@ export function CompetitionFilters({ filters, query, currentYear, signedIn, scop
     { key: 'level', label: '级别', options: levels }, { key: 'sort', label: '排序方式', options: sorting });
   const total = draft && query === text ? preview(draft) : undefined;
 
-  return <div className="space-y-2 border border-line bg-card p-3 sm:px-5 sm:py-4">
+  return <div className="md:space-y-2 md:border md:border-line md:bg-card md:px-5 md:py-4 max-md:pt-2">
     <div className="flex flex-col gap-2 md:flex-row md:items-center">
       <div className="flex min-w-0 items-center gap-2 md:flex-1">
         <div className="relative min-w-0 flex-1">
@@ -65,7 +82,7 @@ export function CompetitionFilters({ filters, query, currentYear, signedIn, scop
             onClick={() => { setText(''); onChange(filters, ''); search.current?.focus(); }}><X /></Button> : null}
         </div>
         <Sheet open={Boolean(draft)} onOpenChange={(value) => setDraft(value ? filters : null)}>
-          <SheetTrigger asChild><Button variant="outline" className="min-h-11 gap-1 px-2 md:hidden"><SlidersHorizontal />筛选</Button></SheetTrigger>
+          <SheetTrigger asChild><Button variant="ghost" className="min-h-11 gap-1 px-2 md:hidden"><SlidersHorizontal />筛选</Button></SheetTrigger>
           <SheetContent side="bottom" className="max-h-[90dvh] gap-0">
             <SheetHeader className="shrink-0 border-b pr-14">
               <SheetTitle>筛选比赛</SheetTitle>

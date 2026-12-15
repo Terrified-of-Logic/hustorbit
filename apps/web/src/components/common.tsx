@@ -54,7 +54,7 @@ export function PageTitle({ accent, icon, children }: { accent?: PageAccent; ico
   );
 }
 
-/** 入场：淡入上移，只播一次；reduced motion 下不动。挂载即播，不依赖滚动观察。 */
+/** 入场：淡入上移，只播一次。挂载即播，不依赖滚动观察。 */
 export function Reveal({ children, delay = 0, className }: { children: ReactNode; delay?: number; className?: string }) {
   return <div className={cn('reveal-enter', className)} style={{ animationDelay: `${delay * 1000}ms` }}>{children}</div>;
 }

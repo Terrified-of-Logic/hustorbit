@@ -478,34 +478,6 @@
   opacity: 1;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .trail-hero[data-intro='true'] .top,
-  .trail-hero[data-intro='true'] .lede h1,
-  .trail-hero[data-intro='true'] .lede .cta {
-    animation: none;
-  }
-
-  .trail-hero[data-leaving='true'] .grid {
-    animation: none;
-  }
-
-  .trail-hero .hero-curtain {
-    transition: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .trail-hero .lede .cta,
-  .trail-hero .lede .cta .arrow {
-    transition: none;
-  }
-
-  .trail-hero .lede .cta::after {
-    animation: none;
-    opacity: 0;
-  }
-}
-
 /* 首屏次按钮：查看介绍。描边 + 透明底，和「开始」形成主次。 */
 .trail-hero .lede .cta-secondary {
   background: transparent;

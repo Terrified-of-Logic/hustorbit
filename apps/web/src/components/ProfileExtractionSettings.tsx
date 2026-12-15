@@ -33,35 +33,35 @@ function candidateTitle(item: Candidate) {
   return `${week}${labels[item.field]} ${opLabels[item.op]}`;
 }
 
-export function ProfileAISummary() {
+export function ProfileAISummary({ appliedOnly = false }: { appliedOnly?: boolean }) {
   const { consent, profileRecord } = useApp();
   const { items, clarifications, weeklyHours, error } = useCandidates();
   const fields = (Object.keys(labels) as CandidateField[]).filter((field) => profileRecord?.meta[field]?.source === 'ai');
   const hasWeeklyOverride = weeklyHours !== null && weeklyHours !== profileRecord?.weeklyHours;
   const pendingCount = items?.length ?? 0;
 
-  return <SectionCard title="星伴偏好" actions={<Button asChild variant="outline" size="sm">
+  return <SectionCard title={appliedOnly ? "已应用的偏好" : "星伴偏好"} actions={appliedOnly ? undefined : <Button asChild variant="outline" size="sm">
     <Link to="/app/account#ai-profile">{pendingCount || clarifications.length ? '查看建议' : '偏好设置'}</Link>
   </Button>}>
     {fields.length || hasWeeklyOverride ? <dl className="grid gap-3 text-sm sm:grid-cols-2">
-      {fields.map((field) => <div key={field} className="min-w-0 border border-line/60 px-3 py-2">
+      {fields.map((field) => <div key={field} className="min-w-0 rounded-md border border-line/60 px-3 py-2">
         <dt className="flex flex-wrap items-center justify-between gap-2 font-medium">
           {labels[field]}<Badge variant="outline">{profileRecord?.meta[field]?.automatic ? 'AI 已应用' : '你已确认'}</Badge>
         </dt>
         <dd className="mt-1 wrap-break-word">{displayValue(field, profileRecord?.[field])}</dd>
       </div>)}
-      {hasWeeklyOverride ? <div className="border border-line/60 px-3 py-2">
+      {hasWeeklyOverride ? <div className="rounded-md border border-line/60 px-3 py-2">
         <dt className="font-medium">本周投入</dt><dd>{weeklyHours} 小时</dd>
       </div> : null}
     </dl> : <p className="text-sm text-ink-2">{consent?.extractProfile ? '暂无已采纳的偏好' : '偏好提取未开启'}</p>}
-    {pendingCount ? <div className="mt-3 space-y-2 border-t border-line/60 pt-3 text-sm">
+    {!appliedOnly && pendingCount ? <div className="mt-3 space-y-2 border-t border-line/60 pt-3 text-sm">
       <h3 className="font-medium">待确认建议 <span className="text-ink-2">{pendingCount} 项</span></h3>
       <ul className="space-y-1 text-ink-2">
         {items?.slice(0, 3).map((item) => <li key={item.id}>{labels[item.field]} {displayValue(item.field, item.value)}</li>)}
       </ul>
     </div> : null}
-    {clarifications.length ? <p className="mt-2 text-sm text-ink-2">{clarifications.length} 项需补充</p> : null}
-    {error ? <p role="alert" className="mt-2 text-sm text-destructive-ink">{error}</p> : null}
+    {!appliedOnly && clarifications.length ? <p className="mt-2 text-sm text-ink-2">{clarifications.length} 项需补充</p> : null}
+    {!appliedOnly && error ? <p role="alert" className="mt-2 text-sm text-destructive-ink">{error}</p> : null}
   </SectionCard>;
 }
 
@@ -149,7 +149,7 @@ export function ProfileExtractionSettings({ hasUnsavedEdits }: { hasUnsavedEdits
               ) : null}
               <ul className="space-y-3">
                 {items?.map((item) => (
-                  <li key={item.id} className="flex flex-wrap items-center justify-between gap-4 border border-line px-4 py-3">
+                  <li key={item.id} className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-line px-4 py-3">
                     <div className="min-w-0 space-y-1">
                       <p className="text-sm font-medium">{candidateTitle(item)}</p>
                       <p className="text-sm text-muted-foreground break-words">原值 {displayValue(item.field, item.previous)} → 新值 {displayValue(item.field, item.value)}</p>
@@ -167,7 +167,7 @@ export function ProfileExtractionSettings({ hasUnsavedEdits }: { hasUnsavedEdits
                   <h3 className="text-base font-medium">需要你补充一句</h3>
                   <ul className="space-y-3">
                     {clarifications.map((item) => (
-                      <li key={item.id} className="flex flex-wrap items-center justify-between gap-4 border border-line px-4 py-3">
+                      <li key={item.id} className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-line px-4 py-3">
                         <div className="min-w-0 space-y-1">
                           <p className="text-sm break-words">{item.question}</p>
                           <p className="text-sm text-muted-foreground">可能涉及：{item.fields.map((field) => labels[field]).join('、')}</p>

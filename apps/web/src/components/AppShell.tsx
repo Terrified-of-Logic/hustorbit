@@ -1,7 +1,7 @@
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { cn } from 'cn';
 import { Bell, BookOpen, GraduationCap, House, LogOut, MessageSquare, Settings, SlidersHorizontal, Trophy, User } from 'lucide-react';
-import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
+import { Link, NavLink, Navigate, Outlet, useLocation, useMatch, useNavigate } from 'react-router';
 import { ErrorBoundary } from 'react-error-boundary';
 import { AgentChatProvider } from '@/app/agent-chat';
 import { CandidatesProvider } from '@/app/ai-candidates';
@@ -41,8 +41,6 @@ export interface WorkspaceOutlet {
 
 function TopNav({ openChat }: WorkspaceOutlet) {
   const destination = useDestination();
-  const { account, logout, roles } = useApp();
-  const navigate = useNavigate();
   const { pathname } = useLocation();
 
   const navRef = useRef<HTMLElement>(null);
@@ -86,31 +84,9 @@ function TopNav({ openChat }: WorkspaceOutlet) {
           onClick={() => openChat()}><MessageSquare /></Button>
         <Button asChild variant="ghost" size="icon-lg" aria-label="通知">
           <NavLink to="/app/notifications"><Bell /></NavLink></Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" aria-label="账号菜单" className="max-sm:w-11 max-sm:px-0">
-              <User />
-              <span className="hidden max-w-28 truncate sm:inline">{account?.nickname}</span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-44">
-            <DropdownMenuLabel className="wrap-anywhere">{account?.nickname}</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => navigate('/app/account')}><Settings className="size-3.5" />个人设置</DropdownMenuItem>
-            {roles.includes('operator') || roles.includes('admin') ?
-              <DropdownMenuItem onSelect={() => navigate('/app/admin')}><SlidersHorizontal className="size-3.5" />运营后台</DropdownMenuItem> : null}
-            <DropdownMenuItem
-              variant="destructive"
-              onSelect={() => {
-                logout();
-                navigate('/');
-              }}
-            >
-              <LogOut className="size-3.5" />
-              退出登录
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <Button asChild variant="ghost" size="icon-lg" className="min-h-11 min-w-11">
+          <Link to="/app/account" state={{ fromWorkspace: true }} aria-label="个人设置"><User /></Link>
+        </Button>
       </div>
     </SiteHeader>
   );
@@ -179,17 +155,23 @@ function WorkspaceSidebar({ openChat }: WorkspaceOutlet) {
 function MobileNav() {
   const destination = useDestination();
   const { pathname } = useLocation();
+  const activeIndex = NAV.findIndex((item) => navActive(pathname, item));
   return (
     <nav
       className="site-mobile-nav fixed inset-x-0 bottom-0 z-40 grid grid-flow-col auto-cols-fr border-t border-line bg-card lg:hidden"
       aria-label="工作区导航"
     >
-      {NAV.map((item) => {
+      {activeIndex >= 0 ? <span aria-hidden="true" className="mobile-nav-indicator" style={{
+        width: `${100 / NAV.length}%`,
+        transform: `translateX(${activeIndex * 100}%)`,
+        color: NAV[activeIndex].color,
+      }} /> : null}
+      {NAV.map((item, index) => {
         const Icon = item.icon;
-        return <Link key={item.to} to={destination(item.to, item.group)} state={{ restoreView: true }} aria-current={navActive(pathname, item) ? 'page' : undefined}
+        return <Link key={item.to} to={destination(item.to, item.group)} state={{ restoreView: true }} aria-current={activeIndex === index ? 'page' : undefined}
           style={{ '--nav-accent': item.color } as CSSProperties}
-          className="site-nav-link min-h-14 flex-col gap-0.5 px-0.5 text-xs">
-          <span className="mobile-nav-icon"><Icon aria-hidden="true" className="size-5" /></span>
+          className="mobile-nav-link text-xs">
+          <Icon aria-hidden="true" />
           <span>{item.label}</span>
         </Link>;
       })}
@@ -203,6 +185,8 @@ export function AppShell() {
   const location = useLocation();
   const navigate = useNavigate();
   const chatFullWidth = location.pathname.startsWith('/app/chat');
+  const accountPath = '/app/account';
+  const inSettings = useMatch('/app/account/:section?') !== null;
   function openChat() {
     navigate('/app/chat');
   }
@@ -223,19 +207,19 @@ export function AppShell() {
     <CandidatesProvider key={account.id}>
       <AgentChatProvider>
         <WorkspaceNavigation>
-          <SiteCanvas className={chatFullWidth ? 'workspace-canvas-chat' : undefined}>
+          <SiteCanvas className={cn(chatFullWidth && 'workspace-canvas-chat', inSettings && 'settings-canvas')}>
             {chatFullWidth ? null : <WorkspaceSidebar openChat={openChat} />}
-            {!chatFullWidth ? <TopNav openChat={openChat} /> : null}
+            {!chatFullWidth && !inSettings ? <TopNav openChat={openChat} /> : null}
             <main className={cn('site-main workspace-main', chatFullWidth ? 'chat-bleed' : 'site-width')}>
-              <div key={location.pathname}>
-                <ErrorBoundary FallbackComponent={RouteErrorFallback} resetKeys={[location.pathname]}>
-                  <Suspense fallback={null}>
+              <ErrorBoundary FallbackComponent={RouteErrorFallback} resetKeys={[location.pathname]}>
+                <Suspense fallback={null}>
+                  <div className="workspace-view" key={inSettings ? accountPath : location.pathname}>
                     <Outlet context={{ openChat } satisfies WorkspaceOutlet} />
-                  </Suspense>
-                </ErrorBoundary>
-              </div>
+                  </div>
+                </Suspense>
+              </ErrorBoundary>
             </main>
-            <MobileNav />
+            {!inSettings && <MobileNav />}
           </SiteCanvas>
         </WorkspaceNavigation>
       </AgentChatProvider>

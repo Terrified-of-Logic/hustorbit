@@ -1,34 +1,20 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ChevronRight, FileText } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router';
 import { useApp } from '@/app/store';
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { CourseResources } from '@/modules/courses/CourseResources';
 import { loadMaterials, wikiSearch, type MaterialGroup, type MaterialResult } from '@/modules/courses/materials';
-
-function AllMaterials({ group }: { group: MaterialGroup }) {
-  if (!group.id) return <a className="shrink-0 hover:underline" href={wikiSearch(group.name)} target="_blank" rel="noreferrer">搜 1037wiki ↗</a>;
-  return <Sheet>
-    <SheetTrigger asChild><Button size="sm" variant="ghost" aria-label={`查看${group.name}全部资料`}>查看全部资料</Button></SheetTrigger>
-    <SheetContent side="right" className="w-full! max-w-[480px]! gap-0 p-0">
-      <SheetHeader className="shrink-0 border-b pr-14">
-        <SheetTitle>{group.name} · 课程资料</SheetTitle>
-        <SheetDescription>1037wiki 搜索结果，含已隐藏的推荐</SheetDescription>
-      </SheetHeader>
-      <div className="min-h-0 overflow-y-auto p-4">
-        <CourseResources id={group.id} mode="materials" manual={group.manual} />
-        <a className="mt-4 inline-block text-sm underline" href={wikiSearch(group.name)} target="_blank" rel="noreferrer">去 1037wiki 搜索 ↗</a>
-      </div>
-    </SheetContent>
-  </Sheet>;
-}
+import { CourseMaterialBrowser } from '@/modules/courses/CourseMaterialBrowser';
 
 export function HomeMaterials({ groups, hidden, hideButton, mobile }: {
   mobile: boolean;
   groups: MaterialGroup[]; hidden: string[]; hideButton: (item: { id: string; title: string }) => ReactNode;
 }) {
   const { api } = useApp();
-  const [expanded, setExpanded] = useState(false);
+  const { pathname, search, hash, state } = useLocation();
+  const navigate = useNavigate();
+  const selectedCourse = state?.homeMaterialsCourse;
+  const [expanded, setExpanded] = useState(() => Boolean(selectedCourse));
   const [results, setResults] = useState(new Map<string, MaterialResult>());
   // Home remounts this component when the account or course list changes.
   const [queue, setQueue] = useState(groups);
@@ -58,7 +44,7 @@ export function HomeMaterials({ groups, hidden, hideButton, mobile }: {
     </p> : null;
   if (mobile && !expanded) {
     const preview = ready.map(({ group, items }) => ({ group, item: items[0] })).slice(0, 3);
-    return <section aria-labelledby="brief-resources">
+    return <section key="preview" className="material-view" aria-labelledby="brief-resources">
       <div className="brief-heading">
         <h2 id="brief-resources">学习资源</h2>
         <button type="button" aria-expanded={false} onClick={() => setExpanded(true)}>全部资料 <ChevronRight /></button>
@@ -85,7 +71,7 @@ export function HomeMaterials({ groups, hidden, hideButton, mobile }: {
     </section>;
   }
 
-  return <section className={mobile ? 'text-sm' : 'mt-4 border-t border-line/45 pt-3 text-sm'}>
+  return <section key="all" className={mobile ? 'material-view text-sm' : 'mt-4 border-t border-line/45 pt-3 text-sm'}>
     {mobile ? <div className="brief-heading">
       <h2>学习资源</h2>
       <button type="button" aria-expanded onClick={() => setExpanded(false)}>收起 <ChevronRight className="-rotate-90" /></button>
@@ -97,7 +83,20 @@ export function HomeMaterials({ groups, hidden, hideButton, mobile }: {
     {visible.map(({ group, items, result }) => <div key={group.name} className="mt-2">
       <div className="flex items-center justify-between gap-2">
         <h4 className="min-w-0 wrap-anywhere font-medium">{group.name}</h4>
-        <AllMaterials group={group} />
+        {group.id ? <CourseMaterialBrowser id={group.id} name={group.name} manual={group.manual} backLabel="返回学习资源"
+          trigger={<Button type="button" size="sm" variant="ghost" aria-label={`查看${group.name}全部资料`} className="min-h-11 gap-1 lg:min-h-8">
+            <span className="lg:hidden">全部资料</span>
+            <ChevronRight aria-hidden className="lg:hidden" />
+            <span className="hidden lg:inline">查看全部资料</span>
+          </Button>}
+          open={selectedCourse === group.name} onOpenChange={(open) => {
+            if (open) {
+              void navigate({ pathname, search, hash }, { state: { ...state, homeMaterialsCourse: group.name } });
+            } else {
+              void navigate(-1);
+            }
+          }} /> : <a className="inline-flex min-h-11 shrink-0 items-center hover:underline"
+            href={wikiSearch(group.name)} target="_blank" rel="noreferrer">搜 1037wiki ↗</a>}
       </div>
       {items.length ? <ul className="dashboard-list">{items.map(item => <li key={item.id} className="dashboard-row">
         <a className="min-w-0 wrap-anywhere hover:underline" href={item.url} target="_blank" rel="noreferrer">{item.title}</a>

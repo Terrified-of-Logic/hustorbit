@@ -5,6 +5,7 @@ export type Material = {
   id: string; title: string; url: string; category?: string;
   matchScore: number; downloadCount: number; updatedAt: string;
 };
+export type MaterialPage = { items: Material[]; hasMore: boolean };
 export type MaterialGroup = { name: string; id?: string; manual: boolean };
 export type MaterialResult = { items: Material[]; failed?: boolean };
 
@@ -55,7 +56,7 @@ export async function loadMaterials(api: ApiRequest, groups: MaterialGroup[], si
       let items: Material[] = [];
       try {
         for (let page = 1; page <= 3; page++) {
-          const result = await api<{ items: Material[]; hasMore: boolean }>(materialsPath(group.id, group.manual, page),
+          const result = await api<MaterialPage>(materialsPath(group.id, group.manual, page),
             { signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]) });
           if (signal.aborted) return;
           items = rankMaterials([...items, ...result.items]);

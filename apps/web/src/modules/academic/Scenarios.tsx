@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 
 import { useLocation } from 'react-router';
 import { Trash2 } from 'lucide-react';
 import { scenarioCourseID, type CourseRecord } from '@hustorbit/rules';
-import { describeError, type Account, type ScenarioRecord } from '@/app/api';
+import { describeError, type ScenarioRecord } from '@/app/api';
 import { useResource } from '@/app/resources';
 import { useApp } from '@/app/store';
 import { ConfirmDialog, DisclosureSummary } from '@/components/common';
@@ -10,12 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
-interface Draft {
-  target?: number;
-  expected: Record<string, number>;
-  name: string;
-  dirty: boolean;
-}
+import { emptyDraft, useAcademicDraft, type Draft } from './use-academic-draft';
 
 export interface ScenarioEditor {
   draft: Draft;
@@ -31,20 +26,12 @@ export interface ScenarioEditor {
   changeEstimate: (course: CourseRecord, value: number) => void;
 }
 
-// 路由切换会卸载学业页。草稿仅留在当前账号会话的内存里，不写入课程、网址或本地存储。
-const drafts = new WeakMap<Account, Draft>();
-const emptyDraft: Draft = { expected: {}, name: '', dirty: false };
-
 export function useScenarioDraft(): ScenarioEditor {
-  const { account, target } = useApp();
-  const [draft, setDraft] = useState(() => (account && drafts.get(account)) ?? emptyDraft);
+  const { draft, setDraft, target, changeTarget } = useAcademicDraft();
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState('');
   const [resetting, setResetting] = useState(false);
 
-  useEffect(() => {
-    if (account) drafts.set(account, draft);
-  }, [account, draft]);
   useEffect(() => {
     if (!draft.dirty) return;
     function warn(event: BeforeUnloadEvent) {
@@ -57,8 +44,7 @@ export function useScenarioDraft(): ScenarioEditor {
 
   return {
     draft, setDraft, open, setOpen, message, setMessage, resetting, setResetting,
-    target: draft.target ?? target,
-    changeTarget: (value: number) => setDraft((current) => ({ ...current, target: value })),
+    target, changeTarget,
     changeEstimate(course: CourseRecord, value: number) {
       setMessage('');
       setDraft((current) => ({ ...current, dirty: true, expected: { ...current.expected, [scenarioCourseID(course)]: value } }));

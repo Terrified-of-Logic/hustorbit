@@ -33,11 +33,6 @@ export function LandingHero({ children }: { children: ReactNode }) {
     if (leaving) return;
     setLeaving(true);
 
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      navigate('/auth');
-      return;
-    }
-
     leaveTimer.current = window.setTimeout(() => navigate('/auth'), LEAVE_MS);
   };
 
@@ -79,7 +74,7 @@ export function LandingHero({ children }: { children: ReactNode }) {
                   <a className="cta cta-secondary" href="#blocks" onClick={(event) => {
                     event.preventDefault();
                     document.getElementById('blocks')?.scrollIntoView({
-                      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+                      behavior: 'smooth',
                       block: 'start',
                     });
                   }}>

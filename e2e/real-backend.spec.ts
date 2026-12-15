@@ -91,3 +91,29 @@ test.describe('真实 Go 后端 · 未配置模型', () => {
     expect(pageErrors, '页面不应出现未捕获异常').toEqual([]);
   });
 });
+
+test.describe('移动端工作区导航', () => {
+  test.use({ hasTouch: true });
+
+  test('悬停和点按时底栏不出现整格底色，选中背景跟随图标', async ({ page }) => {
+    await registerAndOnboard(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const nav = page.getByRole('navigation', { name: '工作区导航' });
+    const indicator = nav.locator('.mobile-nav-indicator');
+    const courses = nav.getByRole('link', { name: '课程' });
+    await courses.hover();
+    // 等待悬停过渡结束，不能只检查刚移入、底色仍透明的第一帧。
+    await courses.evaluate((link) => Promise.allSettled(link.getAnimations().map((a) => a.finished)));
+    await expect(courses).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    for (const name of ['课程', '比赛', '学业', '首页']) {
+      const link = nav.getByRole('link', { name });
+      await link.tap();
+      await expect(link).toHaveAttribute('aria-current', 'page');
+      await expect(link).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      await expect.poll(async () => {
+        const [pill, target] = await Promise.all([indicator.boundingBox(), link.boundingBox()]);
+        return pill && target ? Math.abs(pill.x - target.x) : Infinity;
+      }).toBeLessThan(1);
+    }
+  });
+});
