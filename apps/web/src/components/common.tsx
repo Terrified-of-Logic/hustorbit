@@ -8,7 +8,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { shortDate } from '@/lib/format';
 
 export type Accent = 'brand' | 'competition' | 'course' | 'academic';
-export type SectionAccent = Accent | 'home' | 'star';
+export type SectionAccent = Accent | 'home' | 'star' | 'notice';
 
 const ACCENT_VAR: Record<Accent, string> = {
   brand: 'var(--brand)',
@@ -21,6 +21,7 @@ const SECTION_ACCENT_VAR: Record<SectionAccent, string> = {
   ...ACCENT_VAR,
   home: 'var(--home)',
   star: 'var(--warning)',
+  notice: 'var(--notice)',
 };
 
 /** 页面级色边：组队并入比赛后沿用比赛色，通知才用朱红。 */

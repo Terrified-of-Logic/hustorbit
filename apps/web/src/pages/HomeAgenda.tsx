@@ -1,6 +1,6 @@
 import { Expandable } from '@/components/Expandable';
 import { useState, type ReactNode } from 'react';
-import { ArrowRight, ChevronRight, Sparkles } from 'lucide-react';
+import { ArrowRight, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router';
 import { diffDays, type CourseRecord } from '@hustorbit/rules';
 import type { HomeCard, HomeTodo } from '@/app/api';
@@ -235,8 +235,7 @@ export function HomeWatchlistDesktop({ today, courses, todos, competitions, hide
   const [expanded, setExpanded] = useState(false);
   const items = buildAgendaItems(today, courses, todos, competitions);
   const hasMore = items.length > DESKTOP_AGENDA_PREVIEW;
-  return items.length ? <DashboardPanel title="值得关注" accent="star" className="home-agenda"
-      icon={<Sparkles aria-hidden className="size-4" style={{ color: 'var(--warning-ink)' }} />}
+  return items.length ? <DashboardPanel title="值得关注" accent="notice" className="home-agenda"
       action={hasMore ? <button type="button" className="home-agenda-toggle" aria-expanded={expanded}
         onClick={() => setExpanded(value => !value)}>
         {expanded ? '收起' : `全部 ${items.length} 条`}
