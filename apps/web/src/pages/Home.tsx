@@ -240,15 +240,14 @@ export function HomePage() {
       <div className="home-layout">
         <div className="home-primary">
           <HomeWatchlistDesktop {...agendaProps} />
+          <ChatPanel className="chat-panel-preview" onExpand={() => navigate('/app/chat')} />
+        </div>
 
+        <aside className="home-rail" aria-label="学习资源、学业进度与推荐比赛">
           {materials ? <DashboardPanel title="学习资源" accent="course"
             action={<DashboardLink to="/app/courses">全部课程</DashboardLink>}>
             {materials}
           </DashboardPanel> : null}
-        </div>
-
-        <aside className="home-rail" aria-label="学业与星伴">
-          <ChatPanel className="chat-panel-preview" onExpand={() => navigate('/app/chat')} />
           <AcademicProgress progress={home.data?.progress ?? null} loading={home.loading && !home.data} weighted={weighted.weighted} />
           <DashboardPanel title={home.data?.personalized ? '推荐比赛' : '可报名比赛'} accent="competition"
             action={<DashboardLink to="/app/competitions?view=all">全部比赛</DashboardLink>}>
