@@ -377,8 +377,6 @@ export function mountTrailScene(host: HTMLDivElement): () => void {
   // 每个圆盘这一帧的屏幕位置，画三趟时复用。
   const spots = orbiters.map(() => ({ x: 0, y: 0, scale: 1, cx: 0, cy: 0 }));
 
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
   const projected: Projected = { x: 0, y: 0, scale: 1 };
 
   function project(lx: number, ly: number, lz: number, out: Projected) {
@@ -729,7 +727,7 @@ export function mountTrailScene(host: HTMLDivElement): () => void {
   updateCamera(t);
   updateField();
   draw();
-  if (!reduce) raf = requestAnimationFrame(frame);
+  raf = requestAnimationFrame(frame);
 
   return () => {
     disposed = true;

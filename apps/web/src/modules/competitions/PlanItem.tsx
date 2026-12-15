@@ -1,13 +1,15 @@
 import { useRef, useState } from 'react';
-import { ChevronRight, Trash2 } from 'lucide-react';
+import { BookmarkMinus, ChevronRight, Ellipsis, Trash2 } from 'lucide-react';
 import { Link } from 'react-router';
-import { diffDays, type Competition } from '@hustorbit/rules';
+import { diffDays, presentCompetition, type Competition } from '@hustorbit/rules';
 import { ApiError, describeError, type PlanRecord, type PlanTask } from '@/app/api';
 import { invalidateResources } from '@/app/query';
 import { useResource } from '@/app/resources';
 import { useApp, useData } from '@/app/store';
 import { ConfirmDialog, DisclosureSummary, SectionCard } from '@/components/common';
 import { Button } from '@/components/ui/button';
+import { CompetitionTiming, mobileDate } from './CompetitionTiming';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
@@ -78,7 +80,7 @@ function TaskEditor({ editor, busy, error, onClose, onSubmit }: {
   </Sheet>;
 }
 
-export function PlanItem({ competition, onRemove }: { competition: Competition; onRemove: () => void }) {
+export function PlanItem({ competition, onRemove, mobile }: { competition: Competition; onRemove: () => void; mobile: boolean }) {
   const { api, account } = useApp();
   const { today } = useData();
   const path = `/plans/${encodeURIComponent(competition.id)}`;
@@ -93,6 +95,8 @@ export function PlanItem({ competition, onRemove }: { competition: Competition; 
   const trigger = useRef<HTMLButtonElement | null>(null);
   const record = plan.data;
   const tasks = optimistic ?? record?.tasks ?? [];
+  const pending = tasks.filter((task) => !task.done);
+  const detailUrl = `/app/competitions?view=all&detail=${encodeURIComponent(competition.id)}`;
   const completed = tasks.filter((task) => task.done);
   const percent = tasks.length ? Math.round(100 * completed.length / tasks.length) : 0;
   const changed = record?.officialNodes.filter((node) => node.changed) ?? [];
@@ -142,9 +146,11 @@ export function PlanItem({ competition, onRemove }: { competition: Competition; 
   const disabled = busy || plan.loading || conflict;
   function row(task: PlanTask) {
     const days = task.dueDate ? diffDays(task.dueDate, today) : undefined;
-    return <li key={task.id} className="flex items-center gap-2 border-b border-line/45">
-      <label className="grid size-11 shrink-0 cursor-pointer place-items-center">
-        <input type="checkbox" className="size-5" aria-label={`${task.done ? '取消完成' : '完成'} ${task.title}`} checked={task.done} disabled={disabled}
+    const remaining = days === undefined ? '' : days < 0 ? `已逾期 ${-days} 天`
+      : days === 0 ? '今天截止' : days === 1 ? '明天截止' : `还有 ${days} 天`;
+    return <li key={task.id} className={mobile ? 'flex items-center gap-1 text-sm leading-5' : 'flex items-center gap-2 border-b border-line/45'}>
+      <label className={`grid size-11 shrink-0 cursor-pointer place-items-center ${mobile ? '-ml-3' : ''}`}>
+        <input type="checkbox" className={mobile ? 'size-4 accent-competition' : 'size-5'} aria-label={`${task.done ? '取消完成' : '完成'} ${task.title}`} checked={task.done} disabled={disabled}
           onChange={(event) => {
             const done = event.target.checked;
             void save(tasks.map((item) => item.id === task.id ? { ...item, done } : item), done ? `已完成「${task.title}」` : '已移回待办');
@@ -155,9 +161,11 @@ export function PlanItem({ competition, onRemove }: { competition: Competition; 
         start([task], true);
       }}>
         <span className="min-w-0 wrap-anywhere">
-          <span className={task.done ? 'text-ink-2 line-through' : 'text-base font-medium'}>{task.title}</span>
-          {!task.done && days !== undefined ? <span className={`block text-sm ${days <= 1 ? 'text-destructive-ink' : 'text-ink-2'}`}>
-            {task.dueDate} {days < 0 ? `已逾期 ${-days} 天` : days === 0 ? '今天截止' : days === 1 ? '明天截止' : `还有 ${days} 天`}
+          <span className={task.done ? 'text-ink-2 line-through' : mobile ? 'line-clamp-2 font-medium' : 'text-base font-medium'}>{task.title}</span>
+          {!task.done && days !== undefined && task.dueDate ? <span className={`block text-sm ${days <= 1 ? 'text-destructive-ink' : 'text-ink-2'}`}>
+            {mobile
+              ? days > 1 ? `${mobileDate(task.dueDate, today)}前完成` : remaining
+              : `${task.dueDate} ${remaining}`}
           </span> : null}
           {changed.some((node) => node.id === task.affectedBy) ? <span className="block text-sm text-warning-ink">关联时间节点有变更，请核对</span> : null}
         </span><ChevronRight aria-hidden className="size-4 shrink-0 text-ink-2" />
@@ -165,41 +173,73 @@ export function PlanItem({ competition, onRemove }: { competition: Competition; 
     </li>;
   }
 
-  return <div id={competition.id} className="scroll-mt-18"><SectionCard title={competition.name} accent="competition"
->
+  const content = <>
     {plan.loading && !record ? <p role="status">正在读取计划…</p> : null}
     {plan.error ? <p role="alert">{plan.error} <Button variant="outline" size="sm" onClick={plan.reload}>重试</Button></p> : null}
-    {record ? <div className="space-y-3">
-      {changed.length ? <div className="space-y-1 bg-warning-soft p-3">
+    {record ? <div className={mobile ? 'space-y-1.5 not-empty:pb-1' : 'space-y-3'}>
+      {changed.length ? <div className="space-y-1 rounded-sm bg-warning-soft p-3">
         <p>时间节点有变化</p>
         {changed.map((node) => <p key={node.id}>{node.label} {node.date ?? '待公布'}</p>)}
         <Button size="sm" variant="outline" disabled={disabled} onClick={() => void acknowledge()}>确认已查看</Button>
       </div> : null}
-      <p className="text-sm">
+      {!mobile ? <p className="text-sm">
         <span className="font-semibold" style={{ color: 'var(--competition)' }}>
           {competition.registrationEnd ? `报名截止 ${competition.registrationEnd}` : '报名截止时间待公布'}
         </span>
         {deadlineDays !== null && competition.registrationEnd ? <span className="ml-2 text-ink-2">
           {deadlineDays > 0 ? `还有 ${deadlineDays} 天` : deadlineDays === 0 ? '今天截止' : '已截止'}
         </span> : null}
-      </p>
-      {tasks.length ? <div className="flex items-center gap-3"><Progress value={percent} aria-label={`完成度 ${percent}%`} />
+      </p> : null}
+      {tasks.length > (mobile ? 1 : 0) ? <div className="flex items-center gap-3"><Progress value={percent}
+        className={mobile ? 'bg-competition-soft [&>[data-slot=progress-indicator]]:bg-competition' : undefined} aria-label={`完成度 ${percent}%`} />
         <span className="shrink-0 text-sm tabular-nums">已完成 {completed.length}/{tasks.length}</span></div> : null}
-      <ul>{tasks.filter((task) => !task.done).map(row)}</ul>
+      {pending.length ? <ul className={mobile ? 'divide-y divide-line/30 border-t border-line/30' : undefined}>
+        {pending.map(row)}
+      </ul> : null}
       {completed.length ? <details><DisclosureSummary>已完成任务（{completed.length}）</DisclosureSummary><ul>{completed.map(row)}</ul></details> : null}
       {error && !editor ? <p role="alert" className="text-destructive-ink">{error}</p> : null}
       {conflict ? <Button variant="outline" onClick={() => { setError(''); setConflict(false); plan.reload(); }}>重新读取计划</Button> : null}
-      {!error && (busy || feedback) ? <div role="status" className="flex flex-wrap items-center justify-between gap-1 bg-paper px-3 text-sm">
+      {!error && (busy || feedback) ? <div role="status" className="flex flex-wrap items-center justify-between gap-1 rounded-sm bg-paper px-3 text-sm">
         <span className="py-2">{busy ? '保存中…' : feedback?.message}</span>
         {!busy && feedback?.undo ? <Button size="sm" variant="link" disabled={disabled} onClick={() => void save(feedback.undo!, '已撤销', false)}>撤销</Button> : null}
       </div> : null}
     </div> : null}
-    <div className="mt-8 flex flex-wrap justify-between gap-2 border-t border-line/45 pt-2">
-      <Button asChild size="sm" variant="link"><Link to={`/app/competitions?view=all&detail=${encodeURIComponent(competition.id)}`}>查看赛事与报名</Link></Button>
+    {!mobile ? <div className="mt-8 flex flex-wrap justify-between gap-2 border-t border-line/45 pt-2">
+      <Button asChild size="sm" variant="link"><Link to={detailUrl}>查看赛事与报名</Link></Button>
       <Button variant="ghost" size="sm" disabled={busy} onClick={() => setRemoving(true)}>移出计划</Button>
-    </div>
+    </div> : null}
     {editor ? <TaskEditor editor={editor} busy={busy} error={error} onClose={close} onSubmit={save} /> : null}
     <ConfirmDialog open={removing} title="移出备战计划？" description={`「${competition.name}」将不再显示在备战列表中，不影响主办方的报名记录。`}
       confirmLabel="移出计划" onCancel={() => setRemoving(false)} onConfirm={() => { setRemoving(false); onRemove(); }} />
-  </SectionCard></div>;
+  </>;
+
+  if (!mobile) return <div id={competition.id} className="scroll-mt-18">
+    <SectionCard title={competition.name} accent="competition">{content}</SectionCard>
+  </div>;
+
+  return <article id={competition.id} className="event-card scroll-mt-18 rounded-lg bg-card px-3.5 shadow-xs">
+    <div className="flex items-start gap-1">
+      <Link to={detailUrl} aria-label={`查看赛事与报名：${competition.name}`}
+        className="control-focus flex min-w-0 flex-1 flex-col gap-1 py-3 active:text-competition">
+        <h3 className="line-clamp-2 text-pretty text-base leading-snug font-semibold wrap-anywhere">{competition.name}</h3>
+        <CompetitionTiming item={presentCompetition(competition, today)} today={today} />
+      </Link>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button type="button" aria-label={`更多操作：${competition.name}`}
+            className="control-focus -mr-2 grid size-11 shrink-0 place-items-center text-ink-2">
+            <Ellipsis aria-hidden className="size-5" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-44">
+          <DropdownMenuItem asChild className="min-h-11"><Link to={detailUrl}><ChevronRight aria-hidden />查看赛事与报名</Link></DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive" className="min-h-11" disabled={busy} onSelect={() => setRemoving(true)}>
+            <BookmarkMinus aria-hidden />移出计划
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+    {content}
+  </article>;
 }

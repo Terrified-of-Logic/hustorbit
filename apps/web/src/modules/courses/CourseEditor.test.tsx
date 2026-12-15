@@ -297,7 +297,7 @@ describe('CourseEditor', () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith('线性代数', true, true));
     expect(mocks.addManualCourse).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.getByLabelText('课程名')).toHaveValue(''));
-    expect(screen.getByLabelText('课程名')).toHaveFocus();
+    await waitFor(() => expect(screen.getByLabelText('课程名')).toHaveFocus());
     expect(screen.getByLabelText('学分')).toHaveValue(null);
 
     await user.type(screen.getByLabelText('课程名'), '第二门课');

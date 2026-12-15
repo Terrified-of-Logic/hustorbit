@@ -47,10 +47,8 @@ export function ChatPanel({ modal = false, onExpand, page = false, pageActions, 
     if (welcome || !form || initialTop.current === undefined) return;
     const offset = initialTop.current - form.getBoundingClientRect().top;
     initialTop.current = undefined;
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      form.animate([{ transform: `translateY(${offset}px)` }, { transform: 'none' }],
-        { duration: 220, easing: 'ease-out' });
-    }
+    form.animate?.([{ transform: `translateY(${offset}px)` }, { transform: 'none' }],
+      { duration: 220, easing: 'ease-out' });
   }, [welcome]);
   const followLatest = useRef(true);
   const streaming = messages.some((message) => message.streaming);
@@ -190,7 +188,7 @@ export function ChatPanel({ modal = false, onExpand, page = false, pageActions, 
             </div>
           ))}
           {pending && !streaming ? <p role="status" className="flex items-center gap-2 text-sm text-ink-2">
-            <Sparkles aria-hidden className="size-4 motion-safe:animate-pulse" />星伴正在思考…
+            <Sparkles aria-hidden className="size-4 animate-pulse" />星伴正在思考…
           </p> : null}
           {error ? <p role="alert" className="text-sm text-destructive-ink">{error}</p> : null}
           {retry ? <Button size="sm" variant="outline" onClick={() => void send(retry, academic)} disabled={!canSend}>重试上一条</Button> : null}

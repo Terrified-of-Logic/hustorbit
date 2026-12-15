@@ -155,7 +155,7 @@ export default function App() {
               <Route path="teams" element={<RouteData data><TeamsPage /></RouteData>} />
               <Route path="notifications" element={<NotificationsPage />} />
               <Route path="admin" element={<AdminPage />} />
-              <Route path="account" element={<RouteData academic courses><AccountPage /></RouteData>} />
+              <Route path="account/:section?" element={<RouteData academic courses><AccountPage /></RouteData>} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

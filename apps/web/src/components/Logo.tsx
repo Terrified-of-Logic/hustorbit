@@ -24,9 +24,9 @@ export function Logo({ inverse = false, markOnly = false, className }: {
         src={inverse ? logoCream : logoInk}
         alt={markOnly ? 'Hustorbit' : ''}
         aria-hidden={markOnly ? undefined : true}
-        className={cn('shrink-0', markOnly ? 'size-12' : 'size-12')}
+        className="size-11 shrink-0 lg:size-12"
       />
-      {markOnly ? null : 'Hustorbit'}
+      {markOnly ? null : <span className="max-lg:sr-only">Hustorbit</span>}
     </span>
   );
 }

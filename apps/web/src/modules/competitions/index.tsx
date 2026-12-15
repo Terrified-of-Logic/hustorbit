@@ -1,5 +1,6 @@
+import { Expandable } from '@/components/Expandable';
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Trophy } from 'lucide-react';
+import { ArrowDown, ChevronDown, Trophy } from 'lucide-react';
 import { CompetitionViews, type ListPosition } from '@/app/workspace-navigation';
 import { usePlan } from '@/app/favorites';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
@@ -9,11 +10,11 @@ import { DisclosureSummary, EmptyState, PageTitle, Reveal, StateBanner } from '@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { CompetitionCard } from './CompetitionCard';
+import { CompetitionCard, MobileCompetitionCard } from './CompetitionCard';
 import { CompetitionDetail } from './CompetitionDetail';
 import { DeadlineOrbit } from './DeadlineOrbit';
 import { PlanItem } from './PlanItem';
-import { CompetitionFilters } from './CompetitionFilters';
+import { CompetitionFilters, CompetitionScope } from './CompetitionFilters';
 import { useCompetitionPlan } from './CompetitionPlan';
 import { academicYear, groupNames, groupOrder, readFilters, useCompetitionResults, type Filters, type Group } from './competition-results';
 import { CompetitionLeads } from './CompetitionLeads';
@@ -39,11 +40,17 @@ export function CompetitionsPage() {
   const views = useContext(CompetitionViews);
   const listKey = JSON.stringify([filters, query.trim()]);
   const fromList: ListPosition | undefined = location.state?.competitionList;
-  const initial = () => views?.get(listKey) ?? fromList ?? { limits: {}, closed: location.hash === '#closed' };
+  const initial = (): ListPosition => {
+    const saved = views?.get(listKey) ?? fromList ?? { limits: {}, closed: false };
+    const target = groupOrder.find((group) => location.hash === `#${group}`);
+    if (!target) return saved;
+    return { ...saved, closed: saved.closed || target === 'closed', expanded: { ...saved.expanded, [target]: true } };
+  };
+  const viewKey = listKey + location.hash;
   const [position, setPosition] = useState<ListPosition>(initial);
-  const [activeKey, setActiveKey] = useState(listKey);
-  if (activeKey !== listKey) {
-    setActiveKey(listKey);
+  const [activeKey, setActiveKey] = useState(viewKey);
+  if (activeKey !== viewKey) {
+    setActiveKey(viewKey);
     setPosition(initial());
   }
   const list = useCompetitionResults(filters, query, currentYear, location.hash, position.loaded);
@@ -109,32 +116,65 @@ export function CompetitionsPage() {
     }
     list.loadMore();
   }
+  const groups = groupOrder.filter((group) => visible?.groups[group].length);
+  const firstGroup = groups[0];
+  const lastGroup = groups.at(-1);
+  function isExpanded(group: Group) {
+    if (!mobile) return group !== 'closed' || position.closed;
+    // 没有报名中的比赛时展示首个可用组，搜索时展开所有命中组。
+    return position.expanded?.[group] ?? (Boolean(query.trim()) || group === 'open' || group === firstGroup);
+  }
   const feedbackInCard = changedId && visible && groupOrder.some((group) => {
-    if (group === 'closed' && !position.closed) return false;
+    if (!isExpanded(group)) return false;
     const index = visible.groups[group].findIndex(({ competition }) => competition.id === changedId);
     return index >= 0 && (!mobile || index < (position.limits[group] ?? batchSize));
   });
   function renderGroup(group: Group) {
     const items = visible?.groups[group];
     if (!items?.length) {
-      if (group !== 'open' || !visible?.count || loading || error || (hasMore && list.needsAnchor)) return null;
+      if ((mobile && anchor !== 'open') || group !== 'open' || !visible?.count || loading || error || (hasMore && list.needsAnchor)) return null;
       return <section key={group} id="open" className="scroll-mt-20 space-y-2">
         <GroupTitle title={groupNames.open} count={0} incomplete={hasMore} />
         {!hasMore ? <p className="text-sm text-muted-foreground">暂无报名中的比赛</p> : null}
       </section>;
     }
     const limit = mobile ? position.limits[group] ?? batchSize : items.length;
-    const show = group !== 'closed' || position.closed;
-    const shown = show ? (items.length > limit ? items.slice(0, limit) : items) : [];
-    const cards = show ? <>
-      <div className={competitionGrid}>{shown.map((item) => <CompetitionCard key={item.competition.id}
-        item={item} personalized={Boolean(account && personalization)} plan={planFor(item.competition.id)}
-        onOpen={(trigger) => openDetail(item.competition.id, trigger)} />)}</div>
+    const show = isExpanded(group);
+    const shown = !mobile && !show ? [] : items.length > limit ? items.slice(0, limit) : items;
+    const cards = <>
+      <div className={mobile ? 'grid min-w-0 gap-2.5' : competitionGrid}>
+        {shown.map((item) => {
+          const id = item.competition.id;
+          const props = { item, plan: planFor(id), onOpen: (trigger: HTMLButtonElement) => openDetail(id, trigger) };
+          return mobile ? <MobileCompetitionCard key={id} {...props} today={list.today} />
+            : <CompetitionCard key={id} {...props} personalized={Boolean(account && personalization)} />;
+        })}
+      </div>
       {items.length > limit ? <Button variant="outline" className="h-auto min-h-11 w-full whitespace-normal"
         onClick={() => setPosition({ ...position, limits: { ...position.limits, [group]: limit + batchSize } })}>
         展开更多{groupNames[group]}比赛（{limit}/{items.length}）
       </Button> : null}
-    </> : null;
+    </>;
+    if (mobile) {
+      // 分页按状态顺序返回，出现后续分组时，之前的组已完整。
+      const partial = incomplete && group === lastGroup;
+      return <section id={group} className="scroll-mt-20" key={group}>
+        <div className="flex flex-wrap items-center justify-between gap-x-2">
+          <h2>
+            <button type="button" className="control-focus flex min-h-11 items-center gap-1.5 text-base font-semibold"
+              aria-expanded={show} aria-controls={`events-${group}`}
+              onClick={() => setPosition({ ...position, expanded: { ...position.expanded, [group]: !show } })}>
+              {group === 'unannounced' ? '时间待公布' : groupNames[group]}
+              <span className="text-sm font-medium tabular text-ink-2">{partial ? '已加载 ' : ''}{items.length}</span>
+              <ChevronDown aria-hidden className={show ? 'size-4 rotate-180' : 'size-4'} />
+            </button>
+          </h2>
+          {account && group === firstGroup ? <CompetitionScope view={filters.view}
+            onChange={(view) => updateFilters({ ...filters, view }, query)} /> : null}
+        </div>
+        <Expandable id={`events-${group}`} open={show}><div className="space-y-2.5">{cards}</div></Expandable>
+      </section>;
+    }
     return <section id={group} className="scroll-mt-20" key={group}>
       <Reveal className="space-y-3">
         {group === 'closed' ? <details open={position.closed} onToggle={(event) => {
@@ -145,16 +185,7 @@ export function CompetitionsPage() {
             <span className="inline-flex flex-wrap items-center gap-2">已截止 <Badge variant="secondary">{incomplete ? '已加载 ' : ''}{items.length} 场</Badge></span>
           </DisclosureSummary>
           {show ? <div className="mt-3 space-y-3">{cards}</div> : null}
-        </details> : mobile ? <>
-          <details>
-            <DisclosureSummary className="disclosure-surface border border-line px-3">
-              <span className="inline-flex flex-wrap items-center gap-2">
-                {groupNames[group]} <Badge variant="secondary">{incomplete ? '已加载 ' : ''}{items.length} 场</Badge>
-              </span>
-            </DisclosureSummary>
-            {cards ? <div className="mt-3">{cards}</div> : null}
-          </details>
-        </> : <>
+        </details> : <>
           <GroupTitle title={groupNames[group]} count={items.length} incomplete={incomplete} />
           {cards}
         </>}
@@ -164,7 +195,7 @@ export function CompetitionsPage() {
 
   const scope = record ? `${record.college} ${record.major} ${record.targetCohort} 届` : '档案中的学院、专业和推免届别';
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="competition-list space-y-1.5 md:space-y-6">
       <header className={account ? 'titled-subnav-header' : 'pb-1'}>
         <PageTitle accent="competition" icon={<Trophy />}>比赛</PageTitle>
         {account ? <SubNav group="competitions" /> : null}
@@ -174,7 +205,7 @@ export function CompetitionsPage() {
       {changedId && !feedbackInCard ? planFor(changedId)?.feedback : null}
       {planError ? <StateBanner kind="error" title="计划读取失败" description={planError}
         action={<Button variant="outline" onClick={reloadPlan}>刷新计划</Button>} /> : null}
-      {loading && !visible ? <ListSkeleton /> : null}
+      {loading && !visible ? <ListSkeleton mobile={mobile} /> : null}
       {error ? <StateBanner kind="error" title={visible ? '更新失败，仍显示上次结果' : '比赛数据加载失败'} description={error}
         action={<Button onClick={list.reload}>重试</Button>} /> : null}
       {!incomplete && visible?.count === 0 ? <EmptyState
@@ -185,8 +216,10 @@ export function CompetitionsPage() {
         </Button>} /> : null}
       {groupOrder.map(renderGroup)}
       {list.pageError ? <StateBanner kind="error" title="后续比赛加载失败" description={list.pageError}
-        action={<Button onClick={loadNext}>重试加载</Button>} /> : hasMore ? <Button variant="outline" className="min-h-11 w-full" onClick={loadNext}>加载更多比赛</Button> : null}
-      {account ? <CompetitionLeads /> : null}
+        action={<Button onClick={loadNext}>重试加载</Button>} /> : hasMore ? <Button variant="outline" className="min-h-11 w-full" disabled={list.loadingMore} onClick={loadNext}>
+        {list.loadingMore ? '加载中…' : '加载更多比赛'}
+      </Button> : null}
+      {account ? <CompetitionLeads mobile={mobile} /> : null}
       <CompetitionDetail requestedId={requestedDetail} today={list.today}
         summary={requestedDetail ? list.items?.find((item) => item.competition.id === requestedDetail) : undefined}
         plan={requestedDetail ? planFor(requestedDetail) : undefined} planError={planError} reloadPlan={reloadPlan}
@@ -203,7 +236,7 @@ export function CompetitionsPage() {
 }
 
 /** 计划里的比赛：加载、出错、空态和每场比赛的任务卡。计划页和「我参加的比赛」共用。 */
-export function PlanList() {
+export function PlanList({ mobile = false }: { mobile?: boolean }) {
   const { items, loading, error, reload, toggle } = usePlan();
   const { hash } = useLocation();
   useEffect(() => {
@@ -214,7 +247,18 @@ export function PlanList() {
   }, [loading, hash, items]);
   return (
     <>
-      {loading ? <ListSkeleton /> : null}
+      {mobile ? <div className="flex min-h-11 items-center justify-between">
+        <h2 className="text-base font-semibold">备赛计划 {!loading && !error ? <span className="text-sm font-medium tabular text-ink-2">{items.length}</span> : null}</h2>
+        <button type="button" className="control-focus flex min-h-11 items-center gap-1 text-sm text-competition"
+          onClick={() => {
+            const history = document.getElementById('competition-history');
+            history?.focus({ preventScroll: true });
+            history?.scrollIntoView({ block: 'start' });
+          }}>
+          参赛记录<ArrowDown aria-hidden className="size-4" />
+        </button>
+      </div> : null}
+      {loading ? <ListSkeleton mobile={mobile} /> : null}
 
       {error ? (
         <StateBanner
@@ -233,7 +277,7 @@ export function PlanList() {
         <EmptyState title="计划里还没有比赛" description="先找一场感兴趣的赛事，加入计划后就可以安排任务。正式报名需前往主办方网站。"
           action={<Button asChild><Link to="/app/competitions">去看比赛</Link></Button>} />
       ) : null}
-      {items.map((competition) => <PlanItem key={competition.id} competition={competition}
+      {items.map((competition) => <PlanItem key={competition.id} competition={competition} mobile={mobile}
         onRemove={() => void toggle(competition.id)} />)}
     </>
   );
@@ -269,11 +313,11 @@ function GroupTitle({ title, count, incomplete }: { title: string; count: number
   );
 }
 
-function ListSkeleton() {
+function ListSkeleton({ mobile = false }: { mobile?: boolean }) {
   return (
-    <div className={competitionGrid} aria-busy="true" aria-label="正在加载竞赛数据">
+    <div className={mobile ? 'grid gap-2.5 pt-11' : competitionGrid} aria-busy="true" aria-label="正在加载竞赛数据">
       {[0, 1, 2, 3].map((index) => (
-        <Skeleton key={index} className="h-52 w-full rounded-xl" />
+        <Skeleton key={index} className={mobile ? 'h-24 w-full rounded-lg' : 'h-52 w-full rounded-xl'} />
       ))}
     </div>
   );

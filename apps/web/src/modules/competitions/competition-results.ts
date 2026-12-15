@@ -72,10 +72,7 @@ function unpack(page: CompetitionList) {
 type Pages = { first: CompetitionList; items: RankedCompetition[]; cursor: string | null };
 const cachedPages = new WeakMap<CompetitionList, Pages>();
 
-export function useCompetitionResults(filters: Filters, query: string, currentYear: string, hash: string, restoreCount = 0) {
-  const { account, api, recommendationScope } = useApp();
-  const { record } = useProfile();
-  const catalog = useData();
+export function useCompetitionMobile() {
   const [mobile, setMobile] = useState(() => window.matchMedia('(width < 48rem)').matches);
   useEffect(() => {
     const media = window.matchMedia('(width < 48rem)');
@@ -83,6 +80,14 @@ export function useCompetitionResults(filters: Filters, query: string, currentYe
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
   }, []);
+  return mobile;
+}
+
+export function useCompetitionResults(filters: Filters, query: string, currentYear: string, hash: string, restoreCount = 0) {
+  const { account, api, recommendationScope } = useApp();
+  const { record } = useProfile();
+  const catalog = useData();
+  const mobile = useCompetitionMobile();
 
   const criteria = new URLSearchParams({ view: filters.view });
   if (query.trim()) criteria.set('q', query.trim());

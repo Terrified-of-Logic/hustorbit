@@ -1,71 +1,84 @@
+import { Expandable } from '@/components/Expandable';
+import { useState, type ReactNode } from 'react';
 import { ArrowRight, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router';
 import { diffDays, type CourseRecord } from '@hustorbit/rules';
-import type { StudentNotification } from '@/app/api';
-import { Button } from '@/components/ui/button';
-import { score, shortDate } from '@/lib/format';
+import type { HomeCard, HomeTodo } from '@/app/api';
+import { score } from '@/lib/format';
 import { notificationLink } from './Notifications';
-
-export type HomeTodo = Pick<StudentNotification, 'eventId' | 'eventType' | 'targetId' | 'title' | 'dueDate'>;
 
 type Action = {
   id: string;
   title: string;
   label: string;
   to: string;
-  action: string;
+  recommendation?: HomeCard;
   priority: number;
   days?: number;
 };
 
-const eventLabels = {
-  task_due: ['备战任务', '查看任务'],
-  favorite_deadline_soon: ['报名截止', '核对报名'],
-  deadline_changed: ['时间节点有变更', '核对节点'],
-  recognition_changed: ['学院认定有变更', '核对认定'],
+const events = {
+  favorite_deadline_soon: { label: '报名截止', priority: 1 },
+  task_due: { label: '备战任务', priority: 2 },
+  deadline_changed: { label: '时间节点有变更', priority: 3 },
+  recognition_changed: { label: '学院认定有变更', priority: 3 },
 };
+
+function monthDay(date: string) {
+  return date.replace(/^\d{4}-0?(\d{1,2})-0?(\d{1,2})$/, '$1月$2日');
+}
 
 function dueLabel(days: number) {
   if (days < 0) return `逾期 ${-days} 天`;
   return days === 0 ? '今天' : days === 1 ? '明天' : `${days} 天后`;
 }
 
-function agendaItems(today: string, courses: CourseRecord[], todos: HomeTodo[]) {
+function agendaItems(today: string, courses: CourseRecord[], todos: HomeTodo[], competitions: HomeCard[]) {
   const items: Action[] = [];
   for (const { eventId, eventType, targetId, title, dueDate } of todos) {
-    const [label, action] = eventLabels[eventType];
+    const { label, priority } = events[eventType];
     const deadline = eventType === 'task_due' || eventType === 'favorite_deadline_soon';
     const days = deadline && dueDate ? diffDays(dueDate, today) : undefined;
-    items.push({ id: `${eventType}:${eventId}`, days, action, to: notificationLink(eventType, targetId),
+    items.push({ id: `${eventType}:${eventId}`, days, priority, to: notificationLink(eventType, targetId),
       label: days === undefined ? label : `${dueLabel(days)} ${label}`,
       title: eventType === 'favorite_deadline_soon' ? title.replace(/报名即将截止$/, '') : title,
-      priority: days === undefined ? 3 : days >= 0 && days <= 1 ? 0 : days < 0 ? 1 : 2 });
+    });
   }
-  let missingCredit = 0;
+  const missingCredit: CourseRecord[] = [];
   let missingScore = 0;
   for (const course of courses) {
     if (course.status === 'in_progress' && course.examAt) {
       const days = diffDays(course.examAt, today);
       if (days >= 0 && days <= 7) items.push({
-        id: course.id, days, priority: days <= 1 ? 0 : 2,
-        label: `${dueLabel(days)}考试 ${shortDate(course.examAt)}`, title: course.name,
-        action: '查看考试与课程', to: `/app/courses?course=${encodeURIComponent(course.id)}`,
+        id: course.id, days, priority: 0,
+        label: `${dueLabel(days)}考试`, title: course.name,
+        to: `/app/courses?course=${encodeURIComponent(course.id)}`,
       });
     }
     if (course.assumed) continue;
-    if (!course.credits) missingCredit++;
+    if (!course.credits) missingCredit.push(course);
     if (course.status === 'completed' && course.score === null && !course.gradeLabel) missingScore++;
   }
-  if (missingCredit) {
-    const first = courses.find((course) => !course.assumed && !course.credits)!;
-    items.push({ id: 'credits', priority: 4, label: '学分未确认', title: `${missingCredit} 门课程尚未确认学分`, action: '核对学分',
-      to: `/app/courses?tab=${first.status === 'completed' ? 'completed' : 'current'}&course=${encodeURIComponent(first.id)}` });
+  if (missingCredit.length) {
+    const first = missingCredit[0];
+    items.push({ id: 'credits', priority: 4, label: '', title: `${missingCredit.length} 门课待确认学分`,
+      to: `/app/courses${first.status === 'completed' ? '/completed' : ''}?course=${encodeURIComponent(first.id)}` });
   }
-  if (missingScore) items.push({ id: 'scores', priority: 4, label: '成绩待补录', title: `${missingScore} 门已修课缺少成绩`, action: '补录成绩', to: '/app/courses?tab=completed' });
+  if (missingScore) items.push({ id: 'scores', priority: 4, label: '', title: `${missingScore} 门课待补成绩`, to: '/app/courses/completed' });
+  const destinations = new Set(items.map(item => item.to));
+  for (const card of competitions) {
+    const to = `/app/competitions?detail=${encodeURIComponent(card.targetId)}`;
+    if (destinations.has(to)) continue;
+    destinations.add(to);
+    items.push({ id: card.id, title: card.title, to, priority: 5, recommendation: card,
+      label: card.dueDate ? `${monthDay(card.dueDate)}截止` : '' });
+  }
   return items.sort((a, b) => a.priority - b.priority || (a.days ?? 0) - (b.days ?? 0));
 }
 
 interface Props {
+  competitions: HomeCard[];
+  hideButton: (card: HomeCard) => ReactNode;
   today: string;
   courses: CourseRecord[];
   todos: HomeTodo[];
@@ -81,53 +94,66 @@ interface Props {
   composite: { total: number; bonus: number } | null;
 }
 
-export function HomeAgenda({ today, courses, todos, loading, failed, connected, weighted, target, precision, earned, inProgress, open, composite }: Props) {
-  const next = agendaItems(today, courses, todos)[0];
+export function HomeAgenda({ today, courses, todos, competitions, hideButton, loading, failed,
+  connected, weighted, target, precision, earned, inProgress, open, composite }: Props) {
+  const [expanded, setExpanded] = useState(false);
+  const items = agendaItems(today, courses, todos, competitions);
   const gap = weighted === null ? null : Number((target - weighted).toFixed(precision));
-  const newUser = !courses.some((course) => !course.assumed) && !failed && !loading;
-  const focus = next ?? (newUser ? {
-    label: '从课程开始', title: '录入第一门课，看看离目标还有多远', to: '/app/courses?add=new', action: '添加课程',
-  } : {
-    label: '学业目标', title: gap === null ? '用在修课程试算本学期加权' : gap > 0 ? `距离目标 ${target} 还差 ${score(gap, precision)} 分` : `当前加权已达到目标 ${target}`,
-    to: '/app/academic', action: '去推演',
-  });
-  return <div className="space-y-4 min-[860px]:hidden">
-    {loading && !next ? <p role="status" className="py-3 text-sm text-ink-2">正在整理近期事项…</p> : null}
-    {next || (!loading && (!failed || courses.length)) ? <section aria-label="优先事项" className="dashboard-panel border-l-4! border-l-warning! p-4 sm:px-5">
-      <p className={`text-sm font-medium ${next?.days !== undefined && next.days <= 1 ? 'text-destructive-ink' : 'text-ink-2'}`}>{focus.label}</p>
-      <h2 className="mt-1 text-xl leading-snug font-semibold wrap-anywhere">{focus.title}</h2>
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <Button asChild size="lg" className="flex-1"><Link to={focus.to}>{focus.action}<ArrowRight /></Link></Button>
-        {newUser && !next && !connected ? <Button asChild variant="outline" size="lg"><Link to="/app/courses?tab=sync">连接冰岩</Link></Button> : null}
+  const newUser = !courses.some(course => !course.assumed) && !failed && !loading;
+  const highlight = (item: (typeof items)[number]) => <li key={item.id} className="brief-highlight">
+    <Link to={item.to} className="flex min-w-0 flex-1 items-center justify-between gap-3">
+      <span className="min-w-0 wrap-anywhere">
+        {item.label ? <span className={item.days !== undefined && item.days <= 1 ? 'text-destructive-ink' : 'text-competition-ink'}>{item.label}</span> : null}
+        <strong className="block text-base font-medium not-first:mt-1">{item.title}</strong>
+      </span>
+      {!item.recommendation ? <ChevronRight aria-hidden className="size-5 shrink-0" /> : null}
+    </Link>
+    {item.recommendation ? hideButton(item.recommendation) : null}
+  </li>;
+  return <>
+    <section aria-labelledby="academic-overview">
+      <div className="brief-heading">
+        <h2 id="academic-overview">学业概览</h2>
+        <Link to="/app/academic">{newUser ? '学业分析' : '加权推演'} <ChevronRight /></Link>
       </div>
+      <div className="brief-academic" aria-busy={loading}>
+        <div className="flex items-center justify-between gap-3">
+          <dl className="flex flex-1 gap-4 tabular-nums">
+            {weighted !== null ? <div className="flex-1"><dt>当前加权</dt><dd>{score(weighted, precision)}</dd></div> : null}
+            <div className="flex-1"><dt>目标加权</dt><dd>{score(target, precision)}</dd></div>
+          </dl>
+          {weighted === null && !failed && !loading
+            ? <Link className="brief-inline" to="/app/courses/completed?add=new">录入成绩 <ChevronRight /></Link> : null}
+        </div>
+        {weighted !== null && target > 0 ? <progress className="dashboard-progress" aria-label="加权目标进度"
+          value={Math.min(weighted, target)} max={target} /> : null}
+        {newUser ? <div className="brief-next">
+          <Link className="brief-inline" to="/app/courses?add=new">添加课程 <ArrowRight /></Link>
+          {!connected ? <Link className="brief-inline" to="/app/courses?tab=sync">连接冰岩</Link> : null}
+        </div> : gap !== null ? <div className="brief-next">
+          <span>{gap > 0 ? `差 ${score(gap, precision)} 分` : '已达标'}</span>
+          {composite ? <Link to="/app/recommendation" className="brief-inline">
+            综合估分 {composite.total.toFixed(2)} <ChevronRight />
+          </Link> : null}
+        </div> : null}
+      </div>
+      <div className="brief-metrics">
+        <Link to="/app/courses"><strong className="text-course-ink">{loading || failed ? '—' : inProgress}</strong>在修课程</Link>
+        <Link to="/app/academic/curriculum"><strong className="text-academic">{earned ?? '—'}</strong>已修学分</Link>
+        <Link to="/app/competitions?view=all#open"><strong className="text-competition">{open ?? '—'}</strong>可报比赛</Link>
+      </div>
+    </section>
+    {items.length ? <section aria-labelledby="brief-highlights">
+      <div className="brief-heading">
+        <h2 id="brief-highlights">值得关注</h2>
+        {items.length > 2 ? <button type="button" onClick={() => setExpanded(!expanded)} aria-expanded={expanded}>
+          {expanded ? '收起' : `全部 ${items.length} 条`} <ChevronRight className={expanded ? '-rotate-90' : 'rotate-90'} />
+        </button> : null}
+      </div>
+      <ul className="space-y-2">{items.slice(0, 2).map(highlight)}</ul>
+      {items.length > 2 ? <Expandable open={expanded}>
+        <ul className="space-y-2 pt-2">{items.slice(2).map(highlight)}</ul>
+      </Expandable> : null}
     </section> : null}
-    {newUser && next ? <div className="flex flex-wrap items-center gap-2">
-      <Button asChild variant="outline" className="flex-1"><Link to="/app/courses?add=new">添加第一门课</Link></Button>
-      {!connected ? <Button asChild variant="outline"><Link to="/app/courses?tab=sync">连接冰岩</Link></Button> : null}
-    </div> : null}
-    <section aria-label="综合成绩估算" className="dashboard-panel px-4 py-3 sm:px-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-semibold">综合成绩估算</h2>
-        <Link to="/app/recommendation" className="text-sm text-brand-deep underline underline-offset-4">核对认定口径</Link>
-      </div>
-      <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <strong className="text-3xl font-semibold tabular-nums">{composite ? composite.total.toFixed(2) : '—'}</strong>
-        <span className="text-sm text-ink-2 tabular-nums">
-          {composite ? `${score(weighted, precision)} × 0.9 + ${composite.bonus}` : '录入成绩后可查看'}
-        </span>
-      </div>
-    </section>
-    <section className="dashboard-panel px-4 sm:px-5" aria-label="我的进度">
-      <Link to="/app/academic" className="flex flex-wrap items-center justify-between gap-2 py-3">
-        <span><span className="block text-sm text-ink-2">当前加权 目标 {target}</span>
-          <strong className="text-2xl font-semibold text-academic tabular-nums">{score(weighted, precision)}</strong></span>
-        <span className="flex items-center gap-1 text-sm text-academic">{gap === null ? '查看加权分析' : gap > 0 ? `差 ${score(gap, precision)} 分 推演` : '已达标 推演'}<ChevronRight aria-hidden className="size-4" /></span>
-      </Link>
-      <div className="grid grid-cols-3 divide-x divide-line/45 border-t border-line/45 py-3 text-center text-sm text-ink-2">
-        <Link to="/app/courses">在修课程<strong className="block text-lg text-course tabular-nums">{loading || failed ? '—' : inProgress}</strong></Link>
-        <Link to="/app/academic/curriculum">已修学分<strong className="block text-lg text-academic tabular-nums">{earned ?? '—'}</strong></Link>
-        <Link to="/app/competitions?view=all#open">可报名<strong className="block text-lg text-competition tabular-nums">{open ?? '—'}</strong></Link>
-      </div>
-    </section>
-  </div>;
+  </>;
 }

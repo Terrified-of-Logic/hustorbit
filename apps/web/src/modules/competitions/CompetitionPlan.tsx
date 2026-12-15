@@ -46,9 +46,9 @@ export type EventPlan = {
   disabled: boolean;
 } | undefined;
 
-export function PlanButton({ plan, small, iconOnMobile }: { plan: NonNullable<EventPlan>; small?: boolean; iconOnMobile?: boolean }) {
+export function PlanButton({ plan, small, iconOnMobile, variant = 'default' }: { plan: NonNullable<EventPlan>; small?: boolean; iconOnMobile?: boolean; variant?: 'default' | 'outline' }) {
   const label = plan.pending ? '保存中…' : plan.inPlan ? '移出计划' : '加入计划';
-  return <Button size={small ? 'sm' : 'default'} aria-pressed={plan.inPlan} variant={plan.inPlan ? 'outline' : 'default'}
+  return <Button size={small ? 'sm' : 'default'} aria-pressed={plan.inPlan} variant={plan.inPlan ? 'outline' : variant}
     aria-label={label}
     className={cn('min-w-0 whitespace-normal max-md:only:w-full', iconOnMobile ? 'icon-button-compact' : 'max-md:h-auto max-md:min-h-11')}
     disabled={plan.disabled} onClick={plan.save}>

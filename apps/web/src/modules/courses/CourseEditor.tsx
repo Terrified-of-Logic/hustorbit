@@ -192,9 +192,9 @@ export function CourseEditor({ target, feedback, onClose, onSaved, restoreFocus 
         onFocus={() => setNameFocused(true)} />
     </Label>
     {withCandidates && nameFocused && candidates.length ? <ul aria-label="培养方案课程候选"
-      className="max-h-56 divide-y divide-line overflow-y-auto border border-line bg-card">
+      className="control-menu max-h-56 divide-y divide-line/40 overflow-y-auto border border-line bg-card animate-in fade-in-0 slide-in-from-top-1">
       {candidates.map((item) => <li key={item.code || item.name}>
-        <button type="button" className="flex w-full items-baseline justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-course-soft"
+        <button type="button" className="control-option flex w-full items-baseline justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-course-soft"
           onMouseDown={(event) => {
             event.preventDefault();
             pickCandidate(item);
@@ -220,12 +220,12 @@ export function CourseEditor({ target, feedback, onClose, onSaved, restoreFocus 
             if (!busy && !discard) event.currentTarget.requestSubmit();
           }
         }}>
-        {feedback ? <p role="status" className="bg-course-soft p-3 text-course-ink">{feedback}</p> : null}
+        {feedback ? <p role="status" className="rounded-sm bg-course-soft p-3 text-course-ink">{feedback}</p> : null}
         <fieldset disabled={busy} className="min-w-0 space-y-4">
           {!course ? <fieldset className="grid min-w-0 grid-cols-2 gap-2">
             <legend className="mb-2 font-medium">课程状态</legend>
             {['在修课程', '已修课程'].map((label, index) => <Label key={label}
-              className="min-h-11 cursor-pointer justify-center border border-line has-checked:border-course has-checked:bg-course-soft has-focus-visible:ring-2 has-focus-visible:ring-ring">
+              className="min-h-11 cursor-pointer justify-center rounded-md border border-line has-checked:border-course has-checked:bg-course-soft has-focus-visible:ring-2 has-focus-visible:ring-ring">
               <input type="radio" name="course-status" className="size-4 accent-course" checked={completed === Boolean(index)}
                 onChange={() => { setValue('completed', Boolean(index)); clearError(); }} />{label}
             </Label>)}
@@ -274,7 +274,7 @@ export function CourseEditor({ target, feedback, onClose, onSaved, restoreFocus 
             <FieldSelect id="course-term" label="学期" value={term}
               onChange={(value) => { setValue('term', value); clearError(); }} options={terms} />
           </div>
-          {completed ? <details className="space-y-3 border border-line p-2" open={Boolean(initial.instructor || initial.gradedOn || initial.retake)}>
+          {completed ? <details className="space-y-3 rounded-md border border-line p-2" open={Boolean(initial.instructor || initial.gradedOn || initial.retake)}>
             <DisclosureSummary className="min-h-11">教师、出分日期与重修</DisclosureSummary>
             <div className="grid min-w-0 gap-3 p-1 sm:grid-cols-2">
                 <Label htmlFor="course-instructor" className="flex flex-col items-start">教师<Input id="course-instructor" maxLength={80} {...register('instructor', { onChange: clearError })} /></Label>
