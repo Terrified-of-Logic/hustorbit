@@ -12,6 +12,7 @@
     "gen:api": "openapi-typescript docs/openapi.yaml -o apps/web/src/app/api-schema.d.ts"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "openapi-typescript": "^7.13.0",
     "typescript": "5.9.3"
   }
