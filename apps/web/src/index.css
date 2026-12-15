@@ -937,7 +937,6 @@ input[type='checkbox']:focus-visible {
 .dashboard-metric {
   display: block;
   padding: 12px clamp(8px, 2vw, 20px) 16px;
-  border-top: 2px solid var(--panel-accent);
   color: var(--ink);
 }
 
@@ -966,7 +965,7 @@ input[type='checkbox']:focus-visible {
   gap: 8px;
   padding: 16px 20px;
   border-bottom: 1px solid color-mix(in srgb, var(--line) 48%, var(--card));
-  background: color-mix(in srgb, var(--panel-accent) 5%, var(--card));
+  background: transparent;
 }
 
 .dashboard-panel-body { padding: 16px 20px; }
@@ -1044,6 +1043,7 @@ input[type='checkbox']:focus-visible {
 }
 
 .chat-panel .dashboard-panel-header { padding-block: 16px; }
+.chat-panel .dashboard-panel-header h2 { color: var(--warning-ink); }
 
 .chat-dialog {
   width: min(944px, calc(100% - 32px));
@@ -2676,7 +2676,6 @@ html.chat-locked body {
   height: 340px;
   padding-block: 20px;
   gap: 20px;
-  border-top: 2px solid var(--panel-accent);
 }
 .chat-panel-preview .dashboard-panel-header {
   padding: 0 24px;

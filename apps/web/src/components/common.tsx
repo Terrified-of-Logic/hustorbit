@@ -17,10 +17,13 @@ const ACCENT_VAR: Record<Accent, string> = {
   academic: 'var(--academic)',
 };
 
-const SECTION_ACCENT_VAR: Record<SectionAccent, string> = {
-  ...ACCENT_VAR,
+const SECTION_ACCENT_TEXT_VAR: Record<SectionAccent, string> = {
+  brand: 'var(--brand)',
+  competition: 'var(--competition)',
+  course: 'var(--course-ink)',
+  academic: 'var(--academic)',
   home: 'var(--home)',
-  star: 'var(--warning)',
+  star: 'var(--warning-ink)',
   notice: 'var(--notice)',
 };
 
@@ -135,9 +138,12 @@ export function SectionCard({
   const glyph = accent === 'brand' || accent === 'competition' || accent === 'course' || accent === 'academic'
     ? accent : null;
   return (
-    <Card className={className} style={accent ? { borderTop: `2px solid ${SECTION_ACCENT_VAR[accent]}` } : undefined}>
+    <Card className={className}>
       <CardHeader className={headerClassName}>
-        <CardTitle style={titleStyle} className={cn('flex items-center gap-2 text-xl leading-7', titleClassName)}>
+        <CardTitle
+          style={accent ? { color: SECTION_ACCENT_TEXT_VAR[accent], ...titleStyle } : titleStyle}
+          className={cn('flex items-center gap-2 text-xl leading-7', titleClassName)}
+        >
           {icon ?? (glyph ? <AccentGlyph accent={glyph} /> : null)}
           {title}
         </CardTitle>

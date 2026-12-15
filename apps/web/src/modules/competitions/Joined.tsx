@@ -267,10 +267,10 @@ export function JoinedCompetitionsPage() {
               {history.length ? records : null}
             </div>
           </section> : <>
-            <Card style={{ borderTop: '2px solid var(--competition)' }}>
+            <Card>
               <CardContent className="flex flex-wrap items-baseline justify-between gap-2 sm:items-end sm:gap-6">
                 <div>
-                  <div className="meta-zh max-sm:inline">合计加分</div>
+                  <div className="meta-zh max-sm:inline text-competition-ink">合计加分</div>
                   <p className="mt-2 flex items-baseline gap-2 leading-none tabular-nums max-sm:ml-2 max-sm:inline-flex">
                     <span className="text-2xl font-normal sm:text-[56px]" style={{ color: 'var(--competition)' }}>{bonus}</span>
                     <span className="text-base text-ink-2">分</span>
