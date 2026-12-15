@@ -1,7 +1,7 @@
 import { wikiSearch } from './materials';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { ChevronDown, Ellipsis, FileText, PenLine, Sparkles, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronRight, Ellipsis, FileText, PenLine, Sparkles, Trash2 } from 'lucide-react';
 import { DEFAULT_EXPECTED, diffDays, examStartAt, examStartClock, examStartLabel, formatExamRemaining, type CourseRecord, type ReviewItem } from '@hustorbit/rules';
 import { describeError, type Binding } from '@/app/api';
 import { useApp } from '@/app/store';
@@ -63,17 +63,17 @@ function CourseActions({ course, actions }: { course: CourseRecord; actions: Act
   }
   const manual = current && course.source === 'manual' && !syncedId && actions.status === 'connected';
 
-  return <div className="flex flex-wrap items-center gap-1">
-    <Button size="sm" variant="default" className="icon-button-compact" aria-label={course.score == null ? '录入成绩' : '编辑成绩'}
+  return <div className="course-actions flex flex-wrap items-center gap-1">
+    <Button size="sm" variant="default" aria-label={course.score == null ? '录入成绩' : '编辑成绩'}
       onClick={(event) => actions.edit(course, event.currentTarget)}>
-      <PenLine aria-hidden className="size-4 lg:hidden" />
-      <span className="max-lg:hidden">{course.score == null ? '录入成绩' : '编辑成绩'}</span>
+      <PenLine aria-hidden className="size-4 max-[360px]:hidden lg:hidden" />
+      <span>{course.score == null ? '录入成绩' : '编辑成绩'}</span>
     </Button>
-    {resources || manual ? <Button size="sm" variant="outline" className="icon-button-compact" aria-label="课程资料" onClick={event => actions.showResource({ id: syncedId ?? course.id, manual, name, mode: 'materials' }, event.currentTarget)}>
-      <FileText aria-hidden className="size-4 lg:hidden" /><span className="max-lg:hidden">资料</span>
+    {resources || manual ? <Button size="sm" variant="outline" aria-label="课程资料" onClick={event => actions.showResource({ id: syncedId ?? course.id, manual, name, mode: 'materials' }, event.currentTarget)}>
+      <FileText aria-hidden className="size-4 max-[360px]:hidden lg:hidden" /><span>资料</span>
     </Button>
-      : <Button size="sm" variant="outline" asChild className="icon-button-compact" aria-label="课程资料"><a href={wikiSearch(name)} target="_blank" rel="noreferrer">
-        <FileText aria-hidden className="size-4 lg:hidden" /><span className="max-lg:hidden">资料</span>
+      : <Button size="sm" variant="outline" asChild aria-label="课程资料"><a href={wikiSearch(name)} target="_blank" rel="noreferrer">
+        <FileText aria-hidden className="size-4 max-[360px]:hidden lg:hidden" /><span>资料</span>
       </a></Button>}
     {current ? <Button size="sm" variant="ghost" asChild><Link to="/app/chat" state={{ prompt }} aria-label="问星伴"><Sparkles aria-hidden className="size-4" style={{ color: 'var(--warning-ink)' }} /></Link></Button> : null}
     {resources || removable || !current ? <DropdownMenu>
@@ -135,26 +135,12 @@ export function CourseRow({ course, actions, today, now, review, leverage = 0 }:
   const title = <span className="min-w-0 flex-1 wrap-anywhere text-base font-semibold">{course.name}</span>;
   const id = `course-${course.id}`;
 
-  if (course.status === 'completed') return <li id={id} tabIndex={-1}
-    className="flex flex-wrap items-start gap-x-4 gap-y-2 py-4 first:pt-1 last:pb-1 focus:bg-course-soft">
-    <div className="min-w-0 flex-[1_1_13rem] space-y-1">
-      <div className="flex items-baseline justify-between gap-2">
-        {title}
-        {course.score != null || course.gradeLabel
-          ? <span className="shrink-0 text-xl font-medium tabular sm:hidden">{course.gradeLabel || `${course.score} 分`}</span>
-          : null}
-      </div>
-      <p className="flex flex-wrap items-center gap-x-2 text-sm text-ink-2">{credits}<span>{category}</span>
-        {course.assumed ? <span>培养方案推断</span> : null}{course.retake ? <span>重修</span> : null}
-      </p>
-      {metadata ? <p className="meta-zh wrap-anywhere">{metadata}</p> : null}
-      <ConfirmCredits course={course} actions={actions} />
-    </div>
-    <div className="ml-auto flex shrink-0 flex-col items-end gap-2">
-      {course.score != null || course.gradeLabel ? <span className="hidden text-xl font-medium tabular sm:inline">{course.gradeLabel || `${course.score} 分`}</span> : null}
-      <CourseActions course={course} actions={actions} />
-    </div>
-  </li>;
+  const completed = course.status === 'completed';
+  const score = course.gradeLabel || (course.score != null ? `${course.score} 分` : null);
+  const facts = <span className="flex flex-wrap items-center gap-x-2 text-sm text-ink-2">
+    {credits}{credits && category ? <span aria-hidden className="lg:hidden">·</span> : null}{category}
+    {course.assumed ? <span>培养方案推断</span> : null}{course.retake ? <span>重修</span> : null}
+  </span>;
 
   const days = course.examAt ? diffDays(course.examAt, today) : undefined;
   const soon = days !== undefined && days >= 0 && days <= 7;
@@ -162,41 +148,46 @@ export function CourseRow({ course, actions, today, now, review, leverage = 0 }:
   const examStart = course.examAt ? examStartAt(course) : undefined;
   const examClock = course.examAt ? examStartClock(course.examAt, course.examStartPeriod) : undefined;
   const examRemaining = examStart ? formatExamRemaining(examStart, now) : undefined;
-  return <li id={id} tabIndex={-1} className="py-4 first:pt-1 last:pb-1 focus:bg-course-soft">
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <div className="min-w-0 flex-[1_1_13rem] space-y-1">
-        <button type="button" aria-expanded={expanded} aria-controls={`${id}-detail`} onClick={() => setExpanded((open) => !open)}
-          className="control-focus flex w-full items-center gap-2 text-left">
+  return <li id={id} tabIndex={-1} className="focus:bg-course-soft lg:py-4 lg:first:pt-1 lg:last:pb-1">
+    <div className="lg:flex lg:flex-wrap lg:items-center lg:gap-x-4 lg:gap-y-2">
+      <div className="min-w-0 flex-[1_1_13rem]">
+        {completed ? <div className="hidden space-y-1 lg:block">
           {title}
+          {facts}
+          {metadata ? <p className="meta-zh wrap-anywhere">{metadata}</p> : null}
+        </div> : null}
+        <button type="button" aria-expanded={expanded} aria-controls={expanded ? `${id}-detail` : undefined}
+          onClick={() => setExpanded((open) => !open)}
+          className={cn('control-focus flex w-full items-center gap-2 text-left max-lg:py-4', completed && 'lg:hidden')}>
+          <span className="course-summary flex min-w-0 flex-1 flex-col gap-1">
+            {title}
+            {facts}
+            {!completed && (soon || urgent) ? <span className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
+              {soon ? <span className="text-destructive-ink">
+                {days === 0 ? '今天' : days === 1 ? '明天' : `${days} 天后`}{examClock ? ` ${examClock}` : ''} 考试
+                {examRemaining ? `，${examRemaining}` : ''}
+              </span> : null}
+              {urgent && review ? <span className="text-warning-ink">优先复习</span> : null}
+            </span> : null}
+          </span>
+          {completed && score ? <span className="font-medium tabular">{score}</span> : null}
+          <ChevronRight aria-hidden className={cn('size-5 shrink-0 text-ink-2/70 transition-transform lg:hidden', expanded && 'rotate-90')} />
+          <ChevronDown aria-hidden className={cn('hidden size-4 text-ink-2 transition-transform lg:block', expanded && 'rotate-180')} />
         </button>
-        <p className="flex flex-wrap items-center gap-x-2 text-sm text-ink-2">{credits}<span>{category}</span>
-          {course.assumed ? <span>培养方案推断</span> : null}{course.retake ? <span>重修</span> : null}
-        </p>
-        {soon || urgent ? <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
-          {soon ? <span className="text-destructive-ink">
-            {days === 0 ? '今天' : days === 1 ? '明天' : `${days} 天后`}{examClock ? ` ${examClock}` : ''} 考试
-            {examRemaining ? `，${examRemaining}` : ''}
-          </span> : null}
-          {urgent && review ? <span className="text-warning-ink">优先复习</span> : null}
-        </p> : null}
         <ConfirmCredits course={course} actions={actions} />
       </div>
-      <button type="button" aria-expanded={expanded} aria-controls={`${id}-detail`} aria-label={`${expanded ? '收起' : '展开'}${course.name}`}
-        onClick={() => setExpanded((open) => !open)}
-        className="control-focus flex size-11 shrink-0 items-center justify-center text-ink-2 hover:text-ink">
-        <ChevronDown aria-hidden className={cn('size-4 transition-transform', expanded && 'rotate-180')} />
-      </button>
-      <div className="ml-auto flex shrink-0 flex-col items-end gap-2">
+      <div className={cn('ml-auto flex shrink-0 flex-col gap-2 lg:items-end', !expanded && 'max-lg:hidden')}>
+        {completed && score ? <span className="hidden text-xl font-medium tabular lg:inline">{score}</span> : null}
         <CourseActions course={course} actions={actions} />
       </div>
     </div>
-    {expanded ? <div id={`${id}-detail`} className="mt-3 space-y-3 border-t border-line pt-3">
+    {expanded ? <div id={`${id}-detail`} className={cn('space-y-3 max-lg:pb-4 lg:mt-3 lg:border-t lg:border-line lg:pt-3', completed && 'lg:hidden')}>
       {metadata ? <p className="meta-zh wrap-anywhere">{metadata}</p> : null}
       {course.examAt ? <p className={soon ? 'text-destructive' : 'text-ink-2'}>
         考试时间：{examStartLabel(course)}
         {days !== undefined && days < 0 ? '（已结束）' : examRemaining ? `，${examRemaining}` : ''}
       </p> : null}
-      {course.credits ? <>
+      {!completed && course.credits ? <>
         <div className="space-y-1">
           <div className="flex flex-wrap items-baseline justify-between gap-1"><span className="text-base font-medium">预估分</span>
             {course.expectedScore == null ? <span className="meta-zh">未填 默认 {DEFAULT_EXPECTED} 分</span> : null}</div>

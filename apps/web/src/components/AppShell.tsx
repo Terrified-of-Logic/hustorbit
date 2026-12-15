@@ -81,15 +81,15 @@ function TopNav({ openChat }: WorkspaceOutlet) {
           </Link>
         ))}
       </nav>
-      <div className="ml-auto flex items-center gap-2">
-        <Button type="button" variant="ghost" size="icon" aria-label="打开星伴"
+      <div className="ml-auto flex items-center lg:gap-2">
+        <Button type="button" variant="ghost" size="icon-lg" aria-label="打开星伴"
           onClick={() => openChat()}><MessageSquare /></Button>
-        <Button asChild variant="ghost" size="icon" aria-label="通知">
+        <Button asChild variant="ghost" size="icon-lg" aria-label="通知">
           <NavLink to="/app/notifications"><Bell /></NavLink></Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" aria-label="账号菜单" className="max-sm:w-11 max-sm:px-0">
-              <User className="size-3.5" />
+              <User />
               <span className="hidden max-w-28 truncate sm:inline">{account?.nickname}</span>
             </Button>
           </DropdownMenuTrigger>
@@ -189,7 +189,7 @@ function MobileNav() {
         return <Link key={item.to} to={destination(item.to, item.group)} state={{ restoreView: true }} aria-current={navActive(pathname, item) ? 'page' : undefined}
           style={{ '--nav-accent': item.color } as CSSProperties}
           className="site-nav-link min-h-14 flex-col gap-0.5 px-0.5 text-xs">
-          <Icon aria-hidden="true" className="size-5" />
+          <span className="mobile-nav-icon"><Icon aria-hidden="true" className="size-5" /></span>
           <span>{item.label}</span>
         </Link>;
       })}

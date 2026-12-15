@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, ChevronDown, Plus, SlidersHorizontal } from 'lucide-react';
+import { BookOpen, ChevronDown, Plus, Search, SlidersHorizontal } from 'lucide-react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { courseLeverage, EXAMPLE_REVIEW_HOURS, matchCurriculum, policyRecords, reviewPriority, weightedScore, type CourseRecord, type CurriculumCourse } from '@hustorbit/rules';
 import { useCandidates } from '@/app/ai-candidates';
@@ -22,6 +22,12 @@ import { CourseResources } from './CourseResources';
 import { CourseRow, RESOURCE_LABEL, type Resource } from './CourseRow';
 
 type Tab = 'current' | 'completed' | 'pending' | 'review';
+
+function TermCaption() {
+  const term = currentTerm();
+  const year = Number(term.slice(0, 4));
+  return <p className="mt-1 text-sm text-ink-2">{year} — {year + 1} 学年 · {term.endsWith('1') ? '秋' : '春'}季学期</p>;
+}
 
 function SyncPanel({ onChanged }: { onChanged: () => void }) {
   const { status, keyMasked, bindingPending, connect, disconnect } = useBingyan();
@@ -143,7 +149,8 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
         notice.current?.scrollIntoView({ block: 'start' });
       } else if (focused) {
         const row = document.getElementById(`course-${focused.id}`);
-        const summary = row?.querySelector<HTMLButtonElement>('button[aria-expanded]');
+        const trigger = row?.querySelector<HTMLButtonElement>('button[aria-expanded]');
+        const summary = trigger?.getClientRects().length ? trigger : null;
         if (summary?.getAttribute('aria-expanded') === 'false') summary.click();
         (summary ?? row)?.focus({ preventScroll: true });
         row?.scrollIntoView({ block: 'start' });
@@ -152,7 +159,7 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
           : requested === 'review' ? document.getElementById('courses-review')
             : document.getElementById(`courses-${tab}`);
         if (requested === 'sync') (document.getElementById('courses-key') ?? section)?.focus({ preventScroll: true });
-        if (requested === 'review' || window.matchMedia('(min-width: 64rem)').matches) section?.scrollIntoView({ block: 'start' });
+        if (requested === 'sync' || requested === 'review' || window.matchMedia('(min-width: 64rem)').matches) section?.scrollIntoView({ block: 'start' });
         else window.scrollTo(0, 0);
       }
     });
@@ -224,19 +231,29 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
     },
   };
 
+  function listCaption(label: string, count: number, query: string, filter?: string) {
+    return <h2 className="mt-4 text-sm text-ink-2 lg:hidden">
+      {query ? `搜索结果 · ${count} 门` : `全部${label}课程`}{filter ? ` · ${filter}` : ''}
+    </h2>;
+  }
+
   function pendingList(all: CurriculumCourse[]) {
     const query = pendingQuery.normalize('NFKC').trim().toLowerCase();
     const list = !query ? all : all.filter((course) =>
       `${course.name} ${course.code} ${course.category}`.normalize('NFKC').toLowerCase().includes(query));
     return <section id="courses-pending">
-      <SectionCard title={`未修课程　${list.length} 门`} accent="course">
-        <Input type="search" aria-label="搜索未修课程" placeholder="输入课程名称或课程代码"
-          className="mb-3 h-12 border-line-strong bg-paper px-3 text-base" value={pendingQuery}
-          onChange={(event) => setPendingQuery(event.target.value)} />
+      <SectionCard className="course-list" title={`未修课程　${list.length} 门`} accent="course">
+        <div className="course-search mb-3">
+          <Search aria-hidden className="size-5 lg:hidden" />
+          <Input type="search" aria-label="搜索未修课程" placeholder="搜索课程名称或代码"
+            className="h-12 border-line-strong bg-paper px-3 text-base" value={pendingQuery}
+            onChange={(event) => setPendingQuery(event.target.value)} />
+        </div>
+        {listCaption('未修', list.length, query)}
         {list.length ? <ul className="divide-y divide-line">
           {list.map((course) => <li key={course.code || course.name}
-            className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-4 first:pt-1 last:pb-1">
-            <div className="min-w-0">
+            className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-4 lg:first:pt-1 lg:last:pb-1">
+            <div className="course-summary min-w-0">
               <p className="wrap-anywhere text-base font-semibold">{course.name}</p>
               <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-ink-2">
                 <span className="tabular">{course.credits} 学分</span>
@@ -247,7 +264,7 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
                 </span>
               </p>
             </div>
-            <span className="shrink-0 text-sm text-ink-2">未修</span>
+            <span className="hidden shrink-0 text-sm text-ink-2 lg:block">未修</span>
           </li>)}
         </ul> : loading ? <p role="status">正在读取培养方案…</p> : query
           ? <EmptyState title="没有符合条件的课程" description="换个课程名或课程代码试试" />
@@ -277,12 +294,13 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
       ...terms.map((term) => ({ value: term, label: semesterLabel(term) }))];
     const filterChoices = current ? sortOptions : termOptions;
     const filterValue = current ? currentSort : completedTerm;
+    const filterLabel = filterChoices.find((option) => option.value === filterValue)?.label;
     const pickFilter = (value: string) => (current ? setCurrentSort(value as typeof currentSort) : setCompletedTerm(value));
     const filterMenu = <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button type="button" variant="outline" className="h-12 shrink-0 gap-2 px-3">
           <SlidersHorizontal aria-hidden className="size-4" />
-          <span className="max-w-28 truncate">{filterChoices.find((option) => option.value === filterValue)?.label}</span>
+          <span className="max-w-28 truncate">{filterLabel}</span>
           <ChevronDown aria-hidden className="size-4 text-ink-2" />
         </Button>
       </DropdownMenuTrigger>
@@ -293,26 +311,26 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
       </DropdownMenuContent>
     </DropdownMenu>;
     return <section id={`courses-${kind}`}>
-      <SectionCard title={`${current ? '在修' : '已修'}课程　${list.length} 门`} accent="course"
-        actions={<div className="flex flex-wrap items-center">
-          <Button size="sm" className="icon-button-compact icon-button-light" aria-label={current ? '添加课程' : '添加已修课程'} onClick={(event) => edit(kind, event.currentTarget)}>
-            <Plus aria-hidden className="size-4 lg:hidden" />
-            <span className="hidden lg:inline">{current ? '添加课程' : '添加已修课程'}</span>
-          </Button>
-        </div>}>
+      <SectionCard className="course-list" title={`${current ? '在修' : '已修'}课程　${list.length} 门`} accent="course"
+        actions={<Button size="sm" onClick={(event) => edit(kind, event.currentTarget)}>
+          {current ? '添加课程' : '添加已修课程'}
+        </Button>}>
         {current && connected && feed.data && !feed.data.term && !feed.data.schedule.length ? (
           <p className="mb-3 bg-course-soft px-3 py-2 text-sm">冰岩还没有你的课表。在 Houstoday App 的「设置 → 课表云同步」上传本学期课表后，这里会显示在修课程。</p>
         ) : null}
-        <div className="mb-3 flex items-center gap-2">
-          <Input type="search" aria-label={current ? '搜索在修课程' : '搜索已修课程'} placeholder="输入课程名称或课程代码"
+        <div className="course-search mb-3 flex items-center gap-2">
+          <Search aria-hidden className="size-5 lg:hidden" />
+          <Input type="search" aria-label={current ? '搜索在修课程' : '搜索已修课程'} placeholder="搜索课程名称或代码"
             className="h-12 min-w-0 flex-1 border-line-strong bg-paper px-3 text-base" value={current ? currentQuery : completedQuery}
             onChange={(event) => (current ? setCurrentQuery(event.target.value) : setCompletedQuery(event.target.value))} />
           <div className="hidden lg:block">{filterMenu}</div>
-          <Button type="button" variant="outline" aria-haspopup="dialog" className="h-12 shrink-0 gap-1 px-3 lg:hidden"
+          <button type="button" aria-label="筛选" aria-haspopup="dialog" className="control-focus grid size-11 shrink-0 place-items-center lg:hidden"
             onClick={() => setFiltersOpen(true)}>
-            <SlidersHorizontal aria-hidden className="size-4" />筛选
-          </Button>
+            <SlidersHorizontal aria-hidden className="size-5" />
+          </button>
         </div>
+        {listCaption(current ? '在修' : '已修', list.length, query,
+          filterValue === filterChoices[0].value ? undefined : filterLabel)}
         <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
           <SheetContent side="bottom">
             <SheetHeader>
@@ -341,10 +359,21 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
     </section>;
   }
 
-  return <div className="space-y-4 lg:space-y-6">
+  const addKind = view === 'current' || view === 'completed' ? view : null;
+  return <div className="courses-page space-y-4 lg:space-y-6">
     <header className="titled-subnav-header">
-      <PageTitle accent="course" icon={<BookOpen />}>课程</PageTitle>
-      <SubNav group="courses" />
+      <div className="hidden lg:block"><PageTitle accent="course" icon={<BookOpen />}>课程</PageTitle></div>
+      <div className="flex w-full items-center justify-between gap-2 lg:hidden">
+        <div>
+          <h1 className="text-3xl font-bold">课程</h1>
+          <TermCaption />
+        </div>
+        {addKind ? <button type="button" className="control-focus grid size-11 shrink-0 place-items-center rounded-[10px] bg-course text-white"
+          aria-label={addKind === 'current' ? '添加课程' : '添加已修课程'} onClick={(event) => edit(addKind, event.currentTarget)}>
+          <Plus aria-hidden className="size-7" strokeWidth={1.6} />
+        </button> : null}
+      </div>
+      <SubNav group="courses" currentCount={loading ? undefined : inProgress.length} />
     </header>
     <div ref={notice} tabIndex={-1} className="space-y-2 empty:m-0">
       {feedback && !editor ? <p role="status" className="wrap-anywhere bg-course-soft p-3 text-sm text-course-ink">{feedback}</p> : null}

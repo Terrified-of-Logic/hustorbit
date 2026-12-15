@@ -3,7 +3,7 @@ import { Link, matchPath, useLocation } from 'react-router';
 import { cn } from 'cn';
 import { useDestination } from '@/app/workspace-navigation';
 
-type Item = { to: string; label: string; end?: boolean; mobileOnly?: boolean };
+type Item = { to: string; label: string; compactLabel?: string; end?: boolean; mobileOnly?: boolean };
 
 const GROUPS: Record<'competitions' | 'academic' | 'courses', Item[]> = {
   competitions: [
@@ -17,15 +17,15 @@ const GROUPS: Record<'competitions' | 'academic' | 'courses', Item[]> = {
     { to: '/app/recommendation', label: '推免认定' },
   ],
   courses: [
-    { to: '/app/courses', label: '在修课程', end: true },
-    { to: '/app/courses/completed', label: '已修课程' },
-    { to: '/app/courses/pending', label: '未修课程' },
-    { to: '/app/courses/review', label: '复习规划', mobileOnly: true },
+    { to: '/app/courses', label: '在修课程', compactLabel: '在修', end: true },
+    { to: '/app/courses/completed', label: '已修课程', compactLabel: '已修' },
+    { to: '/app/courses/pending', label: '未修课程', compactLabel: '未修' },
+    { to: '/app/courses/review', label: '复习规划', compactLabel: '复习计划', mobileOnly: true },
   ],
 };
 
 /** 比赛 / 学业的二级菜单：同一组页面共用，当前页高亮。 */
-export function SubNav({ group }: { group: keyof typeof GROUPS }) {
+export function SubNav({ group, currentCount }: { group: keyof typeof GROUPS; currentCount?: number }) {
   const { pathname } = useLocation();
   const destination = useDestination();
   // 公开赛事与备战计划也属于对应的二级栏目。
@@ -71,7 +71,10 @@ export function SubNav({ group }: { group: keyof typeof GROUPS }) {
             aria-current={active ? 'page' : undefined}
             ref={(node) => { linkRefs.current[index] = node; }}
             className={cn('subnav-item', active && 'subnav-item-active', item.mobileOnly && 'subnav-item-mobile-only')}>
-            {item.label}
+            {item.compactLabel ? <>
+              <span className="hidden lg:inline">{item.label}</span>
+              <span className="lg:hidden">{item.compactLabel}{item.to === '/app/courses' && currentCount !== undefined ? ` ${currentCount}` : ''}</span>
+            </> : item.label}
           </Link>
         );
       })}
