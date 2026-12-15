@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { cn } from 'cn';
 import { Check, Circle, Copy, Plus, Trophy, UserPlus, X } from 'lucide-react';
+import { useForm, type FieldErrors } from 'react-hook-form';
 import { useSearchParams } from 'react-router';
 import { INTERESTS } from '@hustorbit/data';
 import { buildPrepTimeline, competitionStatus } from '@hustorbit/rules';
-import type { Competition, Interest } from '@hustorbit/rules';
+import type { Competition } from '@hustorbit/rules';
 import { useApp, useData } from '@/app/store';
 import { describeError } from '@/app/api';
 import { useResource } from '@/app/resources';
@@ -20,6 +22,10 @@ import { Progress } from '@/components/ui/progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { shortDate } from '@/lib/format';
+import {
+  buildCreateTeamInput, buildTaskInput, createTeamSchema, joinTeamSchema, NO_ASSIGNEE, normalizeTeamCode, taskFormSchema,
+  type CreateTeamFormValues, type CreateTeamInput, type JoinTeamFormValues, type TaskFormValues,
+} from './team-forms';
 import type { Team, TeamMember } from './types';
 
 const STATUS_LABEL = { open: '报名中', closing: '即将截止', upcoming: '未开放报名', unannounced: '待公布', closed: '已截止' } as const;
@@ -43,14 +49,6 @@ function Avatar({ member }: { member: TeamMember }) {
   );
 }
 
-interface CreateInput {
-  name: string;
-  competitionId: string;
-  maxSize: number;
-  neededRoles: Interest[];
-  intro: string;
-}
-
 interface Feedback {
   target: string;
   path: string;
@@ -64,6 +62,21 @@ function ActionFeedback({ feedback }: { feedback?: Feedback }) {
   return <p role={failed ? 'alert' : 'status'} className={cn('text-sm wrap-anywhere', failed ? 'text-destructive-ink' : 'text-muted-foreground')}>
     {feedback.message}
   </p>;
+}
+
+function errorMessage(error: unknown) {
+  if (error && typeof error === 'object' && 'message' in error && typeof error.message === 'string') return error.message;
+  return undefined;
+}
+
+const createTeamErrorOrder: (keyof CreateTeamFormValues)[] = ['name', 'competitionId', 'maxSize', 'neededRoles', 'intro'];
+
+function firstTeamError(errors: FieldErrors<CreateTeamFormValues>) {
+  for (const field of createTeamErrorOrder) {
+    const message = errorMessage(errors[field]);
+    if (message) return message;
+  }
+  return undefined;
 }
 
 function MyTeamCard({
@@ -93,11 +106,25 @@ function MyTeamCard({
   onLeave: () => void;
   onDecide: (id: string, accept: boolean) => void;
 }) {
-  const [taskTitle, setTaskTitle] = useState('');
-  const [assignee, setAssignee] = useState('none');
   const [copyStatus, setCopyStatus] = useState('');
   // 卡片默认只留一行摘要：之前五段内容全展开，加三个队要滚约 2000px 才看得到「招募中」。
   const [expanded, setExpanded] = useState(false);
+  const {
+    register: registerTask, handleSubmit: handleTaskSubmit, watch: watchTask, setValue: setTaskValue,
+    formState: { isSubmitting: taskSubmitting },
+  } = useForm<TaskFormValues>({
+    defaultValues: { title: '', assignee: NO_ASSIGNEE },
+    resolver: zodResolver(taskFormSchema),
+    shouldFocusError: false,
+  });
+  const taskTitle = watchTask('title');
+  const assignee = watchTask('assignee');
+  const taskBusy = busy || taskSubmitting;
+  const submitTask = handleTaskSubmit(async (values) => {
+    if (busy) return;
+    const input = buildTaskInput(values);
+    if (await onAddTask(input.title, input.assigneeId)) setTaskValue('title', '');
+  });
 
   const isOwner = team.ownerId === meId;
   const nodes = competition ? buildPrepTimeline(competition, today) : [];
@@ -244,20 +271,15 @@ function MyTeamCard({
           )}
           <form
             className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(7rem,30%)_auto]"
-            onSubmit={async (event) => {
-              event.preventDefault();
-              const title = taskTitle.trim();
-              if (!title || busy) return;
-              if (await onAddTask(title, assignee === 'none' ? null : assignee)) setTaskTitle('');
-            }}
+            onSubmit={submitTask}
           >
-            <Input aria-label="新任务" className="max-sm:col-span-2" maxLength={100} disabled={busy} value={taskTitle} placeholder="新任务" onChange={(event) => setTaskTitle(event.target.value)} />
-            <Select disabled={busy} value={assignee} onValueChange={setAssignee}>
+            <Input aria-label="新任务" className="max-sm:col-span-2" maxLength={100} disabled={taskBusy} placeholder="新任务" {...registerTask('title')} />
+            <Select disabled={taskBusy} value={assignee} onValueChange={(value) => setTaskValue('assignee', value)}>
               <SelectTrigger aria-label="任务负责人" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent position="popper">
-                <SelectItem value="none">未认领</SelectItem>
+                <SelectItem value={NO_ASSIGNEE}>未认领</SelectItem>
                 {team.members.map((member) => (
                   <SelectItem key={member.id} value={member.id}>
                     {member.nickname}
@@ -265,7 +287,7 @@ function MyTeamCard({
                 ))}
               </SelectContent>
             </Select>
-            <Button type="submit" variant="outline" aria-label="添加任务" disabled={busy || !taskTitle.trim()}>
+            <Button type="submit" variant="outline" aria-label="添加任务" disabled={taskBusy || !taskTitle.trim()}>
               <Plus className="size-3.5" />
               添加
             </Button>
@@ -356,7 +378,7 @@ function CreateTeamDialog({
   competitions: Competition[];
   today: string;
   defaultCompetitionId: string | null;
-  onCreate: (input: CreateInput) => Promise<void>;
+  onCreate: (input: CreateTeamInput) => Promise<void>;
 }) {
   const options = useMemo(() => {
     const available: Competition[] = [];
@@ -364,28 +386,36 @@ function CreateTeamDialog({
     for (const item of competitions) (competitionStatus(item, today) === 'closed' ? closed : available).push(item);
     return available.concat(closed);
   }, [competitions, today]);
-  const [name, setName] = useState('');
-  const [competitionId, setCompetitionId] = useState('');
-  const [maxSize, setMaxSize] = useState('3');
-  const [roles, setRoles] = useState<Interest[]>([]);
-  const [intro, setIntro] = useState('');
+  const defaultCompetition = options.find((item) => item.id === defaultCompetitionId)?.id ?? options[0]?.id ?? '';
+  const initialCompetition = useRef(defaultCompetition);
+  const competitionIds = useMemo(() => options.map((item) => item.id), [options]);
+  const resolver = useMemo(() => zodResolver(createTeamSchema(competitionIds)), [competitionIds]);
   const [error, setError] = useState('');
-  const [saving, setSaving] = useState(false);
   const [discard, setDiscard] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const errorRef = useRef<HTMLParagraphElement>(null);
-  const initialCompetition = useRef('');
+  const {
+    register, handleSubmit, watch, setValue,
+    formState: { isSubmitting: saving },
+  } = useForm<CreateTeamFormValues>({
+    defaultValues: { name: '', competitionId: defaultCompetition, maxSize: '3', neededRoles: [], intro: '' },
+    resolver,
+    shouldFocusError: false,
+  });
+  const values = watch();
+  const dirty = Boolean(values.name || values.intro || values.neededRoles.length || values.maxSize !== '3'
+    || values.competitionId !== initialCompetition.current);
 
   // 只在首次拿到比赛列表时填入默认值，后台刷新不重置正在编辑的内容。
   useEffect(() => {
     if (initialCompetition.current || !options.length) return;
-    initialCompetition.current = options.find((item) => item.id === defaultCompetitionId)?.id ?? options[0].id;
-    setCompetitionId(initialCompetition.current);
-  }, [defaultCompetitionId, options]);
+    initialCompetition.current = defaultCompetition;
+    setValue('competitionId', defaultCompetition);
+  }, [defaultCompetition, options.length, setValue]);
 
   function requestClose() {
     if (saving) return;
-    if (name || intro || roles.length || maxSize !== '3' || competitionId !== initialCompetition.current) setDiscard(true);
+    if (dirty) setDiscard(true);
     else onClose();
   }
 
@@ -397,24 +427,18 @@ function CreateTeamDialog({
     });
   }
 
-  async function submit() {
+  const submit = handleSubmit(async (submitted) => {
     if (saving) return;
-    const trimmed = name.trim();
-    const size = Number(maxSize);
-    if (trimmed.length < 2) return showError('队名至少 2 个字符');
-    if (!options.some((item) => item.id === competitionId)) return showError('请选择目标比赛');
-    if (!Number.isInteger(size) || size < 2 || size > 10) return showError('人数上限需为 2 到 10 的整数');
-    if (!roles.length) return showError('请至少选择一个招募角色');
     setError('');
-    setSaving(true);
     try {
-      await onCreate({ name: trimmed, competitionId, maxSize: size, neededRoles: roles, intro: intro.trim() || '暂无介绍' });
+      await onCreate(buildCreateTeamInput(submitted));
     } catch (cause) {
       showError(describeError(cause));
-    } finally {
-      setSaving(false);
     }
-  }
+  }, (errors) => {
+    const message = firstTeamError(errors);
+    if (message) showError(message);
+  });
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) requestClose(); }}>
@@ -430,14 +454,14 @@ function CreateTeamDialog({
           <DialogDescription>选一个目标比赛，写清楚还在找什么角色</DialogDescription>
         </DialogHeader>
         <form id="create-team-form" className="min-w-0 space-y-4" noValidate aria-busy={saving}
-          onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+          onSubmit={submit}>
           <div className="space-y-1.5">
             <Label htmlFor="team-name">队名</Label>
-            <Input id="team-name" required maxLength={50} disabled={saving} value={name} onChange={(event) => setName(event.target.value)} />
+            <Input id="team-name" required maxLength={50} disabled={saving} {...register('name')} />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="team-competition">目标比赛</Label>
-            <Select disabled={saving || !options.length} value={competitionId} onValueChange={setCompetitionId}>
+            <Select disabled={saving || !options.length} value={values.competitionId} onValueChange={(value) => setValue('competitionId', value)}>
               <SelectTrigger id="team-competition" className="w-full">
                 <SelectValue placeholder={options.length ? '选一个比赛' : '暂无可选比赛'} />
               </SelectTrigger>
@@ -452,17 +476,19 @@ function CreateTeamDialog({
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="team-size">人数上限（2–10 人）</Label>
-            <Input id="team-size" type="number" inputMode="numeric" required min={2} max={10} disabled={saving} value={maxSize} onChange={(event) => setMaxSize(event.target.value)} />
+            <Input id="team-size" type="number" inputMode="numeric" required min={2} max={10} disabled={saving} {...register('maxSize')} />
           </div>
           <fieldset className="min-w-0 space-y-2" disabled={saving}>
-            <legend className="text-sm font-medium">还在找的角色（已选 {roles.length} / 8）</legend>
+            <legend className="text-sm font-medium">还在找的角色（已选 {values.neededRoles.length} / 8）</legend>
             <div className="flex flex-wrap gap-2">
               {INTERESTS.map((role) => {
-                const selected = roles.includes(role);
+                const selected = values.neededRoles.includes(role);
                 return (
                   <Button key={role} type="button" size="sm" variant={selected ? 'default' : 'outline'}
-                    aria-pressed={selected} disabled={!selected && roles.length >= 8}
-                    onClick={() => setRoles(selected ? roles.filter((item) => item !== role) : [...roles, role])}>
+                    aria-pressed={selected} disabled={!selected && values.neededRoles.length >= 8}
+                    onClick={() => setValue('neededRoles', selected
+                      ? values.neededRoles.filter((item) => item !== role)
+                      : [...values.neededRoles, role])}>
                     {role}
                   </Button>
                 );
@@ -471,7 +497,7 @@ function CreateTeamDialog({
           </fieldset>
           <div className="space-y-1.5">
             <Label htmlFor="team-intro">一句话介绍（选填）</Label>
-            <Textarea id="team-intro" className="scroll-mb-24" rows={2} maxLength={500} disabled={saving} value={intro} onChange={(event) => setIntro(event.target.value)} />
+            <Textarea id="team-intro" className="scroll-mb-24" rows={2} maxLength={500} disabled={saving} {...register('intro')} />
           </div>
           {error ? <p ref={errorRef} tabIndex={-1} role="alert" className="text-sm wrap-anywhere text-destructive-ink">{error}</p> : null}
         </form>
@@ -497,12 +523,23 @@ export function TeamsPage() {
     `/teams${filterId ? `?${new URLSearchParams({ competitionId: filterId })}` : ''}`, account?.id);
   const [createOpen, setCreateOpen] = useState(false);
   const [leaving, setLeaving] = useState<Team | null>(null);
-  const [joinCode, setJoinCode] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<Feedback>();
   const busy = feedback?.status === 'pending';
   const feedbackFor = (target: string) => feedback?.target === target ? feedback : undefined;
   const lock = useRef(false);
+  const {
+    register: registerJoin, handleSubmit: handleJoinSubmit, watch: watchJoin, reset: resetJoin,
+  } = useForm<JoinTeamFormValues>({
+    defaultValues: { code: '' },
+    resolver: zodResolver(joinTeamSchema),
+    shouldFocusError: false,
+  });
+  const joinCode = watchJoin('code');
+  const submitJoin = handleJoinSubmit(async (values) => {
+    if (busy) return;
+    if (await join(values.code, 'invite')) resetJoin();
+  });
 
   const teams = list.data?.items ?? [];
   const byId = useMemo(() => new Map(competitions.map((item) => [item.id, item])), [competitions]);
@@ -531,7 +568,7 @@ export function TeamsPage() {
   }
 
   function join(id: string, target: string) {
-    const code = id.trim().toUpperCase();
+    const code = normalizeTeamCode(id);
     return mutate(target, `/teams/${encodeURIComponent(code)}/applications`, { method: 'POST' }, '已提交申请，等待队长审核。');
   }
 
@@ -542,7 +579,7 @@ export function TeamsPage() {
     }
   }
 
-  async function create(input: CreateInput) {
+  async function create(input: CreateTeamInput) {
     const result = await api<{ id: string }>('/teams', { method: 'POST', body: input });
     list.reload();
     setFeedback(undefined);
@@ -610,18 +647,12 @@ export function TeamsPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-semibold">招募中</h2>
           <form className="min-w-0 space-y-2 max-sm:w-full" aria-busy={feedbackFor('invite')?.status === 'pending'}
-            onSubmit={async (event) => {
-              event.preventDefault();
-              if (!joinCode.trim() || busy) return;
-              if (await join(joinCode, 'invite')) setJoinCode('');
-            }}>
+            onSubmit={submitJoin}>
             <div className="flex min-w-0 items-center gap-2">
               <Label className="sr-only" htmlFor="join-code">队伍邀请码</Label>
               <Input id="join-code" className="min-w-0 flex-1 sm:w-36 sm:flex-none" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
-                disabled={busy} value={joinCode} placeholder="邀请码" onChange={(event) => {
-                  setJoinCode(event.target.value);
-                  if (feedbackFor('invite')) setFeedback(undefined);
-                }} />
+                disabled={busy} placeholder="邀请码"
+                {...registerJoin('code', { onChange: () => { if (feedbackFor('invite')) setFeedback(undefined); } })} />
               <Button type="submit" variant="outline" disabled={busy || !joinCode.trim()}>
                 <UserPlus className="size-3.5" />申请加入
               </Button>

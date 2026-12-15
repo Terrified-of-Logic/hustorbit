@@ -177,6 +177,15 @@ pnpm check:bundle
 
 GitHub Actions（`.github/workflows/ci.yml`）在 push 和 PR 上运行同一套检查。修改 `docs/openapi.yaml` 后必须运行 `pnpm gen:api` 并提交 `apps/web/src/app/api-schema.d.ts`，否则 CI 会在生成文件 diff 检查处失败。
 
+端到端回归（真实 Go 后端，不使用 mock API）：
+
+```bash
+pnpm exec playwright install chromium   # 首次；本机有 Chrome 时可用 E2E_CHANNEL=chrome
+pnpm test:e2e
+```
+
+E2E 会自动构建前端、编译后端、用临时 SQLite 导入 `src/data` 并启动独立端口，覆盖注册→Onboarding→录课→星伴降级/流式与重试→退出；细节见 [e2e/README.md](e2e/README.md)。CI 的 `e2e` job 使用同一套命令。
+
 ## PWA 安装与验证
 
 在仓库根目录运行 `pnpm build` 和 `pnpm --filter @hustorbit/web preview`，用 localhost 或 HTTPS 访问。开发模式不注册 Service Worker。根路径部署时将 `apps/web/dist` 整体发布到站点根目录，确保 `/sw.js` 和 `/manifest.webmanifest` 直接返回文件。子路径部署时构建需同时指定 Vite 的 `--base`、`VITE_ROUTER_BASE` 和 `VITE_API_BASE`，安装清单和 Service Worker 随应用路径加载。仅带内容哈希的静态资源适合长期缓存，入口 HTML 和 Service Worker 应允许重新验证。

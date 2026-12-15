@@ -1,12 +1,14 @@
 openapi: 3.1.0
 info:
   title: Hustorbit API
-  version: 1.0.0
-  summary: 前端到 Go 后端的接口契约（P0）
+  version: 1.1.0
+  summary: 前端到 Go 后端的接口契约（P0、P1、P2）
   description: |
     Go 和 TS 没有共享类型，这份文件和 docs/前后端契约.md 是两边唯一的对齐点。
-    本文件覆盖 P0 接口；P1、P2（通知、成绩导入、线索、AI 同意、数据管理、运营后台）
-    只在 Markdown 里定义，排期确定后再补进来。
+    本文件覆盖当前实现的路由：P0 基础接口，以及 P1 的首页与推荐、通知、成绩导入、
+    学业认定、手动课程、隐藏课程、课程偏好、日程、线索、AI 对话与画像候选、组队、
+    数据管理，和 P2 的运营后台。旧版仅用于 Cookie 会话的 `/auth/me`、`/me/profile`
+    保留在 Go 路由里做兼容，前端不用，未列入本文件。
     字段一律 camelCase；日期 YYYY-MM-DD；时间戳 RFC 3339 带 +08:00；空值用 null。
     /bingyan/* 透传层原样返回上游字段（snake_case），不做改写。
 servers:
@@ -33,6 +35,14 @@ tags:
     description: 推演场景
   - name: content
     description: 内容数据只读托管
+  - name: home
+    description: 首页、推荐隐藏与通知
+  - name: ai
+    description: AI 对话、会话与画像提取候选
+  - name: teams
+    description: 组队、申请与共享备战任务
+  - name: admin
+    description: 运营后台（P2，需要 operator 以上）
 paths:
   /auth/register:
     post:
@@ -94,6 +104,13 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Me' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+    delete:
+      tags: [profile]
+      summary: 注销账号，连同个人数据
+      responses:
+        '204': { description: 已注销 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /profile:
     put:
       tags: [profile]
@@ -102,7 +119,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/Profile' }
+            schema: { $ref: '#/components/schemas/ProfileWrite' }
       responses:
         '200':
           description: 更新后的画像和字段元信息
@@ -111,22 +128,23 @@ paths:
               schema: { $ref: '#/components/schemas/ProfileResponse' }
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /profile/candidates:
     get:
       tags: [profile]
       summary: 待确认的画像候选，来自冰岩资料或 AI 对话
+      parameters:
+        - name: afterVersion
+          in: query
+          description: 画像版本；后台更新出更新版本时，响应额外带 profile
+          schema: { type: integer, minimum: 0 }
       responses:
         '200':
-          description: 候选列表
+          description: 候选、待澄清问题和本周生效的每周投入
           content:
             application/json:
-              schema:
-                type: object
-                required: [items]
-                properties:
-                  items:
-                    type: array
-                    items: { $ref: '#/components/schemas/Candidate' }
+              schema: { $ref: '#/components/schemas/ProfileCandidates' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
   /profile/candidates/{id}/accept:
     post:
@@ -142,6 +160,7 @@ paths:
               schema: { $ref: '#/components/schemas/ProfileResponse' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /profile/candidates/{id}:
     delete:
       tags: [profile]
@@ -150,6 +169,16 @@ paths:
         - $ref: '#/components/parameters/PathId'
       responses:
         '204': { description: 已拒绝 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /profile/clarifications/{id}:
+    delete:
+      tags: [profile]
+      summary: 忽略一条已答复的画像澄清问题
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '204': { description: 已忽略 }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
   /profile/fields/{field}/revert:
@@ -173,7 +202,13 @@ paths:
                   field: { type: string }
                   value: {}
                   previousValue: {}
+                  profile:
+                    oneOf:
+                      - $ref: '#/components/schemas/ProfileResponse'
+                      - type: 'null'
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /profile/personalization:
     put:
       tags: [profile]
@@ -441,6 +476,15 @@ paths:
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [courses]
+      summary: 撤销学生确认的学分，回到自动匹配结果
+      parameters:
+        - $ref: '#/components/parameters/CourseId'
+      responses:
+        '204': { description: 已撤销 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /competitions:
     get:
       tags: [competitions]
@@ -578,6 +622,32 @@ paths:
               schema: { $ref: '#/components/schemas/Plan' }
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [competitions]
+      summary: 整体覆盖个人任务（POST 别名）
+      description: 与 PUT 等价，保留给旧客户端。
+      parameters:
+        - $ref: '#/components/parameters/CompetitionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tasks]
+              properties:
+                tasks:
+                  type: array
+                  items: { $ref: '#/components/schemas/PlanTask' }
+      responses:
+        '200':
+          description: 更新后的计划
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Plan' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /plans/{competitionId}/acknowledge:
     post:
       tags: [competitions]
@@ -881,6 +951,830 @@ paths:
                 items: { $ref: '#/components/schemas/Policy' }
         '304': { description: 内容未变化 }
         '404': { $ref: '#/components/responses/NotFound' }
+  /content/colleges:
+    get:
+      tags: [content]
+      summary: 学院与专业目录，只读
+      security: []
+      responses:
+        '200':
+          description: 已发布培养方案覆盖的学院与专业
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/CollegeDirectoryEntry' }
+        '304': { description: 内容未变化 }
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: 退出登录并吊销当前凭证
+      description: 请求带当前 Bearer 时吊销它；同时清理 Cookie 会话。没有有效凭证也返回 204。
+      responses:
+        '204': { description: 已退出 }
+  /home:
+    get:
+      tags: [home]
+      summary: 首页待办、推荐卡片、学业进度与热点
+      description: 关闭个性化后只返回通用内容。推荐卡片 id 形如 `competition:<id>` 或 `material:<id>`，隐藏时原样传回。
+      responses:
+        '200':
+          description: 首页数据
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Home' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /recommendations/hidden:
+    get:
+      tags: [home]
+      summary: 已隐藏的推荐标识，按隐藏先后排列
+      responses:
+        '200':
+          description: 已隐藏的推荐
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecommendationHidden' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /recommendations/{id}/hide:
+    post:
+      tags: [home]
+      summary: 隐藏单条推荐
+      parameters:
+        - $ref: '#/components/parameters/RecommendationId'
+      responses:
+        '204': { description: 已隐藏 }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    delete:
+      tags: [home]
+      summary: 恢复已隐藏的推荐
+      parameters:
+        - $ref: '#/components/parameters/RecommendationId'
+      responses:
+        '204': { description: 已恢复 }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /notifications:
+    get:
+      tags: [home]
+      summary: 通知列表，按时间倒序
+      parameters:
+        - name: cursor
+          in: query
+          description: 上一页返回的 nextCursor
+          schema: { type: string }
+      responses:
+        '200':
+          description: 通知与下一页游标
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationsResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /notifications/{id}/read:
+    post:
+      tags: [home]
+      summary: 标记一条通知为已读
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '204': { description: 已标记 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /notifications/read-all:
+    post:
+      tags: [home]
+      summary: 全部标记为已读
+      responses:
+        '204': { description: 已标记 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /notification-preferences:
+    get:
+      tags: [home]
+      summary: 四类通知的开关
+      responses:
+        '200':
+          description: 通知偏好
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationPreferences' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      tags: [home]
+      summary: 更新通知偏好，只改提交的键
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NotificationPreferencesUpdate' }
+      responses:
+        '200':
+          description: 更新后的全部开关
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationPreferences' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /courses/manual:
+    get:
+      tags: [courses]
+      summary: 手动录入的在修课程
+      responses:
+        '200':
+          description: 手动课程列表
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ManualCourseList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [courses]
+      summary: 新建或覆盖一门手动课程
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ManualCourseInput' }
+      responses:
+        '200':
+          description: 保存后的手动课程
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ManualCourse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /courses/manual/{id}:
+    delete:
+      tags: [courses]
+      summary: 删除手动课程
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '204': { description: 已删除 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /course-dismissals:
+    get:
+      tags: [courses]
+      summary: 被隐藏的课程标识
+      responses:
+        '200':
+          description: 课程标识列表
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CourseDismissals' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [courses]
+      summary: 隐藏一门课程（只影响列表展示）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CourseDismissalInput' }
+      responses:
+        '204': { description: 已隐藏 }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /course-dismissals/{key}:
+    delete:
+      tags: [courses]
+      summary: 恢复被隐藏的课程
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: 已恢复 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /course-preferences:
+    get:
+      tags: [courses]
+      summary: 课程难度偏好
+      responses:
+        '200':
+          description: 课程 id 到难度的映射
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CoursePreferences' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /course-preferences/{id}:
+    put:
+      tags: [courses]
+      summary: 设置或清除一门课的难度偏好
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CoursePreferenceUpdate' }
+      responses:
+        '204': { description: 已保存 }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /schedule/events:
+    get:
+      tags: [courses]
+      summary: 手动日程
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: 日程列表
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ScheduleEventList' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [courses]
+      summary: 新建手动日程
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ScheduleEventInput' }
+      responses:
+        '201':
+          description: 已创建
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ScheduleEvent' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /schedule/events/{id}:
+    delete:
+      tags: [courses]
+      summary: 删除手动日程
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '204': { description: 已删除 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /academic/policies/general:
+    get:
+      tags: [academic]
+      summary: 通用学业口径
+      responses:
+        '200':
+          description: 通用口径
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Policy' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/Internal' }
+  /recommendation:
+    get:
+      tags: [academic]
+      summary: 推免认定页数据：口径、认定条目与历史口径
+      description: 不传 college、major、cohort 时使用当前画像的培养归属。
+      parameters:
+        - { name: college, in: query, schema: { type: string } }
+        - { name: major, in: query, schema: { type: string } }
+        - { name: cohort, in: query, schema: { type: integer, minimum: 1900, maximum: 9999 } }
+      responses:
+        '200':
+          description: 推免认定数据
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Recommendation' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /curricula/{id}/memberships:
+    get:
+      tags: [academic]
+      summary: 已确认的课程归属模块
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '200':
+          description: 归属列表
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MembershipList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [academic]
+      summary: 确认一门课归属的模块；moduleId 为空表示清除归属
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CurriculumMembership' }
+      responses:
+        '204': { description: 已保存 }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /curricula/{id}/extracurricular-credits:
+    get:
+      tags: [academic]
+      summary: 课外学分记录
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '200':
+          description: 课外学分列表
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExtracurricularCreditList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [academic]
+      summary: 新增一条课外学分
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ExtracurricularCreditInput' }
+      responses:
+        '201':
+          description: 已创建
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExtracurricularCredit' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /curricula/{id}/extracurricular-credits/{creditId}:
+    delete:
+      tags: [academic]
+      summary: 删除一条课外学分
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - name: creditId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: 已删除 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /competitions/leads:
+    get:
+      tags: [competitions]
+      summary: 当前学生提交的竞赛线索
+      responses:
+        '200':
+          description: 线索列表
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompetitionLeadList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [competitions]
+      summary: 提交竞赛新增或纠错线索
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CompetitionLeadInput' }
+      responses:
+        '201':
+          description: 已进入运营队列
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompetitionLead' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /ai/consent:
+    get:
+      tags: [ai]
+      summary: AI 上下文授权与画像提取开关
+      responses:
+        '200':
+          description: 当前授权
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Consent' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      tags: [ai]
+      summary: 整体保存 AI 授权
+      description: 四项上下文授权必须明确提交；extractProfile 与 autoApplyProfile 可省略，省略时沿用当前值。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConsentUpdate' }
+      responses:
+        '200':
+          description: 保存后的授权
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Consent' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /ai/chat:
+    post:
+      tags: [ai]
+      summary: 向 Go Agent 提问
+      description: |
+        传 `Accept: application/x-ndjson` 时以 NDJSON 流式返回事件（delta、reset、done、error），
+        否则返回完整 JSON。失败后重试同一条消息时复用 messageId。凭据、完整成绩、课表和对话不进日志。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChatRequest' }
+      responses:
+        '200':
+          description: 回答；流式请求按行返回事件，done 事件携带完整结果
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChatAnswer' }
+            application/x-ndjson:
+              schema: { $ref: '#/components/schemas/ChatStreamEvent' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/AiFailure' }
+        '429': { $ref: '#/components/responses/AiFailure' }
+        '502': { $ref: '#/components/responses/AiFailure' }
+        '503': { $ref: '#/components/responses/AiFailure' }
+        '504': { $ref: '#/components/responses/AiFailure' }
+  /ai/sessions:
+    get:
+      tags: [ai]
+      summary: 最近的 AI 会话
+      responses:
+        '200':
+          description: 会话列表
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AIChatSessionList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /ai/sessions/{sessionId}:
+    get:
+      tags: [ai]
+      summary: 当前登录用户的一个会话
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      responses:
+        '200':
+          description: 会话与消息
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AIChatSessionDetail' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    delete:
+      tags: [ai]
+      summary: 删除会话及其未确认的画像候选
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      responses:
+        '204': { description: 已删除 }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /ai/chat/{sessionId}:
+    delete:
+      tags: [ai]
+      summary: 删除会话（旧路径别名）
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      responses:
+        '204': { description: 已删除 }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /teams:
+    get:
+      tags: [teams]
+      summary: 我参与的队伍与可浏览的招募队伍
+      parameters:
+        - { name: competitionId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 队伍列表
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TeamList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [teams]
+      summary: 创建队伍并自动成为队长
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TeamInput' }
+      responses:
+        '201':
+          description: 已创建
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TeamCreated' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /teams/{id}/applications:
+    post:
+      tags: [teams]
+      summary: 申请加入队伍
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '204': { description: 已申请 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /teams/{id}/applications/{applicant}:
+    put:
+      tags: [teams]
+      summary: 队长通过或拒绝入队申请
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - name: applicant
+          in: path
+          required: true
+          description: 申请人的账号 id
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TeamApplicationDecision' }
+      responses:
+        '204': { description: 已处理 }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /teams/{id}/membership:
+    delete:
+      tags: [teams]
+      summary: 退出队伍；队长退出时自动移交或解散
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '204': { description: 已退出 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /teams/{id}/tasks:
+    post:
+      tags: [teams]
+      summary: 新增共享备战任务
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TeamTaskInput' }
+      responses:
+        '204': { description: 已添加 }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /teams/{id}/tasks/{task}:
+    put:
+      tags: [teams]
+      summary: 更新共享任务完成状态
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - name: task
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TeamTaskUpdate' }
+      responses:
+        '204': { description: 已更新 }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [teams]
+      summary: 删除共享任务
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - name: task
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: 已删除 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /teams/{id}/nodes/{node}:
+    put:
+      tags: [teams]
+      summary: 勾选共享备战节点
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+        - name: node
+          in: path
+          required: true
+          description: 备赛节点 id，如 internal_registration
+          schema: { type: string, maxLength: 128 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TeamNodeUpdate' }
+      responses:
+        '204': { description: 已更新 }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /me/data/export:
+    get:
+      tags: [profile]
+      summary: 导出个人数据
+      responses:
+        '200':
+          description: 账号、画像与个人记录，作为附件下载
+          headers:
+            Content-Disposition:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PersonalDataExport' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /me/data/{scope}:
+    delete:
+      tags: [profile]
+      summary: 按范围清空个人数据
+      parameters:
+        - name: scope
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [grades, plans, scenarios, conversations, profile-fields]
+      responses:
+        '204': { description: 已清空 }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /admin/leads:
+    get:
+      tags: [admin]
+      summary: 全部竞赛线索
+      responses:
+        '200':
+          description: 线索列表
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CompetitionLeadList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/leads/{id}:
+    put:
+      tags: [admin]
+      summary: 更新线索处理状态与回复
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LeadReview' }
+      responses:
+        '204': { description: 已处理 }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /admin/audit:
+    get:
+      tags: [admin]
+      summary: 内容变更与审核记录
+      parameters:
+        - { name: kind, in: query, schema: { type: string, enum: [competitions, curricula, policies] } }
+        - { name: id, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: 审核记录
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CatalogAuditList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/updates:
+    post:
+      tags: [admin]
+      summary: 批量导入内容草稿，可先预览再提交
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CatalogBatchInput' }
+      responses:
+        '200':
+          description: 逐条预览结果与批次校验值
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CatalogBatchResult' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /admin/{kind}:
+    get:
+      tags: [admin]
+      summary: 某一类内容的线上列表与草稿列表
+      parameters:
+        - $ref: '#/components/parameters/CatalogKind'
+      responses:
+        '200':
+          description: 线上条目与草稿
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CatalogList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [admin]
+      summary: 新建或覆盖一条内容草稿
+      parameters:
+        - $ref: '#/components/parameters/CatalogKind'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CatalogDraftInput' }
+      responses:
+        '200':
+          description: 保存后的草稿
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CatalogReview' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /admin/{kind}/{id}:
+    get:
+      tags: [admin]
+      summary: 一条内容的线上版本、草稿与审核记录
+      parameters:
+        - $ref: '#/components/parameters/CatalogKind'
+        - $ref: '#/components/parameters/PathId'
+      responses:
+        '200':
+          description: 内容详情
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CatalogItemDetail' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [admin]
+      summary: 覆盖已有草稿
+      parameters:
+        - $ref: '#/components/parameters/CatalogKind'
+        - $ref: '#/components/parameters/PathId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CatalogDraftInput' }
+      responses:
+        '200':
+          description: 保存后的草稿
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CatalogReview' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /admin/{kind}/{id}/{action}:
+    post:
+      tags: [admin]
+      summary: 内容状态流转：提交、审核、发布、过期、回滚、重新打开
+      description: rollback 需要 admin 角色；其余动作 operator 以上即可。
+      parameters:
+        - $ref: '#/components/parameters/CatalogKind'
+        - $ref: '#/components/parameters/PathId'
+        - name: action
+          in: path
+          required: true
+          schema: { type: string, enum: [submit, approve, publish, expire, rollback, reopen] }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CatalogTransitionInput' }
+      responses:
+        '204': { description: 已流转 }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
 components:
   securitySchemes:
     bearerAuth:
@@ -909,6 +1803,23 @@ components:
       in: path
       required: true
       schema: { type: string }
+    RecommendationId:
+      name: id
+      in: path
+      required: true
+      description: 推荐标识，如 competition:<id> 或 material:<id>
+      schema: { type: string, minLength: 1, maxLength: 160 }
+    SessionId:
+      name: sessionId
+      in: path
+      required: true
+      schema: { type: string, pattern: '^[A-Za-z0-9_-]{1,64}$' }
+    CatalogKind:
+      name: kind
+      in: path
+      required: true
+      description: 内容类型；leads、audit、updates 是保留的静态路由，不走通用内容接口
+      schema: { type: string, enum: [competitions, curricula, policies] }
   responses:
     Unauthorized:
       description: 没带、带错或已过期的 JWT
@@ -965,6 +1876,28 @@ components:
           schema:
             type: object
             additionalProperties: true
+    Forbidden:
+      description: 角色不够，需要 operator 或 admin
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: 状态冲突，或队伍已满、画像已更新、内容已变化
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Internal:
+      description: 后端异常或必需的内容数据缺失
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    AiFailure:
+      description: |
+        AI 对话失败，按状态码取 code：409 AI_CONSENT_CHANGED、429 AI_RATE_LIMITED、
+        502 AI_PROVIDER_REJECTED / AI_UPSTREAM_ERROR、503 AI_UNAVAILABLE、504 AI_TIMEOUT。
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
   schemas:
     Credentials:
       type: object
@@ -1013,13 +1946,26 @@ components:
         updatedAt: { type: [string, 'null'], format: date-time }
     Consent:
       type: object
-      required: [shareProfile, shareCourses, shareGrades, shareSchedule, extractProfile]
+      required: [shareProfile, shareCourses, shareGrades, shareSchedule, extractProfile, autoApplyProfile]
       properties:
         shareProfile: { type: boolean }
         shareCourses: { type: boolean }
         shareGrades: { type: boolean }
         shareSchedule: { type: boolean }
         extractProfile: { type: boolean, description: 是否允许从聊天消息异步提取画像候选 }
+        autoApplyProfile: { type: boolean, description: 是否允许 AI 提取的高置信候选自动写入画像 }
+    ConsentUpdate:
+      type: object
+      description: 四项上下文授权必须明确提交；其余字段省略时沿用当前值
+      required: [shareProfile, shareCourses, shareGrades, shareSchedule]
+      properties:
+        shareProfile: { type: boolean }
+        shareCourses: { type: boolean }
+        shareGrades: { type: boolean }
+        shareSchedule: { type: boolean }
+        extractProfile: { type: boolean }
+        autoApplyProfile: { type: boolean }
+        personalization: { type: boolean }
     Profile:
       type: object
       required: [college, major, enrollmentYear, grade, targetCohort]
@@ -1040,7 +1986,7 @@ components:
       allOf:
         - $ref: '#/components/schemas/Profile'
         - type: object
-          required: [meta]
+          required: [meta, version]
           properties:
             meta:
               type: object
@@ -1050,18 +1996,51 @@ components:
                 properties:
                   source: { type: string, enum: [user, bingyan, ai, derived] }
                   confirmedAt: { type: string, format: date-time }
+                  automatic: { type: boolean }
+                  updatedAt: { type: string, format: date-time }
+            version: { type: integer, minimum: 0, description: 画像版本，用于并发保存和候选冲突判断 }
+    ProfileWrite:
+      allOf:
+        - $ref: '#/components/schemas/Profile'
+        - type: object
+          properties:
+            profileVersion: { type: integer, minimum: 0, description: 带上当前画像版本，版本已变化时返回 409 PROFILE_CHANGED }
     Candidate:
       type: object
-      required: [id, field, value, source, createdAt]
+      required: [id, field, op, scope, value, delta, previous, source, createdAt, sourceMessageId, baseProfileVersion]
       properties:
         id: { type: string }
-        field: { type: string }
+        field: { type: string, enum: [interests, weeklyHours, teamPreference, improveCourses, target, recommendationIntent] }
+        op: { type: string, enum: [add, remove, set], description: add、remove 只用于列表字段；单值字段只有 set }
+        scope: { type: string, enum: [profile, week], description: profile 改长期画像；week 只影响本周的每周投入 }
+        weekStart: { type: string, format: date, description: week 作用域的周一 }
         value: {}
+        delta: { description: 消息里点名的内容：新增项、要移除的项，或 set 的整值 }
+        previous: { description: 接受前的值 }
         source: { type: string, enum: [bingyan, ai] }
-        reason: { type: string }
         createdAt: { type: string, format: date-time }
         sourceMessageId: { type: string }
         baseProfileVersion: { type: integer, minimum: 0 }
+    ProfileClarification:
+      type: object
+      required: [id, question, fields, sourceMessageId, createdAt]
+      properties:
+        id: { type: string }
+        question: { type: string }
+        fields: { type: array, items: { type: string, enum: [interests, weeklyHours, teamPreference, improveCourses, target, recommendationIntent] } }
+        sourceMessageId: { type: string }
+        createdAt: { type: string, format: date-time }
+    ProfileCandidates:
+      type: object
+      required: [items, clarifications, weeklyHours]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Candidate' } }
+        clarifications: { type: array, items: { $ref: '#/components/schemas/ProfileClarification' } }
+        weeklyHours: { type: [number, 'null'], description: 本周生效的每周投入，未设置时为 null }
+        profile:
+          oneOf:
+            - $ref: '#/components/schemas/ProfileResponse'
+            - type: 'null'
     Notice:
       type: object
       required: [code]
@@ -1134,6 +2113,18 @@ components:
             - type: 'null'
         schedule: { type: array, items: { $ref: '#/components/schemas/CourseItem' } }
         completed: { type: array, items: { $ref: '#/components/schemas/CourseItem' } }
+        events:
+          type: array
+          description: 冰岩课表里的日程（考试、工训等），没有时省略
+          items: { $ref: '#/components/schemas/CourseEvent' }
+    CourseEvent:
+      type: object
+      required: [name, date, period]
+      properties:
+        name: { type: string }
+        content: { type: string }
+        date: { type: string, format: date }
+        period: { type: integer, minimum: 1 }
     MaterialItem:
       type: object
       required: [id, title, url, tags, downloadCount, updatedAt, matchScore]
@@ -1303,6 +2294,7 @@ components:
         publishedYear: { type: integer }
         historical: { type: boolean }
         reference: { type: boolean, description: 该往届条款在当前届别的参考范围内 }
+        competitionName: { type: string, description: 认定页返回时带上的赛事名称 }
     PlanNode:
       type: object
       required: [id, kind, label, changed]
@@ -1409,16 +2401,20 @@ components:
             verifiedAt: { type: string, format: date }
     GradeInput:
       type: object
-      required: [name, term, score, credits]
+      description: 成绩录入；score 与 gradeLabel 至少给一个，gradeLabel 按当前口径换算百分制
+      required: [name, term, credits]
       properties:
         courseId: { type: string }
         name: { type: string, maxLength: 50 }
         term: { type: string }
-        score: { type: number, minimum: 0, maximum: 100 }
-        credits: { type: number, minimum: 0.5, maximum: 10 }
+        score: { type: [number, 'null'], minimum: 0, maximum: 100 }
+        credits: { type: number, minimum: 0.5, maximum: 60, description: 学分数，上限与后端校验一致 }
         courseCode: { type: string }
         retake: { type: boolean }
         category: { type: string, enum: [必修, 限选, 任选, 实践] }
+        instructor: { type: string, maxLength: 80 }
+        gradeLabel: { type: string, description: 等级制成绩，如优秀、良好 }
+        gradedOn: { type: string, format: date }
     GradeImportInput:
       type: object
       required: [csv]
@@ -1439,14 +2435,23 @@ components:
               grade: { $ref: '#/components/schemas/GradeInput' }
               message: { type: string }
     GradeRecord:
-      allOf:
-        - $ref: '#/components/schemas/GradeInput'
-        - type: object
-          required: [id, source, confirmedAt]
-          properties:
-            id: { type: string }
-            source: { type: string, enum: [manual, import] }
-            confirmedAt: { type: string, format: date-time }
+      type: object
+      required: [id, name, term, score, credits, retake, source, confirmedAt]
+      properties:
+        id: { type: string }
+        courseId: { type: string }
+        courseCode: { type: string }
+        name: { type: string }
+        term: { type: string }
+        score: { type: number, minimum: 0, maximum: 100, description: 等级制成绩换算后的百分制分数 }
+        credits: { type: number, minimum: 0.5, maximum: 60 }
+        retake: { type: boolean }
+        category: { type: string, enum: [必修, 限选, 任选, 实践] }
+        instructor: { type: string }
+        gradeLabel: { type: string }
+        gradedOn: { type: string, format: date }
+        source: { type: string, enum: [manual, import] }
+        confirmedAt: { type: string, format: date-time }
     Policy:
       type: object
       required: [id, status, includedCategories, precision]
@@ -1454,10 +2459,16 @@ components:
         id: { type: string }
         college: { type: string }
         cohort: { type: integer }
+        referenceThrough: { type: integer, description: 旧口径可参考到哪一届 }
         status: { type: string, enum: [draft, pending_review, published, expired, unverified] }
         includedCategories: { type: array, items: { type: string, enum: [必修, 限选, 任选, 实践] } }
+        includedModuleIds: { type: array, items: { type: string } }
         retake: { type: string }
         gradeScale: { type: string }
+        gradeScaleValues:
+          type: object
+          additionalProperties: { type: number }
+          description: 等级制到百分制的换算表
         termCutoff: { type: string, format: date }
         precision: { type: integer }
         clauses:
@@ -1468,7 +2479,33 @@ components:
             properties:
               sourceId: { type: string }
               page: { type: integer }
+              section: { type: string }
+              sourceUrl: { type: string }
+              summary: { type: string }
               quote: { type: string }
+        rewardSource:
+          type: object
+          required: [sourceId]
+          properties:
+            sourceId: { type: string }
+            page: { type: integer }
+            section: { type: string }
+            sourceUrl: { type: string }
+            summary: { type: string }
+            quote: { type: string }
+        rewardNotes: { type: array, items: { type: string } }
+        rewardRules:
+          type: array
+          items:
+            type: object
+            required: [code, name, summary]
+            properties:
+              code: { type: string }
+              name: { type: string }
+              summary: { type: string }
+              competitionId: { type: string }
+        firstAcademicYears: { type: integer }
+        notes: { type: array, items: { type: string } }
         verifiedAt: { type: string, format: date }
     ScenarioInput:
       type: object
@@ -1489,6 +2526,621 @@ components:
             id: { type: string }
             stale: { type: boolean, description: 成绩更新后为 true，提示用户核对 }
             updatedAt: { type: string, format: date-time }
+    RecommendationHidden:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { type: string } }
+    NotificationKind:
+      type: string
+      enum: [favorite_deadline_soon, deadline_changed, recognition_changed, task_due]
+    NotificationEvent:
+      type: object
+      required: [eventType, eventId, version, targetId, title, dueDate]
+      properties:
+        eventType: { $ref: '#/components/schemas/NotificationKind' }
+        eventId: { type: string }
+        version: { type: string, description: 事件版本，按「用户 + 事件 + 版本」去重 }
+        targetId: { type: string }
+        title: { type: string }
+        dueDate: { type: [string, 'null'], format: date }
+    Notification:
+      allOf:
+        - $ref: '#/components/schemas/NotificationEvent'
+        - type: object
+          required: [id, createdAt, read]
+          properties:
+            id: { type: string }
+            createdAt: { type: string, format: date-time }
+            read: { type: boolean }
+    NotificationsResponse:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Notification' } }
+        nextCursor: { type: [string, 'null'] }
+    NotificationPreferences:
+      type: object
+      required: [favorite_deadline_soon, deadline_changed, recognition_changed, task_due]
+      properties:
+        favorite_deadline_soon: { type: boolean }
+        deadline_changed: { type: boolean }
+        recognition_changed: { type: boolean }
+        task_due: { type: boolean }
+    NotificationPreferencesUpdate:
+      type: object
+      description: 只提交要修改的事件类型
+      properties:
+        favorite_deadline_soon: { type: boolean }
+        deadline_changed: { type: boolean }
+        recognition_changed: { type: boolean }
+        task_due: { type: boolean }
+    HomeCard:
+      type: object
+      required: [id, type, title, targetId, reason]
+      properties:
+        id: { type: string, description: 'competition:<id> 或 material:<id>' }
+        type: { type: string, enum: [competition, material] }
+        title: { type: string }
+        targetId: { type: string }
+        reason: { type: string }
+        status: { type: string }
+        dueDate: { type: [string, 'null'], format: date }
+        url: { type: string, format: uri }
+        fitCoverage: { type: integer }
+        fit: { type: integer, minimum: 0, maximum: 100 }
+        unknowns: { type: array, items: { type: string } }
+    HomeHotPost:
+      type: object
+      required: [id, title, content, publisher, publishedAt]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        content: { type: string }
+        publisher: { type: string }
+        publishedAt: { type: string }
+    HomeProgress:
+      type: object
+      required: [curriculumId, title, earned, inProgress, gap]
+      properties:
+        curriculumId: { type: string }
+        title: { type: string }
+        earned: { type: number }
+        inProgress: { type: number }
+        gap: { type: number }
+    Home:
+      type: object
+      required: [personalized, asOf, todos, cards, hot, progress]
+      properties:
+        personalized: { type: boolean }
+        asOf: { type: string, format: date }
+        todos: { type: array, maxItems: 12, items: { $ref: '#/components/schemas/NotificationEvent' } }
+        cards: { type: array, items: { $ref: '#/components/schemas/HomeCard' } }
+        hot: { type: array, items: { $ref: '#/components/schemas/HomeHotPost' } }
+        progress:
+          oneOf:
+            - $ref: '#/components/schemas/HomeProgress'
+            - type: 'null'
+    ManualCourse:
+      type: object
+      required: [id, name, term, credits, category, courseCode]
+      properties:
+        id: { type: string, pattern: '^manual-[A-Za-z0-9-]{1,80}$' }
+        name: { type: string, maxLength: 50 }
+        term: { type: string, pattern: '^[0-9]{4}[12]$' }
+        credits: { type: number, minimum: 0.5, maximum: 60 }
+        category: { type: string, enum: [必修, 限选, 任选, 实践] }
+        courseCode: { type: string, maxLength: 50 }
+    ManualCourseInput:
+      type: object
+      required: [name, term, credits, category]
+      properties:
+        id: { type: string, pattern: '^manual-[A-Za-z0-9-]{1,80}$', description: 省略时由服务端生成 }
+        name: { type: string, minLength: 1, maxLength: 50 }
+        term: { type: string, pattern: '^[0-9]{4}[12]$', description: 五位学期，例如 20261 }
+        credits: { type: number, minimum: 0.5, maximum: 60 }
+        category: { type: string, enum: [必修, 限选, 任选, 实践] }
+        courseCode: { type: string, maxLength: 50 }
+    ManualCourseList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/ManualCourse' } }
+    CourseDismissals:
+      type: object
+      required: [keys]
+      properties:
+        keys: { type: array, items: { type: string } }
+    CourseDismissalInput:
+      type: object
+      required: [key]
+      properties:
+        key: { type: string, minLength: 1, maxLength: 200 }
+    CoursePreferences:
+      type: object
+      required: [difficulty]
+      properties:
+        difficulty:
+          type: object
+          additionalProperties: { type: string, enum: [吃力, 正常, 轻松] }
+    CoursePreferenceUpdate:
+      type: object
+      required: [difficulty]
+      properties:
+        difficulty: { type: string, enum: ['', 吃力, 正常, 轻松], description: 空字符串表示清除偏好 }
+    ScheduleEvent:
+      type: object
+      required: [id, name, content, date, period]
+      properties:
+        id: { type: string }
+        name: { type: string, maxLength: 80 }
+        content: { type: string, maxLength: 500 }
+        date: { type: string, format: date }
+        period: { type: integer, minimum: 1, maximum: 20 }
+    ScheduleEventInput:
+      type: object
+      required: [name, date, period]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        content: { type: string, maxLength: 500 }
+        date: { type: string, format: date }
+        period: { type: integer, minimum: 1, maximum: 20 }
+    ScheduleEventList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/ScheduleEvent' } }
+    CurriculumMembership:
+      type: object
+      required: [courseId, moduleId]
+      properties:
+        courseId: { type: string }
+        moduleId: { type: string, description: 空字符串表示清除归属 }
+    MembershipList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/CurriculumMembership' } }
+    ExtracurricularCredit:
+      type: object
+      required: [id, name, pool, credits]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        pool: { type: string, enum: [required, elective] }
+        credits: { type: number }
+    ExtracurricularCreditInput:
+      type: object
+      required: [name, pool, credits]
+      properties:
+        name: { type: string, maxLength: 80 }
+        pool: { type: string, enum: [required, elective] }
+        credits: { type: number, minimum: 0.5, maximum: 20 }
+    ExtracurricularCreditList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/ExtracurricularCredit' } }
+    Recommendation:
+      type: object
+      required: [college, major, cohort, policies, historicalPolicies, generalPolicy, items]
+      properties:
+        college: { type: string }
+        major: { type: string }
+        cohort: { type: integer }
+        policies: { type: array, items: { $ref: '#/components/schemas/Policy' } }
+        historicalPolicies: { type: array, items: { $ref: '#/components/schemas/Policy' } }
+        generalPolicy: { $ref: '#/components/schemas/Policy' }
+        items: { type: array, items: { $ref: '#/components/schemas/RecognitionRule' } }
+    CompetitionLead:
+      type: object
+      required: [id, kind, title, url, description, status, reply, createdAt]
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [new, correction] }
+        title: { type: string }
+        url: { type: string, format: uri }
+        description: { type: string }
+        status: { type: string, enum: [pending, reviewing, resolved, rejected] }
+        reply: { type: string }
+        createdAt: { type: string, format: date-time }
+    CompetitionLeadInput:
+      type: object
+      required: [kind, title, url, description]
+      properties:
+        kind: { type: string, enum: [new, correction] }
+        title: { type: string, minLength: 1, maxLength: 100 }
+        url: { type: string, minLength: 1, maxLength: 1024 }
+        description: { type: string, minLength: 1, maxLength: 1000 }
+    CompetitionLeadList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/CompetitionLead' } }
+    LeadReview:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [pending, reviewing, resolved, rejected] }
+        reply: { type: string, maxLength: 500 }
+    ChatSource:
+      type: object
+      required: [title, url]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        url: { type: string }
+    AgentCourse:
+      type: object
+      required: [id, name, credits]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        term: { type: string }
+        credits: { type: number }
+    AgentCreditCategory:
+      type: object
+      required: [category, required, earned, inProgress, remaining]
+      properties:
+        category: { type: string }
+        required: { type: number }
+        earned: { type: number }
+        inProgress: { type: number }
+        remaining: { type: number }
+    AgentAcademicContext:
+      type: object
+      required: [precision]
+      properties:
+        weighted:
+          type: object
+          required: [score, credits, courses]
+          properties:
+            score: { type: [number, 'null'] }
+            credits: { type: number }
+            courses: { type: integer }
+        target: { type: number }
+        policyId: { type: string }
+        policyLabel: { type: string }
+        precision: { type: integer }
+        progress:
+          type: object
+          required: [curriculumId, version, required, earned, inProgress, remaining, categories]
+          properties:
+            curriculumId: { type: string }
+            version: { type: string }
+            required: { type: number }
+            earned: { type: number }
+            inProgress: { type: number }
+            remaining: { type: number }
+            categories: { type: array, items: { $ref: '#/components/schemas/AgentCreditCategory' } }
+        requiredAverage: { type: number }
+        inProgress: { type: array, items: { $ref: '#/components/schemas/AgentCourse' } }
+    AgentScenarioDraft:
+      type: object
+      required: [precision, weighted, credits, courses]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        policyId: { type: string }
+        precision: { type: integer }
+        weighted: { type: number }
+        credits: { type: number }
+        courses:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/AgentCourse'
+              - type: object
+                required: [expected]
+                properties:
+                  expected: { type: number }
+    AgentPlanDraft:
+      type: object
+      required: [competitionId, name, version, tasks]
+      properties:
+        competitionId: { type: string }
+        name: { type: string }
+        version: { type: integer }
+        weeklyHours: { type: number }
+        tasks: { type: array, items: { $ref: '#/components/schemas/PlanTask' } }
+    AgentHistoryTurn:
+      type: object
+      required: [message, reply, proof]
+      properties:
+        message: { type: string }
+        reply: { type: string }
+        proof: { type: string }
+    ChatRequest:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string, minLength: 1, maxLength: 2000 }
+        sessionId: { type: string, pattern: '^[A-Za-z0-9_-]{1,64}$' }
+        messageId: { type: string, pattern: '^[A-Za-z0-9_-]{1,64}$' }
+        academic: { $ref: '#/components/schemas/AgentAcademicContext' }
+        history:
+          type: array
+          maxItems: 2
+          items: { $ref: '#/components/schemas/AgentHistoryTurn' }
+    ChatAnswer:
+      type: object
+      required: [answer, sources, model, sessionId, messageId, historyProof]
+      properties:
+        answer: { type: string }
+        sources: { type: array, items: { $ref: '#/components/schemas/ChatSource' } }
+        historyProof: { type: string }
+        model: { type: string }
+        sessionId: { type: string }
+        messageId: { type: string }
+        scenarioDraft: { $ref: '#/components/schemas/AgentScenarioDraft' }
+        planDraft: { $ref: '#/components/schemas/AgentPlanDraft' }
+    ChatStreamEvent:
+      oneOf:
+        - type: object
+          required: [type, text]
+          properties:
+            type: { const: delta }
+            text: { type: string }
+        - type: object
+          required: [type]
+          properties:
+            type: { const: reset }
+        - type: object
+          required: [type, result]
+          properties:
+            type: { const: done }
+            result: { $ref: '#/components/schemas/ChatAnswer' }
+        - type: object
+          required: [type, status, code, message]
+          properties:
+            type: { const: error }
+            status: { type: integer }
+            code: { type: string }
+            message: { type: string }
+    AIChatSession:
+      type: object
+      required: [sessionId, title, turns, createdAt, updatedAt]
+      properties:
+        sessionId: { type: string }
+        title: { type: string }
+        turns: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    AIChatSessionList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/AIChatSession' } }
+    AIChatMessage:
+      type: object
+      required: [messageId, message, reply, sources, createdAt]
+      properties:
+        messageId: { type: string }
+        message: { type: string }
+        reply: { type: string }
+        sources: { type: array, items: { $ref: '#/components/schemas/ChatSource' } }
+        createdAt: { type: string, format: date-time }
+    AIChatSessionDetail:
+      type: object
+      required: [sessionId, items]
+      properties:
+        sessionId: { type: string }
+        items: { type: array, items: { $ref: '#/components/schemas/AIChatMessage' } }
+    TeamMember:
+      type: object
+      required: [id, nickname, role]
+      properties:
+        id: { type: string }
+        nickname: { type: string }
+        role: { type: string, enum: [队长, 队员] }
+    TeamTask:
+      type: object
+      required: [id, title, assigneeId, done]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        assigneeId: { type: [string, 'null'] }
+        done: { type: boolean }
+    TeamApplication:
+      type: object
+      required: [userId, nickname]
+      properties:
+        userId: { type: string }
+        nickname: { type: string }
+    Team:
+      type: object
+      required: [id, name, competitionId, intro, maxSize, neededRoles, ownerId, memberCount, mine, members, tasks, applications, checked, createdAt]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        competitionId: { type: string }
+        intro: { type: string }
+        maxSize: { type: integer, minimum: 2, maximum: 12 }
+        neededRoles: { type: array, items: { type: string } }
+        ownerId: { type: string }
+        memberCount: { type: integer }
+        mine: { type: boolean }
+        applicationStatus: { type: string, enum: [pending, accepted, rejected] }
+        members: { type: array, items: { $ref: '#/components/schemas/TeamMember' } }
+        tasks: { type: array, items: { $ref: '#/components/schemas/TeamTask' } }
+        applications: { type: array, items: { $ref: '#/components/schemas/TeamApplication' } }
+        checked:
+          type: object
+          additionalProperties: { type: boolean }
+        createdAt: { type: string, format: date-time }
+    TeamList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Team' } }
+    TeamInput:
+      type: object
+      required: [name, competitionId, intro, maxSize]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 50 }
+        competitionId: { type: string }
+        intro: { type: string, minLength: 1, maxLength: 500 }
+        maxSize: { type: integer, minimum: 2, maximum: 12 }
+        neededRoles:
+          type: array
+          maxItems: 8
+          items: { type: string, minLength: 1, maxLength: 20 }
+    TeamCreated:
+      type: object
+      required: [id]
+      properties:
+        id: { type: string }
+    TeamApplicationDecision:
+      type: object
+      required: [accept]
+      properties:
+        accept: { type: boolean }
+    TeamTaskInput:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 100 }
+        assigneeId: { type: [string, 'null'] }
+    TeamTaskUpdate:
+      type: object
+      required: [done]
+      properties:
+        done: { type: boolean }
+    TeamNodeUpdate:
+      type: object
+      required: [done]
+      properties:
+        done: { type: boolean }
+    PersonalDataExport:
+      type: object
+      required: [account, profile, records, exportedAt]
+      properties:
+        account: { $ref: '#/components/schemas/Account' }
+        profile:
+          oneOf:
+            - $ref: '#/components/schemas/ProfileResponse'
+            - type: 'null'
+        records:
+          type: object
+          additionalProperties: true
+          description: 按个人数据域分组的原始记录，键由服务端导出查询决定
+        exportedAt: { type: string, format: date-time }
+    CollegeDirectoryEntry:
+      type: object
+      required: [name, majors]
+      properties:
+        name: { type: string }
+        majors: { type: array, items: { type: string } }
+    CatalogSummary:
+      type: object
+      required: [id, status, title]
+      properties:
+        id: { type: string }
+        status: { type: string }
+        title: { type: string }
+    CatalogDraftSummary:
+      allOf:
+        - $ref: '#/components/schemas/CatalogSummary'
+        - type: object
+          required: [version]
+          properties:
+            version: { type: integer }
+    CatalogList:
+      type: object
+      required: [items, drafts]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/CatalogSummary' } }
+        drafts: { type: array, items: { $ref: '#/components/schemas/CatalogDraftSummary' } }
+    CatalogItem:
+      type: object
+      required: [id, status, payload]
+      properties:
+        id: { type: string }
+        status: { type: string }
+        payload: { type: object, additionalProperties: true }
+    CatalogReview:
+      allOf:
+        - $ref: '#/components/schemas/CatalogItem'
+        - type: object
+          required: [kind, version]
+          properties:
+            kind: { type: string, enum: [competitions, curricula, policies] }
+            version: { type: integer }
+    CatalogAudit:
+      type: object
+      required: [id, actor, kind, entityId, action, createdAt]
+      properties:
+        id: { type: integer }
+        actor: { type: string }
+        kind: { type: string }
+        entityId: { type: string }
+        action: { type: string }
+        previous: {}
+        next: {}
+        createdAt: { type: string, format: date-time }
+    CatalogAuditList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/CatalogAudit' } }
+    CatalogItemDetail:
+      type: object
+      required: [live, draft, history]
+      properties:
+        live:
+          oneOf:
+            - type: object
+              additionalProperties: true
+            - type: 'null'
+        draft:
+          oneOf:
+            - $ref: '#/components/schemas/CatalogReview'
+            - type: 'null'
+        history: { type: array, items: { $ref: '#/components/schemas/CatalogAudit' } }
+    CatalogDraftInput:
+      type: object
+      required: [payload]
+      properties:
+        payload:
+          type: object
+          additionalProperties: true
+          description: 对应 kind 的完整内容对象
+        version: { type: integer, description: 覆盖已有草稿时带上当前草稿版本 }
+    CatalogTransitionInput:
+      type: object
+      required: [version]
+      properties:
+        version: { type: integer, description: 当前内容或草稿版本 }
+        auditId: { type: integer, description: 回滚目标审核记录 id }
+    CatalogBatchInput:
+      type: object
+      required: [kind, files]
+      properties:
+        kind: { type: string, enum: [competitions, curricula, policies] }
+        files:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items: { type: object, additionalProperties: true }
+        commit: { type: boolean, description: true 时写入草稿；默认只预览 }
+        previewHash: { type: string, description: 提交时带上一轮预览返回的 previewHash }
+    CatalogPreview:
+      type: object
+      required: [id, action]
+      properties:
+        id: { type: string }
+        action: { type: string, enum: [new, update, unchanged, existing_draft] }
+        fields: { type: array, items: { type: string } }
+        college: { type: string }
+        major: { type: string }
+        cohort: { type: integer }
+    CatalogBatchResult:
+      type: object
+      required: [items, previewHash, committed]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/CatalogPreview' } }
+        previewHash: { type: string }
+        committed: { type: boolean }
     ContentCompetition:
       type: object
       required: [id, name, level, category, organizer, registrationStart, registrationEnd, eventStart, eventEnd, eligibleGrades, requirements, pastBest, prepWeeks, tags, sourceUrl, sourceCollege, crawledAt]
@@ -1591,6 +3243,12 @@ components:
                 - BINGYAN_NOT_CONNECTED
                 - BINGYAN_RATE_LIMITED
                 - BINGYAN_UNAVAILABLE
+                - AI_CONSENT_CHANGED
+                - AI_RATE_LIMITED
+                - AI_TIMEOUT
+                - AI_PROVIDER_REJECTED
+                - AI_UPSTREAM_ERROR
+                - AI_UNAVAILABLE
                 - AUTH_REQUIRED
                 - AUTH_INVALID_CREDENTIALS
                 - CURRENT_PASSWORD_INVALID
@@ -1600,6 +3258,12 @@ components:
                 - NICKNAME_TAKEN
                 - CONFLICT
                 - IMPORT_CONFLICT
+                - PLAN_CHANGED
+                - PROFILE_CANDIDATE_CONFLICT
+                - PROFILE_CHANGED
+                - PROFILE_NO_REVISION
+                - PROFILE_REQUIRED
+                - TEAM_FULL
                 - INTERNAL
             message: { type: string, description: 面向用户的中文说明 }
             details:

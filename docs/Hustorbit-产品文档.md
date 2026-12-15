@@ -175,7 +175,7 @@ RAG、向量库、LangChain 之类的编排框架。
 | 构建 | Vite 8 | 已实现 |
 | 样式 | Tailwind CSS 4 + shadcn/ui（Nova） | 已实现 |
 | 动效 | CSS（opacity / translateY）；已移除 framer-motion | 已实现 |
-| 状态与请求 | TanStack Query + Context；登录/注册使用 React Hook Form | 已实现 |
+| 状态与请求 | TanStack Query + Context；登录/注册、画像/账号、课程编辑与组队表单使用 React Hook Form | 已实现 |
 | 坐标与图形 | 纯 SVG；仅落地页首屏使用 Three.js | 已实现 |
 | 后端 | Go + Gin | 已实现 |
 | 数据库 | SQLite（`modernc.org/sqlite`） | 已实现 |

@@ -15,6 +15,7 @@ import { createServer } from 'node:http';
 const port = Number(process.env.PORT || 8080);
 const account = { id: 'acc-preview', nickname: '林同学', createdAt: new Date().toISOString() };
 let profile = {
+  version: 1,
   college: '计算机科学与技术学院',
   major: '计算机科学与技术',
   enrollmentYear: 2024,
@@ -35,7 +36,9 @@ const consent = {
   shareGrades: false,
   shareSchedule: false,
   extractProfile: false,
+  autoApplyProfile: false,
 };
+const binding = { status: 'disconnected', keyMasked: '', updatedAt: null };
 
 function json(res, status, body) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -69,7 +72,7 @@ const server = createServer(async (req, res) => {
   }
 
   if (path === '/api/v1/me') {
-    return json(res, 200, { account, profile, consent });
+    return json(res, 200, { account, roles: ['student'], profile, binding, consent, personalization: true });
   }
 
   if (path === '/api/v1/profile' && req.method === 'PUT') {

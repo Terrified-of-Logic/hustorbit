@@ -4,6 +4,8 @@
 
 Hustorbit 使用 pnpm 工作区组织 React 前端与共享规则包，Go 服务提供 JSON API，SQLite 保存内容目录和账号数据。前端在仓库根目录的 `apps/`、`packages/`，后端源码和导入数据在 `src/`。运行提交版无需拼接其他仓库。
 
+前端使用 TanStack Query 管理服务端数据；登录/注册、画像/账号、课程编辑与组队表单使用 React Hook Form + Zod resolver；支持 PWA 安装与离线静态资源缓存（API 不进入 Service Worker 缓存）。
+
 ## 代码入口
 
 | 路径 | 职责 |
@@ -103,7 +105,8 @@ go run . import-academic --dry-run ../data/academic/majors-pilot.json
 pnpm typecheck
 pnpm test
 pnpm build
+pnpm test:e2e
 (cd src/backend && go test ./... && go vet ./...)
 ```
 
-`pnpm test` 运行 [TypeScript 规则测试](../packages/rules/tests/)。Go 测试覆盖接口、导入、存储和授权等行为。真实冰岩账号和模型服务需要额外配置，验收步骤见[产品清单](../product/README.md#验收清单)。
+`pnpm test` 运行 [TypeScript 规则测试](../packages/rules/tests/) 和 Web 单元测试；`pnpm test:e2e` 会构建前端、编译真实 Go 后端并跑 Playwright 回归（见 [e2e/README.md](../e2e/README.md)）。Go 测试覆盖接口、导入、存储和授权等行为。真实冰岩账号和模型服务需要额外配置，验收步骤见[产品清单](../product/README.md#验收清单)。
