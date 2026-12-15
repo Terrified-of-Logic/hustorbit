@@ -32,6 +32,15 @@ pnpm gen:api
 pnpm check:bundle
 ```
 
+端到端回归（真实 Go 后端，不使用 mock API）：
+
+```bash
+pnpm exec playwright install chromium   # 首次；本机有 Chrome 时可用 E2E_CHANNEL=chrome
+pnpm test:e2e
+```
+
+E2E 会自动构建前端、编译后端、用临时 SQLite 导入 `src/data` 并启动独立端口，覆盖注册→Onboarding→录课→星伴降级/流式与重试→退出；细节见 [e2e/README.md](e2e/README.md)。
+
 完整产品启动方式、数据导入和部署说明见提交仓库的 `README.md`。
 
 ## 线上部署
@@ -39,7 +48,7 @@ pnpm check:bundle
 - 当前地址：<https://8.148.13.142/hustorbit/>（子路径部署，HTTPS 复用服务器现有证书）
 - 主机：`aliyun_server`（`8.148.13.142`）；systemd 服务 `hustorbit.service`，Nginx 反向代理，发布目录 `/opt/hustorbit/current`，数据库位于 `/var/lib/hustorbit/hustorbit.db`
 - 发布：产品仓库按提交生成 `/opt/hustorbit/releases/<commit>`，切换 `current` 后重启后端；详细步骤见产品仓库 `README.md` 的「当前生产部署」
-- CI：`.github/workflows/ci.yml` 在 push 和 PR 上运行 typecheck、OpenAPI 生成差异、测试、构建、体积预算与 lint；修改 `docs/openapi.yaml` 后必须运行 `pnpm gen:api` 并提交生成文件
+- CI：`.github/workflows/ci.yml` 在 push 和 PR 上运行 typecheck、OpenAPI 生成差异、测试、构建、体积预算、lint 和 `e2e` job；修改 `docs/openapi.yaml` 后必须运行 `pnpm gen:api` 并提交生成文件
 
 ## PWA 安装与验证
 

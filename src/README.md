@@ -67,7 +67,7 @@ src/
 - 登录态存 `localStorage` 的 `hustorbit.token`，启动时用 `GET /me` 恢复。
 - API 请求集中在 `apps/web/src/app/api.ts`，错误统一映射成中文提示。
 - 服务端数据用 TanStack Query 缓存，按路由挂载 Provider；写操作后按资源失效缓存。
-- 登录/注册表单使用 React Hook Form，字段校验复用 `pages/auth-validation.ts` 的 Zod 规则；其余表单仍是受控表单。
+- 登录/注册、画像/账号、课程编辑与组队表单使用 React Hook Form + Zod resolver；Bingyan Key、场景/计划/线索/运营等小表单仍是受控表单。
 - 页面使用 `PageHeader`、`SectionCard`、`StateBanner`、`EmptyState` 等骨架组件。
 - 落地页首屏是 Three.js 星轨场景；工作区保持暖纸表面，不铺暗色。
 - `prefers-reduced-motion` 下关闭持续动画。
@@ -103,6 +103,7 @@ pnpm test
 pnpm typecheck
 pnpm lint
 pnpm check:bundle
+pnpm test:e2e
 ```
 
 ```bash
