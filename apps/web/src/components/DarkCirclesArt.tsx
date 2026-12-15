@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { useReducedMotion } from '@/app/use-reduced-motion';
 
 /** 参考画作取样色：只做颜色事件，不进 :root，不参与语义。坐标沿用 900×1052 的画布比例。 */
 const ART = {
@@ -118,9 +119,10 @@ export function DarkCirclesArt({ className, seed = 'hustorbit' }: { className?: 
   const all = useMemo(() => [...WASHES, ...DISCS], []);
   const svgRef = useRef<SVGSVGElement>(null);
   const groups = useRef<Array<SVGGElement | null>>([]);
+  const reducedMotion = useReducedMotion();
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || reducedMotion) return;
     const host = svgRef.current?.closest('.dashboard-hero') as HTMLElement | null;
     let hovered = false;
     const enter = () => { hovered = true; };
@@ -172,7 +174,7 @@ export function DarkCirclesArt({ className, seed = 'hustorbit' }: { className?: 
       host?.removeEventListener('mouseenter', enter);
       host?.removeEventListener('mouseleave', leave);
     };
-  }, [orbits]);
+  }, [orbits, reducedMotion]);
 
   /** 用两层同心圆模拟泛光；比 feGaussianBlur 便宜，逐帧不糊容器。 */
   function discShape(item: Disc) {

@@ -1,6 +1,7 @@
 import { InstallApp } from '@/components/InstallApp';
 import { useEffect, useRef, useState, type ReactNode, type CSSProperties, type MouseEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { prefersReducedMotion } from '@/app/use-reduced-motion';
 import heroGrain from '@/assets/hero-grain.png';
 import logoCream from '@/assets/logo-cream.svg';
 import './LandingHero.css';
@@ -31,6 +32,10 @@ export function LandingHero({ children }: { children: ReactNode }) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
     event.preventDefault();
     if (leaving) return;
+    if (prefersReducedMotion()) {
+      navigate('/auth');
+      return;
+    }
     setLeaving(true);
 
     leaveTimer.current = window.setTimeout(() => navigate('/auth'), LEAVE_MS);
@@ -74,7 +79,7 @@ export function LandingHero({ children }: { children: ReactNode }) {
                   <a className="cta cta-secondary" href="#blocks" onClick={(event) => {
                     event.preventDefault();
                     document.getElementById('blocks')?.scrollIntoView({
-                      behavior: 'smooth',
+                      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
                       block: 'start',
                     });
                   }}>

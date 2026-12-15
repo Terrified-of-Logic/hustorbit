@@ -5,6 +5,7 @@ import { PRESET_QUESTIONS } from '@hustorbit/rules';
 import { useAgentChat } from '@/app/agent-chat';
 import { useAgentContext } from '@/app/chat-context';
 import { useApp } from '@/app/store';
+import { prefersReducedMotion } from '@/app/use-reduced-motion';
 import { PlanDraftCard, ScenarioDraftCard } from './AgentDrafts';
 import { Button } from '@/components/ui/button';
 import { DialogClose } from '@/components/ui/dialog';
@@ -44,7 +45,7 @@ export function ChatPanel({ modal = false, onExpand, page = false, pageActions, 
   const initialTop = useRef<number | undefined>(undefined);
   useLayoutEffect(() => {
     const form = composer.current?.form;
-    if (welcome || !form || initialTop.current === undefined) return;
+    if (welcome || !form || initialTop.current === undefined || prefersReducedMotion()) return;
     const offset = initialTop.current - form.getBoundingClientRect().top;
     initialTop.current = undefined;
     form.animate?.([{ transform: `translateY(${offset}px)` }, { transform: 'none' }],

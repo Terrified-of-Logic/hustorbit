@@ -1086,9 +1086,11 @@ input[type='checkbox']:focus-visible {
   background: var(--brand-deep);
 }
 
-.chat-writing .chat-markdown > :last-child::after,
-.chat-writing .chat-markdown > :last-child > li:last-child::after {
-  animation: chat-pulse 0.8s ease-in-out infinite alternate;
+@media (prefers-reduced-motion: no-preference) {
+  .chat-writing .chat-markdown > :last-child::after,
+  .chat-writing .chat-markdown > :last-child > li:last-child::after {
+    animation: chat-pulse 0.8s ease-in-out infinite alternate;
+  }
 }
 
 @keyframes chat-pulse { to { opacity: 0.3; } }
@@ -2424,4 +2426,36 @@ html.chat-locked body {
   height: 40px;
   padding: 8px;
   stroke-width: 1.5;
+}
+
+/* 减少动效：CSS 动画与过渡压到瞬时；Web Animations、canvas 和指针插画在 JS 侧读取同一媒体查询。 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .fade-rise,
+  .reveal-enter {
+    animation: none !important;
+  }
+
+  .control-button:active:not(:disabled),
+  [data-slot='button']:active:not(:disabled),
+  .dashboard-panel:not(.chat-panel):hover,
+  .chat-teaser:hover,
+  .dashboard-metric:hover,
+  .dashboard-metric-square:hover {
+    transform: none;
+  }
+
+  .search-select-menu[data-open='false'] {
+    display: none;
+  }
 }
