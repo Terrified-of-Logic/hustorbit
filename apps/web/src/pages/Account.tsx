@@ -9,7 +9,8 @@ import { useApp, useProfile, useSettings } from '@/app/store';
 import { DisclosureSummary, PageHeader, SectionCard } from '@/components/common';
 import { FieldSelect } from '@/components/FieldSelect';
 import { ProfileAISummary, ProfileExtractionSettings } from '@/components/ProfileExtractionSettings';
-import { ProfileFields, gradeOf, profileDraft, profileDraftComplete, toProfile, type ProfileDraft } from '@/components/ProfileFields';
+import { ProfileFields } from '@/components/ProfileFields';
+import { applyProfileServerErrors, focusFirstProfileError, gradeOf, profileDraft, toProfile, useProfileForm } from '@/components/profile-form';
 import { BingyanStatus } from '@/components/BingyanStatus';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -41,8 +42,10 @@ export function AccountPage() {
   const { hash } = useLocation();
 
   const [tab, setTab] = useState<Tab>(() => TAB_BY_HASH[hash] ?? 'profile');
-  const [draft, setDraft] = useState<ProfileDraft | null>(null);
-  const draftBase = useRef<ProfileDraft | null>(null);
+  const { form, baseline, resetTo } = useProfileForm(record);
+  const { handleSubmit, watch, formState: { isDirty } } = form;
+  const values = watch();
+  const formRef = useRef<HTMLFormElement>(null);
   const [targetDraft, setTargetDraft] = useState<number | null>(null);
   const [saved, setSaved] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
@@ -61,15 +64,49 @@ export function AccountPage() {
     document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [hash]);
 
-  const editProfile = (value: ProfileDraft) => {
-    draftBase.current ??= profileDraft(record);
-    setDraft(value);
+  // 资料表单只在没有未保存修改时跟随 record（保存、取消、外部更新）；有修改时保留用户输入，
+  // 基线由 React Hook Form 的 defaultValues 保持，提交时按基线算变更字段。
+  useEffect(() => {
+    if (isDirty) return;
+    resetTo(profileDraft(record));
+  }, [record, isDirty, resetTo]);
+
+  useEffect(() => {
+    if (isDirty) setSaved(false);
+  }, [isDirty]);
+
+  const submitProfile = handleSubmit(async (submitted) => {
+    if (busy || !isDirty) return;
+    setProfileError(null);
+    setSaved(false);
+    try {
+      const initial = toProfile(baseline.current);
+      const next = toProfile(submitted);
+      const changed = Object.entries(next).filter(([key, value]) =>
+        JSON.stringify(initial[key as keyof typeof initial]) !== JSON.stringify(value));
+      if (changed.length) {
+        const savedRecord = await saveProfile(Object.fromEntries(changed) as Partial<ProfileInput>);
+        resetTo(savedRecord ? profileDraft(savedRecord) : submitted);
+      } else {
+        resetTo(profileDraft(record));
+      }
+      setSaved(true);
+    } catch (cause) {
+      if (applyProfileServerErrors(form, cause, formRef.current)) return;
+      setProfileError(describeError(cause));
+    }
+  }, (errors) => {
+    focusFirstProfileError(formRef.current, errors);
+  });
+
+  const cancelProfile = () => {
+    resetTo(profileDraft(record));
+    setProfileError(null);
     setSaved(false);
   };
-  const closeDraft = () => {
-    draftBase.current = null;
-    setDraft(null);
-  };
+
+  const accountGrade = isDirty ? gradeOf(values.enrollmentYear) || '—' : record?.grade;
+  const accountCohort = (isDirty ? values.targetCohort : record?.targetCohort) || '—';
 
   return (
     <div className="space-y-6">
@@ -90,7 +127,7 @@ export function AccountPage() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
                   <div><dt className="meta-zh">昵称</dt><dd>{account?.nickname}</dd></div>
-                  <div><dt className="meta-zh">年级与届别</dt><dd>{draft ? gradeOf(draft.enrollmentYear) || '—' : record?.grade} {(draft ? draft.targetCohort : record?.targetCohort) || '—'} 届</dd></div>
+                  <div><dt className="meta-zh">年级与届别</dt><dd>{accountGrade} {accountCohort} 届</dd></div>
                 </dl>
                 <Button
                   variant="outline"
@@ -109,27 +146,15 @@ export function AccountPage() {
             <ProfileAISummary />
           </div>
           <div id="edit-profile" className="min-w-0 scroll-mt-20 lg:col-start-2 lg:row-span-2 lg:row-start-1"><SectionCard title="个人资料">
-            <form id="account-profile" className="space-y-4" onSubmit={async (event) => {
-              event.preventDefault();
-              if (!draft || !draftBase.current) return;
-              setProfileError(null);
-              try {
-                const initial = toProfile(draftBase.current);
-                const changed = Object.entries(toProfile(draft)).filter(([key, value]) =>
-                  JSON.stringify(initial[key as keyof typeof initial]) !== JSON.stringify(value));
-                if (changed.length) await saveProfile(Object.fromEntries(changed) as Partial<ProfileInput>);
-                closeDraft();
-                setSaved(true);
-              } catch (cause) { setProfileError(describeError(cause)); }
-            }}>
-              <ProfileFields value={draft ?? profileDraft(record)} onChange={editProfile} />
+            <form id="account-profile" ref={formRef} noValidate className="space-y-4" onSubmit={submitProfile}>
+              <ProfileFields form={form} />
               {/* 保存/取消贴着字段末尾，错误也在同一处；之前在卡片头，失败信息落在屏幕外。 */}
               <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
-                <Button type="submit" disabled={busy || !draft || !profileDraftComplete(draft)}>{busy ? '保存中…' : '保存资料'}</Button>
-                {draft ? <Button type="button" variant="outline" disabled={busy} onClick={() => { closeDraft(); setProfileError(null); }}>取消</Button> : null}
+                <Button type="submit" disabled={busy || !isDirty}>{busy ? '保存中…' : '保存资料'}</Button>
+                {isDirty ? <Button type="button" variant="outline" disabled={busy} onClick={cancelProfile}>取消</Button> : null}
                 {profileError ? <p role="alert" className="text-sm text-destructive">{profileError}</p>
                   : saved ? <p role="status" className="text-sm text-muted-foreground">已保存</p>
-                    : draft ? <p className="text-sm text-muted-foreground">有未保存的修改</p> : null}
+                    : isDirty ? <p className="text-sm text-muted-foreground">有未保存的修改</p> : null}
               </div>
             </form>
             {record ? <details className="mt-4 space-y-2 border-t border-line pt-4">
@@ -138,7 +163,7 @@ export function AccountPage() {
                 <FieldSelect className="w-auto min-w-40" label="要恢复的偏好" value={revertField}
                   onChange={(next) => { setRevertField(next); setRevertMessage(''); }}
                   options={Object.entries(REVERT_FIELDS).map(([value, label]) => ({ value, label }))} />
-                <Button size="sm" variant="outline" disabled={busy || draft !== null || targetDraft !== null} onClick={async () => {
+                <Button size="sm" variant="outline" disabled={busy || isDirty || targetDraft !== null} onClick={async () => {
                   setRevertMessage('');
                   try { await revertPreference(revertField); setRevertMessage('已恢复上一个值'); }
                   catch (cause) { setRevertMessage(describeError(cause)); }
@@ -232,7 +257,7 @@ export function AccountPage() {
               {consentError ? <li role="alert" className="py-3 text-sm text-destructive">{consentError}</li> : null}
             </ul>
           </SectionCard>
-          <ProfileExtractionSettings hasUnsavedEdits={draft !== null || targetDraft !== null} />
+          <ProfileExtractionSettings hasUnsavedEdits={isDirty || targetDraft !== null} />
         </TabsContent>
 
         <TabsContent value="data" className="max-w-3xl">

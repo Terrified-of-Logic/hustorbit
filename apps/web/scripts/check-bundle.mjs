@@ -52,8 +52,9 @@ const checks = [
   { label: '工作台首页首屏 JS', prefix: 'Home-', maxGzip: 210 },
   { label: '登录页首屏 JS', prefix: 'Auth-', maxGzip: 215 },
   { label: '星伴页首屏 JS', prefix: 'ChatPage-', maxGzip: 205 },
-  { label: '个人设置首屏 JS', prefix: 'Account-', maxGzip: 210 },
-  { label: 'Onboarding 首屏 JS', prefix: 'Onboarding-', maxGzip: 205 },
+  // 画像/账号与 Onboarding 需要加载 RHF + Zod resolver（2026-12-15 表单迁移）。
+  { label: '个人设置首屏 JS', prefix: 'Account-', maxGzip: 240 },
+  { label: 'Onboarding 首屏 JS', prefix: 'Onboarding-', maxGzip: 230 },
   { label: 'ChatMarkdown 延迟 chunk', prefix: 'ChatMarkdown-', maxGzip: 150, only: true },
   { label: 'ChatMarkdownMath 延迟 chunk', prefix: 'ChatMarkdownMath-', maxGzip: 110, only: true },
 ];
