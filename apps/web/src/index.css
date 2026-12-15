@@ -2468,14 +2468,6 @@ html.chat-locked body {
 }
 
 /* ---------- 工作区表面：同一语义组共用一个连续面，组间留白 ---------- */
-/* 桌面工作区统一落在暖纸上；装饰画留给公开落地页与登录页。 */
-.site-canvas:has(.workspace-main):not(.workspace-canvas-chat) {
-  background: var(--card-warm);
-}
-.site-canvas:has(.workspace-main):not(.workspace-canvas-chat) > .site-art {
-  display: none;
-}
-
 .section-group {
   min-width: 0;
   background: var(--card);
