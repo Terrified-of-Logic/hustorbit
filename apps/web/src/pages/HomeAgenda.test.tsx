@@ -67,7 +67,7 @@ it('桌面端共用同一组关注项，默认显示前四条并可展开全部'
   expect(screen.getByText('当前加权')).toBeVisible();
   expect(screen.getByText('87.00')).toBeVisible();
   expect(screen.getByText('差 2.00 分')).toBeVisible();
-  const region = screen.getByRole('heading', { name: '值得关注' }).closest('section');
+  const region = screen.getByText('值得关注').closest<HTMLElement>('[data-slot="card"]');
   if (!region) throw new Error('缺少值得关注区域');
   expect(within(region).getAllByRole('listitem')).toHaveLength(4);
   expect(within(region).getByText('数学竞赛时间调整')).toBeVisible();

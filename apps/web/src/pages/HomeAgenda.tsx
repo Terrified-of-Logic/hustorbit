@@ -1,6 +1,6 @@
 import { Expandable } from '@/components/Expandable';
 import { useState, type ReactNode } from 'react';
-import { ArrowRight, ChevronRight, Sparkles } from 'lucide-react';
+import { ArrowRight, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router';
 import { diffDays, type CourseRecord } from '@hustorbit/rules';
 import type { HomeCard, HomeTodo } from '@/app/api';
@@ -184,11 +184,7 @@ export function HomeOverviewDesktop({ courses, loading, failed, connected, weigh
   earned, inProgress, open, composite }: Props) {
   const gap = weighted === null ? null : Number((target - weighted).toFixed(precision));
   const newUser = !courses.some(course => !course.assumed) && !failed && !loading;
-  return <DashboardPanel title="学业概览" accent="home" className="dashboard-overview"
-    icon={<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className="shrink-0">
-      <path d="M5 0.2 6.35 3.55 9.9 3.8 7.15 6.1 8 9.55 5 7.7 2 9.55 2.85 6.1 0.1 3.8 3.65 3.55 Z"
-        fill="var(--home)" />
-    </svg>}
+  return <DashboardPanel title="学业概览" accent="academic" className="dashboard-overview"
     action={<DashboardLink to="/app/academic">{newUser ? '学业分析' : '加权推演'}</DashboardLink>}>
     <div className="dashboard-overview-content">
       <div className={weighted === null ? 'dashboard-academic-figures dashboard-academic-single' : 'dashboard-academic-figures'} aria-busy={loading}>
@@ -235,8 +231,7 @@ export function HomeWatchlistDesktop({ today, courses, todos, competitions, hide
   const [expanded, setExpanded] = useState(false);
   const items = buildAgendaItems(today, courses, todos, competitions);
   const hasMore = items.length > DESKTOP_AGENDA_PREVIEW;
-  return items.length ? <DashboardPanel title="值得关注" accent="star" className="home-agenda"
-      icon={<Sparkles aria-hidden className="size-4" style={{ color: 'var(--warning-ink)' }} />}
+  return items.length ? <DashboardPanel title="值得关注" accent="brand" className="home-agenda"
       action={hasMore ? <button type="button" className="home-agenda-toggle" aria-expanded={expanded}
         onClick={() => setExpanded(value => !value)}>
         {expanded ? '收起' : `全部 ${items.length} 条`}

@@ -2568,9 +2568,6 @@ html.chat-locked body {
   letter-spacing: normal;
 }
 
-.home-agenda .dashboard-panel-body {
-  padding-block: 4px;
-}
 .home-agenda-list {
   display: flex;
   min-width: 0;
@@ -2674,9 +2671,21 @@ html.chat-locked body {
 .chat-panel-preview {
   min-height: 0;
   height: 340px;
+  padding-block: 20px;
+  gap: 20px;
+  border-top: 2px solid var(--panel-accent);
+}
+.chat-panel-preview .dashboard-panel-header {
+  padding: 0 24px;
+  border-bottom: 0;
+  background: transparent;
+}
+.chat-panel-preview .dashboard-panel-header h2 {
+  font-size: 20px;
+  line-height: 28px;
 }
 .chat-panel-preview .chat-panel-content {
-  padding: 12px 20px;
+  padding: 0 24px;
 }
 .chat-panel-preview .chat-transcript button {
   max-width: 100%;
