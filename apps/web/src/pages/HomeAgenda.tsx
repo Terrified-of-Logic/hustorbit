@@ -179,60 +179,63 @@ function DesktopAgendaRow({ item, hideButton }: {
   </li>;
 }
 
-/** 桌面首页与移动端共用同一套内容：学业概览、指标、值得关注（同样的排序与来源）。 */
-export function HomeAgendaDesktop({ today, courses, todos, competitions, hideButton, loading, failed,
-  connected, weighted, target, precision, earned, inProgress, open, composite }: Props) {
-  const [expanded, setExpanded] = useState(false);
-  const items = buildAgendaItems(today, courses, todos, competitions);
+/** 桌面学业概览：与移动端共用加权/指标口径，用桌面横向数字条呈现。 */
+export function HomeOverviewDesktop({ courses, loading, failed, connected, weighted, target, precision,
+  earned, inProgress, open, composite }: Props) {
   const gap = weighted === null ? null : Number((target - weighted).toFixed(precision));
   const newUser = !courses.some(course => !course.assumed) && !failed && !loading;
-  const hasMore = items.length > DESKTOP_AGENDA_PREVIEW;
-  return <>
-    <DashboardPanel title="学业概览" accent="home" className="dashboard-overview"
-      icon={<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className="shrink-0">
-        <path d="M5 0.2 6.35 3.55 9.9 3.8 7.15 6.1 8 9.55 5 7.7 2 9.55 2.85 6.1 0.1 3.8 3.65 3.55 Z"
-          fill="var(--home)" />
-      </svg>}
-      action={<DashboardLink to="/app/academic">{newUser ? '学业分析' : '加权推演'}</DashboardLink>}>
-      <div className="dashboard-overview-content">
-        <div className={weighted === null ? 'dashboard-academic-figures dashboard-academic-single' : 'dashboard-academic-figures'} aria-busy={loading}>
-          {weighted !== null ? <>
-            <div className="dashboard-figure">
-              <p className="dashboard-figure-label">当前加权</p>
-              <p className="dashboard-figure-value">{score(weighted, precision)}</p>
-            </div>
-            <div className="dashboard-figure">
-              <p className="dashboard-figure-label">目标加权</p>
-              <p className="dashboard-figure-value">{score(target, precision)}</p>
-            </div>
-            {gap !== null ? <div className="dashboard-figure-summary">
-              <span className={gap > 0 ? 'text-warning-ink' : 'text-success-ink'}>
-                {gap > 0 ? `差 ${score(gap, precision)} 分` : '已达标'}
-              </span>
-              {composite ? <DashboardLink to="/app/recommendation">综合估分 {composite.total.toFixed(2)}</DashboardLink> : null}
-            </div> : null}
-          </> : <>
-            <div className="dashboard-figure">
-              <p className="dashboard-figure-label">目标加权</p>
-              <p className="dashboard-figure-value">{score(target, precision)}</p>
-            </div>
-            {!failed && !loading ? <div className="dashboard-figure-actions">
-              <DashboardLink to="/app/courses/completed?add=new">录入成绩</DashboardLink>
-            </div> : null}
-          </>}
-          {newUser ? <div className="dashboard-figure-actions">
-            <DashboardLink to="/app/courses?add=new">添加课程</DashboardLink>
-            {!connected ? <DashboardLink to="/app/courses?tab=sync">连接冰岩</DashboardLink> : null}
+  return <DashboardPanel title="学业概览" accent="home" className="dashboard-overview"
+    icon={<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className="shrink-0">
+      <path d="M5 0.2 6.35 3.55 9.9 3.8 7.15 6.1 8 9.55 5 7.7 2 9.55 2.85 6.1 0.1 3.8 3.65 3.55 Z"
+        fill="var(--home)" />
+    </svg>}
+    action={<DashboardLink to="/app/academic">{newUser ? '学业分析' : '加权推演'}</DashboardLink>}>
+    <div className="dashboard-overview-content">
+      <div className={weighted === null ? 'dashboard-academic-figures dashboard-academic-single' : 'dashboard-academic-figures'} aria-busy={loading}>
+        {weighted !== null ? <>
+          <div className="dashboard-figure">
+            <p className="dashboard-figure-label">当前加权</p>
+            <p className="dashboard-figure-value">{score(weighted, precision)}</p>
+          </div>
+          <div className="dashboard-figure">
+            <p className="dashboard-figure-label">目标加权</p>
+            <p className="dashboard-figure-value">{score(target, precision)}</p>
+          </div>
+          {gap !== null ? <div className="dashboard-figure-summary">
+            <span className={gap > 0 ? 'text-warning-ink' : 'text-success-ink'}>
+              {gap > 0 ? `差 ${score(gap, precision)} 分` : '已达标'}
+            </span>
+            {composite ? <DashboardLink to="/app/recommendation">综合估分 {composite.total.toFixed(2)}</DashboardLink> : null}
           </div> : null}
-        </div>
-        <div className="dashboard-stat-strip">
-          <DashboardMetric label="在修课程" value={loading || failed ? '—' : inProgress} to="/app/courses" accent="course" />
-          <DashboardMetric label="已修学分" value={earned ?? '—'} to="/app/academic/curriculum" accent="academic" />
-          <DashboardMetric label="可报比赛" value={open ?? '—'} to="/app/competitions?view=all#open" accent="competition" />
-        </div>
+        </> : <>
+          <div className="dashboard-figure">
+            <p className="dashboard-figure-label">目标加权</p>
+            <p className="dashboard-figure-value">{score(target, precision)}</p>
+          </div>
+          {!failed && !loading ? <div className="dashboard-figure-actions">
+            <DashboardLink to="/app/courses/completed?add=new">录入成绩</DashboardLink>
+          </div> : null}
+        </>}
+        {newUser ? <div className="dashboard-figure-actions">
+          <DashboardLink to="/app/courses?add=new">添加课程</DashboardLink>
+          {!connected ? <DashboardLink to="/app/courses?tab=sync">连接冰岩</DashboardLink> : null}
+        </div> : null}
       </div>
-    </DashboardPanel>
-    {items.length ? <DashboardPanel title="值得关注" accent="star" className="home-agenda"
+      <div className="dashboard-stat-strip">
+        <DashboardMetric label="在修课程" value={loading || failed ? '—' : inProgress} to="/app/courses" accent="course" />
+        <DashboardMetric label="已修学分" value={earned ?? '—'} to="/app/academic/curriculum" accent="academic" />
+        <DashboardMetric label="可报比赛" value={open ?? '—'} to="/app/competitions?view=all#open" accent="competition" />
+      </div>
+    </div>
+  </DashboardPanel>;
+}
+
+/** 桌面“值得关注”列表：与移动端共用 agendaItems 的来源、排序和去重。 */
+export function HomeWatchlistDesktop({ today, courses, todos, competitions, hideButton }: Props) {
+  const [expanded, setExpanded] = useState(false);
+  const items = buildAgendaItems(today, courses, todos, competitions);
+  const hasMore = items.length > DESKTOP_AGENDA_PREVIEW;
+  return items.length ? <DashboardPanel title="值得关注" accent="star" className="home-agenda"
       icon={<Sparkles aria-hidden className="size-4" style={{ color: 'var(--warning-ink)' }} />}
       action={hasMore ? <button type="button" className="home-agenda-toggle" aria-expanded={expanded}
         onClick={() => setExpanded(value => !value)}>
@@ -247,6 +250,13 @@ export function HomeAgendaDesktop({ today, courses, todos, competitions, hideBut
           {items.slice(DESKTOP_AGENDA_PREVIEW).map(item => <DesktopAgendaRow key={item.id} item={item} hideButton={hideButton} />)}
         </ul>
       </Expandable> : null}
-    </DashboardPanel> : null}
+    </DashboardPanel> : null;
+}
+
+/** 兼容同一个面板里同时展示概览与关注项的场景（如测试或桌面整体预览）。 */
+export function HomeAgendaDesktop(props: Props) {
+  return <>
+    <HomeOverviewDesktop {...props} />
+    <HomeWatchlistDesktop {...props} />
   </>;
 }

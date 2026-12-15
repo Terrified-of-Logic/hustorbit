@@ -2657,3 +2657,30 @@ html.chat-locked body {
   min-width: 0;
   flex-direction: column;
 }
+
+.home-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(19rem, 1fr);
+  align-items: start;
+  gap: var(--space-group);
+}
+.home-primary,
+.home-rail {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: var(--space-group);
+}
+.chat-panel-preview {
+  min-height: 0;
+  height: 340px;
+}
+.chat-panel-preview .chat-panel-content {
+  padding: 12px 20px;
+}
+.chat-panel-preview .chat-transcript button {
+  max-width: 100%;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
