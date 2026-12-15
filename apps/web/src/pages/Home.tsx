@@ -11,7 +11,7 @@ import { useResource } from '@/app/resources';
 import { useApp, useData, useProfile, semesterOfEnrollment } from '@/app/store';
 import { readParticipated } from '@/app/participated';
 import { ChatPanel } from '@/components/ChatPanel';
-import { DashboardLink, DashboardMetric, DashboardPanel } from '@/components/Dashboard';
+import { DashboardHero, DashboardLink, DashboardMetric, DashboardPanel } from '@/components/Dashboard';
 import { StateBanner } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { score, shortDate } from '@/lib/format';
@@ -209,14 +209,15 @@ export function HomePage() {
 
   return (
     <div className="home-desktop space-y-6">
-      <header className="dashboard-greeting">
-        <div className="dashboard-greeting-copy">
-          <p className="dashboard-greeting-date"><span>{workday.format(now)}</span><span>{weekdayName.format(now)}</span></p>
-          <h1>{title}</h1>
-          {context.length ? <p className="dashboard-greeting-context">{context.map((item) => <span key={item}>{item}</span>)}</p> : null}
-        </div>
-        <GreetingOrbit className="dashboard-greeting-orbit" />
-      </header>
+      <DashboardHero
+        eyebrow={<>
+          <span>{workday.format(now)}</span>
+          <span>{weekdayName.format(now)}</span>
+        </>}
+        title={title}
+        seed={account?.nickname}
+        context={context}
+      />
 
       {notices}
 

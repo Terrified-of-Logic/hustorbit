@@ -2494,54 +2494,7 @@ html.chat-locked body {
   border-top: 1px solid color-mix(in srgb, var(--line) 36%, transparent);
 }
 
-/* ---------- 桌面首页：纸面问候 + 学业概览 + 主列 / 右栏 ---------- */
-.dashboard-greeting {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  overflow: hidden;
-  padding-block: 4px 20px;
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 42%, transparent);
-}
-.dashboard-greeting-copy {
-  position: relative;
-  z-index: 1;
-  min-width: 0;
-}
-.dashboard-greeting-date {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  color: var(--ink-2);
-  font-size: 14px;
-  line-height: 1.5;
-}
-.dashboard-greeting h1 {
-  margin-top: 8px;
-  font-size: clamp(30px, 3.4vw, 40px);
-  font-weight: 540;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-}
-.dashboard-greeting-context {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin-top: 8px;
-  color: var(--ink-2);
-  font-size: 14px;
-  line-height: 1.5;
-}
-.dashboard-greeting-orbit {
-  flex: none;
-  width: 180px;
-  max-height: 130px;
-  margin-right: 12px;
-}
-
+/* ---------- 桌面首页：学业概览 + 主列 / 右栏 ---------- */
 .dashboard-overview-content {
   display: grid;
   grid-template-columns: minmax(10rem, 0.8fr) minmax(0, 1.6fr);
