@@ -3,7 +3,7 @@
   display: grid;
   grid-template-columns: minmax(12.5rem, 14rem) minmax(0, 1fr);
   align-items: start;
-  gap: var(--space-group);
+  gap: var(--card-gap-y) var(--card-gap-x);
 }
 
 .settings-rail {

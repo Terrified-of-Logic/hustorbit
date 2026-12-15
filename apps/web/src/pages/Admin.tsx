@@ -203,18 +203,20 @@ export function AdminPage() {
         {dateTime(item.createdAt)} {item.actor} {actions[item.action] ?? item.action} {item.entityId}
       </li>)}
     </ul></SectionCard> : <>
-      <CatalogUpdates key={kind} kind={kind} onStage={list.reload} />
-      <div className={id !== undefined ? "workspace-split workspace-split-reverse" : undefined}>
-        <SectionCard title={kinds[kind]} actions={<Button size="sm" onClick={() => setID('')}>新增草稿</Button>}>
-          <Input aria-label="搜索内容" value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="按名称或 ID 搜索" />
-          <ul className="mt-2 max-h-72 divide-y overflow-auto">
-            {[...visible(list.data?.drafts ?? []), ...visible(list.data?.items ?? [])].map((item, index) => <li key={`${item.id}:${index}`} className="flex items-center justify-between gap-2 py-2 text-sm">
-              <span className="min-w-0 break-words">{item.title} {states[item.status] ?? item.status}</span>
-              <Button size="sm" variant="outline" onClick={() => setID(item.id)}>查看内容</Button>
-            </li>)}
-          </ul>
-        </SectionCard>
-        {id !== undefined ? <CatalogEditor key={`${kind}:${id}`} kind={kind} id={id} onChange={list.reload} /> : null}
+      <div className="space-y-4">
+        <CatalogUpdates key={kind} kind={kind} onStage={list.reload} />
+        <div className={id !== undefined ? "workspace-split workspace-split-reverse" : undefined}>
+          <SectionCard title={kinds[kind]} actions={<Button size="sm" onClick={() => setID('')}>新增草稿</Button>}>
+            <Input aria-label="搜索内容" value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="按名称或 ID 搜索" />
+            <ul className="mt-2 max-h-72 divide-y overflow-auto">
+              {[...visible(list.data?.drafts ?? []), ...visible(list.data?.items ?? [])].map((item, index) => <li key={`${item.id}:${index}`} className="flex items-center justify-between gap-2 py-2 text-sm">
+                <span className="min-w-0 break-words">{item.title} {states[item.status] ?? item.status}</span>
+                <Button size="sm" variant="outline" onClick={() => setID(item.id)}>查看内容</Button>
+              </li>)}
+            </ul>
+          </SectionCard>
+          {id !== undefined ? <CatalogEditor key={`${kind}:${id}`} kind={kind} id={id} onChange={list.reload} /> : null}
+        </div>
       </div>
     </>}
   </div>;

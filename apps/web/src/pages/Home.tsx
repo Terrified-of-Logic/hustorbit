@@ -235,38 +235,40 @@ export function HomePage() {
       {courseError ? <StateBanner kind="error" title="课程读取失败" description={courseError}
         action={<Button size="sm" onClick={() => { feed.reload(); grades.reload(); draftCourses.reload(); }}>重试</Button>} /> : null}
 
-      <HomeOverviewDesktop {...agendaProps} />
+      <div className="home-cards">
+        <HomeOverviewDesktop {...agendaProps} />
 
-      <div className="home-layout">
-        <div className="home-primary">
-          <HomeWatchlistDesktop {...agendaProps} />
-          <ChatPanel className="chat-panel-preview" onExpand={() => navigate('/app/chat')} />
+        <div className="home-layout">
+          <div className="home-primary">
+            <HomeWatchlistDesktop {...agendaProps} />
+            <ChatPanel className="chat-panel-preview" onExpand={() => navigate('/app/chat')} />
+          </div>
+
+          <aside className="home-rail" aria-label="学习资源、学业进度与推荐比赛">
+            {materials ? <DashboardPanel title="学习资源" accent="course"
+              action={<DashboardLink to="/app/courses">全部课程</DashboardLink>}>
+              {materials}
+            </DashboardPanel> : null}
+            <AcademicProgress progress={home.data?.progress ?? null} loading={home.loading && !home.data} weighted={weighted.weighted} />
+            <DashboardPanel title={home.data?.personalized ? '推荐比赛' : '可报名比赛'} accent="competition"
+              action={<DashboardLink to="/app/competitions?view=all">全部比赛</DashboardLink>}>
+              {home.loading && !home.data ? <p role="status" className="text-sm text-ink-2">正在读取比赛…</p> : null}
+              {home.data && !competitions.length ? <p className="text-sm text-ink-2">暂无可报名的加分相关赛事</p> : null}
+              {competitions.length ? <ul className="dashboard-list">{competitions.map((card) => (
+                <li key={card.id} className="dashboard-row">
+                  <div className="min-w-0">
+                    <Link className="font-medium hover:underline" to={`/app/competitions?detail=${encodeURIComponent(card.targetId)}`}>{card.title}</Link>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {card.dueDate ? <span className="text-ink-2">{shortDate(card.dueDate)} 截止</span> : null}
+                    {hideButton(card)}
+                  </div>
+                </li>
+              ))}</ul> : null}
+              {restorePanel}
+            </DashboardPanel>
+          </aside>
         </div>
-
-        <aside className="home-rail" aria-label="学习资源、学业进度与推荐比赛">
-          {materials ? <DashboardPanel title="学习资源" accent="course"
-            action={<DashboardLink to="/app/courses">全部课程</DashboardLink>}>
-            {materials}
-          </DashboardPanel> : null}
-          <AcademicProgress progress={home.data?.progress ?? null} loading={home.loading && !home.data} weighted={weighted.weighted} />
-          <DashboardPanel title={home.data?.personalized ? '推荐比赛' : '可报名比赛'} accent="competition"
-            action={<DashboardLink to="/app/competitions?view=all">全部比赛</DashboardLink>}>
-            {home.loading && !home.data ? <p role="status" className="text-sm text-ink-2">正在读取比赛…</p> : null}
-            {home.data && !competitions.length ? <p className="text-sm text-ink-2">暂无可报名的加分相关赛事</p> : null}
-            {competitions.length ? <ul className="dashboard-list">{competitions.map((card) => (
-              <li key={card.id} className="dashboard-row">
-                <div className="min-w-0">
-                  <Link className="font-medium hover:underline" to={`/app/competitions?detail=${encodeURIComponent(card.targetId)}`}>{card.title}</Link>
-                </div>
-                <div className="flex shrink-0 items-center gap-1.5">
-                  {card.dueDate ? <span className="text-ink-2">{shortDate(card.dueDate)} 截止</span> : null}
-                  {hideButton(card)}
-                </div>
-              </li>
-            ))}</ul> : null}
-            {restorePanel}
-          </DashboardPanel>
-        </aside>
       </div>
     </div>
   );

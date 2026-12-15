@@ -106,9 +106,9 @@
   --site-gutter: clamp(24px, 3vw, 40px);
   --control-row: 40px;
   --mobile-nav-inset: env(safe-area-inset-bottom, 0px);
-  /* 表面节奏：组内 0 + 细线；跨组 / 主侧栏 24；大区 32。 */
-  --space-group: 24px;
-  --space-section: 32px;
+  /* 卡片间距：所有页面统一横向 12、纵向 16；组内分段仍为 0 + 细线。 */
+  --card-gap-x: 12px;
+  --card-gap-y: 16px;
 
   /* 动效：短、轻、只做位移和淡入；导航选中例外 */
   --motion-fast: 120ms;
@@ -304,8 +304,8 @@
   .card-grid,
   .competition-grid {
     display: grid;
-    row-gap: var(--space-group);
-    column-gap: var(--space-group);
+    row-gap: var(--card-gap-y);
+    column-gap: var(--card-gap-x);
   }
 
   .workspace-split { grid-template-columns: minmax(0, 1fr); align-items: start; }
@@ -693,7 +693,6 @@ input[type='checkbox']:focus-visible {
   .site-main [data-slot='card-title'] { font-size: 1.0625rem; line-height: 1.4; }
   .site-main .subnav { max-width: 100%; overflow-x: auto; white-space: nowrap; }
   .site-main .subnav-item { margin-bottom: 0; }
-  .site-main .competition-grid, .site-main .card-grid { row-gap: 16px; }
   .site-main .dashboard-row { min-height: 52px; }
 }
 
@@ -950,14 +949,14 @@ input[type='checkbox']:focus-visible {
 
 .dashboard-columns {
   display: grid;
-  gap: var(--space-group);
+  gap: var(--card-gap-y) var(--card-gap-x);
 }
 
 .dashboard-column {
   display: grid;
   align-content: start;
   min-width: 0;
-  gap: var(--space-group);
+  gap: var(--card-gap-y) var(--card-gap-x);
 }
 
 .dashboard-panel-header {
@@ -975,7 +974,7 @@ input[type='checkbox']:focus-visible {
 /* 首页综合成绩卡：和右侧三个方块同一行，拉伸等高，数字底部对齐 */
 .dashboard-top {
   display: grid;
-  gap: var(--space-group);
+  gap: var(--card-gap-y) var(--card-gap-x);
 }
 
 .dashboard-panel-stretch {
@@ -2659,14 +2658,18 @@ html.chat-locked body {
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(19rem, 1fr);
   align-items: start;
-  gap: var(--space-group);
+  gap: var(--card-gap-y) var(--card-gap-x);
 }
 .home-primary,
 .home-rail {
   display: grid;
   min-width: 0;
   align-content: start;
-  gap: var(--space-group);
+  gap: var(--card-gap-y) var(--card-gap-x);
+}
+.home-cards {
+  display: grid;
+  gap: var(--card-gap-y) var(--card-gap-x);
 }
 .chat-panel-preview {
   min-height: 0;

@@ -190,7 +190,7 @@ export function RecommendationPage() {
   const composite = compositeScore(target, bonus);
   const cohortSelect = <FieldSelect label="推免届别" value={published?.cohort ? String(published.cohort) : cohort}
     onChange={setSelected} options={cohortOptions} className="h-9 w-32" />;
-  return <div className="study-page space-y-4 lg:space-y-6">
+  return <div className="study-page space-y-4">
     <AcademicHeader settings={mobile ? <>
       <div className="flex items-center justify-between">推免届别 {cohortSelect}</div>
       <TargetButton target={target} onTarget={changeTarget} />

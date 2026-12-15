@@ -685,7 +685,7 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
               <p className="text-sm">{catalog.choices.error ?? details.error ??
                 (catalog.items.length > 1 ? '选择班型后查看课程和学分进度' : `暂无${record ? ` ${record.enrollmentYear} 级${record.major}` : ''}已发布方案`)}</p>}
           </SectionCard>}
-        {details.data ? <div className={cn('grid items-start gap-4', hasElectiveRules ? 'lg:grid-cols-2' : '')}>
+        {details.data ? <div className={cn('grid items-start gap-x-3 gap-y-4', hasElectiveRules ? 'lg:grid-cols-2' : '')}>
           {mobile && details.data.extracurricular ? <details className="study-disclosure study-extra">
             <DisclosureSummary>课外学分</DisclosureSummary><ExtracurricularCredits />
           </details> : <ExtracurricularCredits />}

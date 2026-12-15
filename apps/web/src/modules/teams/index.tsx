@@ -617,7 +617,7 @@ export function TeamsPage() {
         {myTeams.length === 0 ? (
           <EmptyState title="还没有加入队伍" />
         ) : (
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid gap-x-3 gap-y-4 xl:grid-cols-2">
             {myTeams.map((team, index) => (
               <Reveal key={team.id} delay={Math.min(index, 5) * 0.03} className="h-full">
                 <MyTeamCard
