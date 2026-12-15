@@ -9,7 +9,9 @@
     "typecheck": "pnpm -r typecheck",
     "lint": "pnpm --filter @hustorbit/web lint",
     "check:bundle": "pnpm --filter @hustorbit/web check:bundle",
-    "gen:api": "openapi-typescript docs/openapi.yaml -o apps/web/src/app/api-schema.d.ts"
+    "gen:api": "openapi-typescript docs/openapi.yaml -o apps/web/src/app/api-schema.d.ts",
+    "test:e2e": "pnpm build && playwright test",
+    "test:e2e:only": "playwright test"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
