@@ -106,9 +106,9 @@
   --site-gutter: clamp(24px, 3vw, 40px);
   --control-row: 40px;
   --mobile-nav-inset: env(safe-area-inset-bottom, 0px);
-  /* 卡片间距：所有页面统一横向 16、纵向 12；组内分段仍为 0 + 细线。 */
-  --card-gap-x: 16px;
-  --card-gap-y: 12px;
+  /* 卡片间距：所有页面统一横向 12、纵向 8；组内分段仍为 0 + 细线。 */
+  --card-gap-x: 12px;
+  --card-gap-y: 8px;
 
   /* 动效：短、轻、只做位移和淡入；导航选中例外 */
   --motion-fast: 120ms;
