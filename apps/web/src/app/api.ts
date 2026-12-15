@@ -3,7 +3,10 @@ import type { components } from './api-schema';
 
 type Schemas = components['schemas'];
 
-/** P0 契约已在 docs/openapi.yaml 覆盖的类型直接从生成文件读取；P1/P2 与尚未补进规范的类型暂时手写。 */
+/**
+ * 契约类型：P0 从生成的 api-schema.d.ts 读取；P1/P2 已在 docs/openapi.yaml 补全，
+ * 下方手写类型与新 schema 对齐，后续可按需切换为生成类型。
+ */
 export type Account = Schemas['Account'];
 
 export interface ProfileInput {
@@ -229,7 +232,17 @@ export async function request<T>(path: string, { method = 'GET', body, signal, o
   if (path.startsWith('/bingyan/') && payload?.binding?.status === 'expired') {
     throw new ApiError(409, 'BINGYAN_KEY_EXPIRED', '冰岩 Key 已失效，请重新连接');
   }
-  return payload as T;
+  // 关键读取接口在 API 边界做运行时校验。校验模块含较多 schema，按需加载以避免抬高层入口体积。
+  if (method !== 'GET') return payload as T;
+  try {
+    const { validateResponse } = await import('./response-validation');
+    return validateResponse(method, path, payload) as T;
+  } catch (error) {
+    if (error instanceof Error && error.name === 'ResponseValidationError') {
+      throw new ApiError(502, 'RESPONSE_INVALID', '服务返回的数据不完整，请稍后重试');
+    }
+    throw error;
+  }
 }
 
 export function describeError(error: unknown): string {
@@ -314,4 +327,53 @@ export interface StudentNotification {
   dueDate: string | null;
   createdAt: string;
   read: boolean;
+}
+
+/** 首页待办，字段与通知事件一致（额外带 version）。 */
+export interface HomeTodo {
+  eventType: NotificationKind;
+  eventId: string;
+  version: string;
+  targetId: string;
+  title: string;
+  dueDate: string | null;
+}
+
+export interface HomeCard {
+  id: string;
+  type: 'competition' | 'material';
+  title: string;
+  targetId: string;
+  reason: string;
+  status?: string;
+  dueDate?: string | null;
+  url?: string;
+  fitCoverage?: number;
+  fit?: number;
+  unknowns?: string[];
+}
+
+export interface HomeHotPost {
+  id: string;
+  title: string;
+  content: string;
+  publisher: string;
+  publishedAt: string;
+}
+
+export interface HomeProgress {
+  curriculumId: string;
+  title: string;
+  earned: number;
+  inProgress: number;
+  gap: number;
+}
+
+export interface HomeData {
+  personalized: boolean;
+  asOf: string;
+  todos: HomeTodo[];
+  cards: HomeCard[];
+  hot: HomeHotPost[];
+  progress: HomeProgress | null;
 }

@@ -159,7 +159,27 @@ export interface paths {
         };
         put?: never;
         post?: never;
-        delete?: never;
+        /** 注销账号，连同个人数据 */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 已注销 */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -183,7 +203,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["Profile"];
+                    "application/json": components["schemas"]["ProfileWrite"];
                 };
             };
             responses: {
@@ -198,6 +218,7 @@ export interface paths {
                 };
                 400: components["responses"]["ValidationFailed"];
                 401: components["responses"]["Unauthorized"];
+                409: components["responses"]["Conflict"];
             };
         };
         post?: never;
@@ -217,24 +238,26 @@ export interface paths {
         /** 待确认的画像候选，来自冰岩资料或 AI 对话 */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    /** @description 画像版本；后台更新出更新版本时，响应额外带 profile */
+                    afterVersion?: number;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
             };
             requestBody?: never;
             responses: {
-                /** @description 候选列表 */
+                /** @description 候选、待澄清问题和本周生效的每周投入 */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": {
-                            items: components["schemas"]["Candidate"][];
-                        };
+                        "application/json": components["schemas"]["ProfileCandidates"];
                     };
                 };
+                400: components["responses"]["ValidationFailed"];
                 401: components["responses"]["Unauthorized"];
             };
         };
@@ -278,6 +301,7 @@ export interface paths {
                 };
                 401: components["responses"]["Unauthorized"];
                 404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
             };
         };
         delete?: never;
@@ -324,6 +348,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/profile/clarifications/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 忽略一条已答复的画像澄清问题 */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 已忽略 */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/profile/fields/{field}/revert": {
         parameters: {
             query?: never;
@@ -355,10 +417,13 @@ export interface paths {
                             field: string;
                             value: unknown;
                             previousValue: unknown;
+                            profile?: components["schemas"]["ProfileResponse"] | null;
                         };
                     };
                 };
                 401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
             };
         };
         delete?: never;
@@ -1074,7 +1139,29 @@ export interface paths {
                 404: components["responses"]["NotFound"];
             };
         };
-        delete?: never;
+        /** 撤销学生确认的学分，回到自动匹配结果 */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    courseId: components["parameters"]["CourseId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 已撤销 */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -1395,7 +1482,41 @@ export interface paths {
                 401: components["responses"]["Unauthorized"];
             };
         };
-        post?: never;
+        /**
+         * 整体覆盖个人任务（POST 别名）
+         * @description 与 PUT 等价，保留给旧客户端。
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    competitionId: components["parameters"]["CompetitionId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        tasks: components["schemas"]["PlanTask"][];
+                    };
+                };
+            };
+            responses: {
+                /** @description 更新后的计划 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Plan"];
+                    };
+                };
+                400: components["responses"]["ValidationFailed"];
+                401: components["responses"]["Unauthorized"];
+                409: components["responses"]["Conflict"];
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -2138,6 +2259,2146 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/content/colleges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 学院与专业目录，只读 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 已发布培养方案覆盖的学院与专业 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CollegeDirectoryEntry"][];
+                    };
+                };
+                /** @description 内容未变化 */
+                304: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 退出登录并吊销当前凭证
+         * @description 请求带当前 Bearer 时吊销它；同时清理 Cookie 会话。没有有效凭证也返回 204。
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 已退出 */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 首页待办、推荐卡片、学业进度与热点
+         * @description 关闭个性化后只返回通用内容。推荐卡片 id 形如 `competition:<id>` 或 `material:<id>`，隐藏时原样传回。
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 首页数据 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Home"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recommendations/hidden": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 已隐藏的推荐标识，按隐藏先后排列 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 已隐藏的推荐 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RecommendationHidden"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recommendations/{id}/hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 隐藏单条推荐 */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description 推荐标识，如 competition:<id> 或 material:<id> */
+                    id: components["parameters"]["RecommendationId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 已隐藏 */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["ValidationFailed"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        /** 恢复已隐藏的推荐 */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description 推荐标识，如 competition:<id> 或 material:<id> */
+                    id: components["parameters"]["RecommendationId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 已恢复 */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["ValidationFailed"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 通知列表，按时间倒序 */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description 上一页返回的 nextCursor */
+                    cursor?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 通知与下一页游标 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NotificationsResponse"];
+                    };
+                };
+                400: components["responses"]["ValidationFailed"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 标记一条通知为已读 */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 已标记 */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 全部标记为已读 */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 已标记 */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notification-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 四类通知的开关 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 通知偏好 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NotificationPreferences"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        /** 更新通知偏好，只改提交的键 */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NotificationPreferencesUpdate"];
+                };
+            };
+            responses: {
+                /** @description 更新后的全部开关 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NotificationPreferences"];
+                    };
+                };
+                400: components["responses"]["ValidationFailed"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/courses/manual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 手动录入的在修课程 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 手动课程列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ManualCourseList"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        /** 新建或覆盖一门手动课程 */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ManualCourseInput"];
+                };
+            };
+            responses: {
+                /** @description 保存后的手动课程 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ManualCourse"];
+                    };
+                };
+                400: components["responses"]["ValidationFailed"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/courses/manual/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 删除手动课程 */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 已删除 */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/course-dismissals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 被隐藏的课程标识 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 课程标识列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CourseDismissals"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        /** 隐藏一门课程（只影响列表展示） */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CourseDismissalInput"];
+                };
+            };
+            responses: {
+                /** @description 已隐藏 */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["ValidationFailed"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/course-dismissals/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 恢复被隐藏的课程 */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 已恢复 */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/course-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 课程难度偏好 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 课程 id 到难度的映射 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CoursePreferences"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/course-preferences/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 设置或清除一门课的难度偏好 */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CoursePreferenceUpdate"];
+                };
+            };
+            responses: {
+                /** @description 已保存 */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["ValidationFailed"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/schedule/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 手动日程 */
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 日程列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ScheduleEventList"];
+                    };
+                };
+                400: components["responses"]["ValidationFailed"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        /** 新建手动日程 */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ScheduleEventInput"];
+                };
+            };
+            responses: {
+                /** @description 已创建 */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ScheduleEvent"];
+                    };
+                };
+                400: components["responses"]["ValidationFailed"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/schedule/events/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 删除手动日程 */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 已删除 */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/academic/policies/general": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 通用学业口径 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 通用口径 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Policy"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                500: components["responses"]["Internal"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recommendation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 推免认定页数据：口径、认定条目与历史口径
+         * @description 不传 college、major、cohort 时使用当前画像的培养归属。
+         */
+        get: {
+            parameters: {
+                query?: {
+                    college?: string;
+                    major?: string;
+                    cohort?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 推免认定数据 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Recommendation"];
+                    };
+                };
+                400: components["responses"]["ValidationFailed"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/curricula/{id}/memberships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 已确认的课程归属模块 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 归属列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MembershipList"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        /** 确认一门课归属的模块；moduleId 为空表示清除归属 */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CurriculumMembership"];
+                };
+            };
+            responses: {
+                /** @description 已保存 */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["ValidationFailed"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/curricula/{id}/extracurricular-credits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 课外学分记录 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 课外学分列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExtracurricularCreditList"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        /** 新增一条课外学分 */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ExtracurricularCreditInput"];
+                };
+            };
+            responses: {
+                /** @description 已创建 */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ExtracurricularCredit"];
+                    };
+                };
+                400: components["responses"]["ValidationFailed"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/curricula/{id}/extracurricular-credits/{creditId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 删除一条课外学分 */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                    creditId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 已删除 */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/competitions/leads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 当前学生提交的竞赛线索 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 线索列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CompetitionLeadList"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        /** 提交竞赛新增或纠错线索 */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CompetitionLeadInput"];
+                };
+            };
+            responses: {
+                /** @description 已进入运营队列 */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CompetitionLead"];
+                    };
+                };
+                400: components["responses"]["ValidationFailed"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** AI 上下文授权与画像提取开关 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 当前授权 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Consent"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        /**
+         * 整体保存 AI 授权
+         * @description 四项上下文授权必须明确提交；extractProfile 与 autoApplyProfile 可省略，省略时沿用当前值。
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ConsentUpdate"];
+                };
+            };
+            responses: {
+                /** @description 保存后的授权 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Consent"];
+                    };
+                };
+                400: components["responses"]["ValidationFailed"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 向 Go Agent 提问
+         * @description 传 `Accept: application/x-ndjson` 时以 NDJSON 流式返回事件（delta、reset、done、error），
+         *     否则返回完整 JSON。失败后重试同一条消息时复用 messageId。凭据、完整成绩、课表和对话不进日志。
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChatRequest"];
+                };
+            };
+            responses: {
+                /** @description 回答；流式请求按行返回事件，done 事件携带完整结果 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChatAnswer"];
+                        "application/x-ndjson": components["schemas"]["ChatStreamEvent"];
+                    };
+                };
+                400: components["responses"]["ValidationFailed"];
+                401: components["responses"]["Unauthorized"];
+                409: components["responses"]["AiFailure"];
+                429: components["responses"]["AiFailure"];
+                502: components["responses"]["AiFailure"];
+                503: components["responses"]["AiFailure"];
+                504: components["responses"]["AiFailure"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 最近的 AI 会话 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 会话列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AIChatSessionList"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/sessions/{sessionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 当前登录用户的一个会话 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sessionId: components["parameters"]["SessionId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 会话与消息 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AIChatSessionDetail"];
+                    };
+                };
+                400: components["responses"]["ValidationFailed"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        /** 删除会话及其未确认的画像候选 */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sessionId: components["parameters"]["SessionId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 已删除 */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["ValidationFailed"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/chat/{sessionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 删除会话（旧路径别名） */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sessionId: components["parameters"]["SessionId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 已删除 */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["ValidationFailed"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 我参与的队伍与可浏览的招募队伍 */
+        get: {
+            parameters: {
+                query?: {
+                    competitionId?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 队伍列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeamList"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        /** 创建队伍并自动成为队长 */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TeamInput"];
+                };
+            };
+            responses: {
+                /** @description 已创建 */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TeamCreated"];
+                    };
+                };
+                400: components["responses"]["ValidationFailed"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{id}/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 申请加入队伍 */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 已申请 */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{id}/applications/{applicant}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 队长通过或拒绝入队申请 */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                    /** @description 申请人的账号 id */
+                    applicant: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TeamApplicationDecision"];
+                };
+            };
+            responses: {
+                /** @description 已处理 */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["ValidationFailed"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{id}/membership": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 退出队伍；队长退出时自动移交或解散 */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 已退出 */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{id}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 新增共享备战任务 */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TeamTaskInput"];
+                };
+            };
+            responses: {
+                /** @description 已添加 */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["ValidationFailed"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{id}/tasks/{task}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 更新共享任务完成状态 */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                    task: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TeamTaskUpdate"];
+                };
+            };
+            responses: {
+                /** @description 已更新 */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["ValidationFailed"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        /** 删除共享任务 */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                    task: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 已删除 */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/teams/{id}/nodes/{node}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 勾选共享备战节点 */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                    /** @description 备赛节点 id，如 internal_registration */
+                    node: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TeamNodeUpdate"];
+                };
+            };
+            responses: {
+                /** @description 已更新 */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["ValidationFailed"];
+                401: components["responses"]["Unauthorized"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/data/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 导出个人数据 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 账号、画像与个人记录，作为附件下载 */
+                200: {
+                    headers: {
+                        "Content-Disposition"?: string;
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PersonalDataExport"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/data/{scope}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 按范围清空个人数据 */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    scope: "grades" | "plans" | "scenarios" | "conversations" | "profile-fields";
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 已清空 */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["ValidationFailed"];
+                401: components["responses"]["Unauthorized"];
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/leads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 全部竞赛线索 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 线索列表 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CompetitionLeadList"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/leads/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 更新线索处理状态与回复 */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["LeadReview"];
+                };
+            };
+            responses: {
+                /** @description 已处理 */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["ValidationFailed"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 内容变更与审核记录 */
+        get: {
+            parameters: {
+                query?: {
+                    kind?: "competitions" | "curricula" | "policies";
+                    id?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 审核记录 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CatalogAuditList"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 批量导入内容草稿，可先预览再提交 */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CatalogBatchInput"];
+                };
+            };
+            responses: {
+                /** @description 逐条预览结果与批次校验值 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CatalogBatchResult"];
+                    };
+                };
+                400: components["responses"]["ValidationFailed"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 某一类内容的线上列表与草稿列表 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description 内容类型；leads、audit、updates 是保留的静态路由，不走通用内容接口 */
+                    kind: components["parameters"]["CatalogKind"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 线上条目与草稿 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CatalogList"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        /** 新建或覆盖一条内容草稿 */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description 内容类型；leads、audit、updates 是保留的静态路由，不走通用内容接口 */
+                    kind: components["parameters"]["CatalogKind"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CatalogDraftInput"];
+                };
+            };
+            responses: {
+                /** @description 保存后的草稿 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CatalogReview"];
+                    };
+                };
+                400: components["responses"]["ValidationFailed"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                409: components["responses"]["Conflict"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/{kind}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 一条内容的线上版本、草稿与审核记录 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description 内容类型；leads、audit、updates 是保留的静态路由，不走通用内容接口 */
+                    kind: components["parameters"]["CatalogKind"];
+                    id: components["parameters"]["PathId"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 内容详情 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CatalogItemDetail"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** 覆盖已有草稿 */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description 内容类型；leads、audit、updates 是保留的静态路由，不走通用内容接口 */
+                    kind: components["parameters"]["CatalogKind"];
+                    id: components["parameters"]["PathId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CatalogDraftInput"];
+                };
+            };
+            responses: {
+                /** @description 保存后的草稿 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CatalogReview"];
+                    };
+                };
+                400: components["responses"]["ValidationFailed"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+            };
+        };
+        trace?: never;
+    };
+    "/admin/{kind}/{id}/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 内容状态流转：提交、审核、发布、过期、回滚、重新打开
+         * @description rollback 需要 admin 角色；其余动作 operator 以上即可。
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description 内容类型；leads、audit、updates 是保留的静态路由，不走通用内容接口 */
+                    kind: components["parameters"]["CatalogKind"];
+                    id: components["parameters"]["PathId"];
+                    action: "submit" | "approve" | "publish" | "expire" | "rollback" | "reopen";
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CatalogTransitionInput"];
+                };
+            };
+            responses: {
+                /** @description 已流转 */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["ValidationFailed"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2182,6 +4443,18 @@ export interface components {
             shareSchedule: boolean;
             /** @description 是否允许从聊天消息异步提取画像候选 */
             extractProfile: boolean;
+            /** @description 是否允许 AI 提取的高置信候选自动写入画像 */
+            autoApplyProfile: boolean;
+        };
+        /** @description 四项上下文授权必须明确提交；其余字段省略时沿用当前值 */
+        ConsentUpdate: {
+            shareProfile: boolean;
+            shareCourses: boolean;
+            shareGrades: boolean;
+            shareSchedule: boolean;
+            extractProfile?: boolean;
+            autoApplyProfile?: boolean;
+            personalization?: boolean;
         };
         Profile: {
             /** @description 学院中文名，和内容数据一致 */
@@ -2207,20 +4480,63 @@ export interface components {
                     source: "user" | "bingyan" | "ai" | "derived";
                     /** Format: date-time */
                     confirmedAt?: string;
+                    automatic?: boolean;
+                    /** Format: date-time */
+                    updatedAt?: string;
                 };
             };
+            /** @description 画像版本，用于并发保存和候选冲突判断 */
+            version: number;
+        };
+        ProfileWrite: components["schemas"]["Profile"] & {
+            /** @description 带上当前画像版本，版本已变化时返回 409 PROFILE_CHANGED */
+            profileVersion?: number;
         };
         Candidate: {
             id: string;
-            field: string;
+            /** @enum {string} */
+            field: "interests" | "weeklyHours" | "teamPreference" | "improveCourses" | "target" | "recommendationIntent";
+            /**
+             * @description add、remove 只用于列表字段；单值字段只有 set
+             * @enum {string}
+             */
+            op: "add" | "remove" | "set";
+            /**
+             * @description profile 改长期画像；week 只影响本周的每周投入
+             * @enum {string}
+             */
+            scope: "profile" | "week";
+            /**
+             * Format: date
+             * @description week 作用域的周一
+             */
+            weekStart?: string;
             value: unknown;
+            /** @description 消息里点名的内容：新增项、要移除的项，或 set 的整值 */
+            delta: unknown;
+            /** @description 接受前的值 */
+            previous: unknown;
             /** @enum {string} */
             source: "bingyan" | "ai";
-            reason?: string;
             /** Format: date-time */
             createdAt: string;
-            sourceMessageId?: string;
-            baseProfileVersion?: number;
+            sourceMessageId: string;
+            baseProfileVersion: number;
+        };
+        ProfileClarification: {
+            id: string;
+            question: string;
+            fields: ("interests" | "weeklyHours" | "teamPreference" | "improveCourses" | "target" | "recommendationIntent")[];
+            sourceMessageId: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ProfileCandidates: {
+            items: components["schemas"]["Candidate"][];
+            clarifications: components["schemas"]["ProfileClarification"][];
+            /** @description 本周生效的每周投入，未设置时为 null */
+            weeklyHours: number | null;
+            profile?: components["schemas"]["ProfileResponse"] | null;
         };
         Notice: {
             /** @enum {string} */
@@ -2281,6 +4597,15 @@ export interface components {
             term: components["schemas"]["Term"] | null;
             schedule: components["schemas"]["CourseItem"][];
             completed: components["schemas"]["CourseItem"][];
+            /** @description 冰岩课表里的日程（考试、工训等），没有时省略 */
+            events?: components["schemas"]["CourseEvent"][];
+        };
+        CourseEvent: {
+            name: string;
+            content?: string;
+            /** Format: date */
+            date: string;
+            period: number;
         };
         MaterialItem: {
             id: string;
@@ -2445,6 +4770,8 @@ export interface components {
             historical: boolean;
             /** @description 该往届条款在当前届别的参考范围内 */
             reference?: boolean;
+            /** @description 认定页返回时带上的赛事名称 */
+            competitionName?: string;
         };
         PlanNode: {
             id: string;
@@ -2526,16 +4853,23 @@ export interface components {
             /** Format: date */
             verifiedAt: string;
         };
+        /** @description 成绩录入；score 与 gradeLabel 至少给一个，gradeLabel 按当前口径换算百分制 */
         GradeInput: {
             courseId?: string;
             name: string;
             term: string;
-            score: number;
+            score?: number | null;
+            /** @description 学分数，上限与后端校验一致 */
             credits: number;
             courseCode?: string;
             retake?: boolean;
             /** @enum {string} */
             category?: "必修" | "限选" | "任选" | "实践";
+            instructor?: string;
+            /** @description 等级制成绩，如优秀、良好 */
+            gradeLabel?: string;
+            /** Format: date */
+            gradedOn?: string;
         };
         GradeImportInput: {
             /** @description UTF-8 CSV，必填列 name、term、score、credits。每批 1–100 行。 */
@@ -2550,8 +4884,22 @@ export interface components {
                 message?: string;
             }[];
         };
-        GradeRecord: components["schemas"]["GradeInput"] & {
+        GradeRecord: {
             id: string;
+            courseId?: string;
+            courseCode?: string;
+            name: string;
+            term: string;
+            /** @description 等级制成绩换算后的百分制分数 */
+            score: number;
+            credits: number;
+            retake: boolean;
+            /** @enum {string} */
+            category?: "必修" | "限选" | "任选" | "实践";
+            instructor?: string;
+            gradeLabel?: string;
+            /** Format: date */
+            gradedOn?: string;
             /** @enum {string} */
             source: "manual" | "import";
             /** Format: date-time */
@@ -2561,19 +4909,46 @@ export interface components {
             id: string;
             college?: string;
             cohort?: number;
+            /** @description 旧口径可参考到哪一届 */
+            referenceThrough?: number;
             /** @enum {string} */
             status: "draft" | "pending_review" | "published" | "expired" | "unverified";
             includedCategories: ("必修" | "限选" | "任选" | "实践")[];
+            includedModuleIds?: string[];
             retake?: string;
             gradeScale?: string;
+            /** @description 等级制到百分制的换算表 */
+            gradeScaleValues?: {
+                [key: string]: number;
+            };
             /** Format: date */
             termCutoff?: string;
             precision: number;
             clauses?: {
                 sourceId: string;
                 page?: number;
+                section?: string;
+                sourceUrl?: string;
+                summary?: string;
                 quote?: string;
             }[];
+            rewardSource?: {
+                sourceId: string;
+                page?: number;
+                section?: string;
+                sourceUrl?: string;
+                summary?: string;
+                quote?: string;
+            };
+            rewardNotes?: string[];
+            rewardRules?: {
+                code: string;
+                name: string;
+                summary: string;
+                competitionId?: string;
+            }[];
+            firstAcademicYears?: number;
+            notes?: string[];
             /** Format: date */
             verifiedAt?: string;
         };
@@ -2591,6 +4966,488 @@ export interface components {
             stale: boolean;
             /** Format: date-time */
             updatedAt: string;
+        };
+        RecommendationHidden: {
+            items: string[];
+        };
+        /** @enum {string} */
+        NotificationKind: "favorite_deadline_soon" | "deadline_changed" | "recognition_changed" | "task_due";
+        NotificationEvent: {
+            eventType: components["schemas"]["NotificationKind"];
+            eventId: string;
+            /** @description 事件版本，按「用户 + 事件 + 版本」去重 */
+            version: string;
+            targetId: string;
+            title: string;
+            /** Format: date */
+            dueDate: string | null;
+        };
+        Notification: components["schemas"]["NotificationEvent"] & {
+            id: string;
+            /** Format: date-time */
+            createdAt: string;
+            read: boolean;
+        };
+        NotificationsResponse: {
+            items: components["schemas"]["Notification"][];
+            nextCursor: string | null;
+        };
+        NotificationPreferences: {
+            favorite_deadline_soon: boolean;
+            deadline_changed: boolean;
+            recognition_changed: boolean;
+            task_due: boolean;
+        };
+        /** @description 只提交要修改的事件类型 */
+        NotificationPreferencesUpdate: {
+            favorite_deadline_soon?: boolean;
+            deadline_changed?: boolean;
+            recognition_changed?: boolean;
+            task_due?: boolean;
+        };
+        HomeCard: {
+            /** @description competition:<id> 或 material:<id> */
+            id: string;
+            /** @enum {string} */
+            type: "competition" | "material";
+            title: string;
+            targetId: string;
+            reason: string;
+            status?: string;
+            /** Format: date */
+            dueDate?: string | null;
+            /** Format: uri */
+            url?: string;
+            fitCoverage?: number;
+            fit?: number;
+            unknowns?: string[];
+        };
+        HomeHotPost: {
+            id: string;
+            title: string;
+            content: string;
+            publisher: string;
+            publishedAt: string;
+        };
+        HomeProgress: {
+            curriculumId: string;
+            title: string;
+            earned: number;
+            inProgress: number;
+            gap: number;
+        };
+        Home: {
+            personalized: boolean;
+            /** Format: date */
+            asOf: string;
+            todos: components["schemas"]["NotificationEvent"][];
+            cards: components["schemas"]["HomeCard"][];
+            hot: components["schemas"]["HomeHotPost"][];
+            progress: components["schemas"]["HomeProgress"] | null;
+        };
+        ManualCourse: {
+            id: string;
+            name: string;
+            term: string;
+            credits: number;
+            /** @enum {string} */
+            category: "必修" | "限选" | "任选" | "实践";
+            courseCode: string;
+        };
+        ManualCourseInput: {
+            /** @description 省略时由服务端生成 */
+            id?: string;
+            name: string;
+            /** @description 五位学期，例如 20261 */
+            term: string;
+            credits: number;
+            /** @enum {string} */
+            category: "必修" | "限选" | "任选" | "实践";
+            courseCode?: string;
+        };
+        ManualCourseList: {
+            items: components["schemas"]["ManualCourse"][];
+        };
+        CourseDismissals: {
+            keys: string[];
+        };
+        CourseDismissalInput: {
+            key: string;
+        };
+        CoursePreferences: {
+            difficulty: {
+                [key: string]: "吃力" | "正常" | "轻松";
+            };
+        };
+        CoursePreferenceUpdate: {
+            /**
+             * @description 空字符串表示清除偏好
+             * @enum {string}
+             */
+            difficulty: "" | "吃力" | "正常" | "轻松";
+        };
+        ScheduleEvent: {
+            id: string;
+            name: string;
+            content: string;
+            /** Format: date */
+            date: string;
+            period: number;
+        };
+        ScheduleEventInput: {
+            name: string;
+            content?: string;
+            /** Format: date */
+            date: string;
+            period: number;
+        };
+        ScheduleEventList: {
+            items: components["schemas"]["ScheduleEvent"][];
+        };
+        CurriculumMembership: {
+            courseId: string;
+            /** @description 空字符串表示清除归属 */
+            moduleId: string;
+        };
+        MembershipList: {
+            items: components["schemas"]["CurriculumMembership"][];
+        };
+        ExtracurricularCredit: {
+            id: string;
+            name: string;
+            /** @enum {string} */
+            pool: "required" | "elective";
+            credits: number;
+        };
+        ExtracurricularCreditInput: {
+            name: string;
+            /** @enum {string} */
+            pool: "required" | "elective";
+            credits: number;
+        };
+        ExtracurricularCreditList: {
+            items: components["schemas"]["ExtracurricularCredit"][];
+        };
+        Recommendation: {
+            college: string;
+            major: string;
+            cohort: number;
+            policies: components["schemas"]["Policy"][];
+            historicalPolicies: components["schemas"]["Policy"][];
+            generalPolicy: components["schemas"]["Policy"];
+            items: components["schemas"]["RecognitionRule"][];
+        };
+        CompetitionLead: {
+            id: string;
+            /** @enum {string} */
+            kind: "new" | "correction";
+            title: string;
+            /** Format: uri */
+            url: string;
+            description: string;
+            /** @enum {string} */
+            status: "pending" | "reviewing" | "resolved" | "rejected";
+            reply: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        CompetitionLeadInput: {
+            /** @enum {string} */
+            kind: "new" | "correction";
+            title: string;
+            url: string;
+            description: string;
+        };
+        CompetitionLeadList: {
+            items: components["schemas"]["CompetitionLead"][];
+        };
+        LeadReview: {
+            /** @enum {string} */
+            status: "pending" | "reviewing" | "resolved" | "rejected";
+            reply?: string;
+        };
+        ChatSource: {
+            id?: string;
+            title: string;
+            url: string;
+        };
+        AgentCourse: {
+            id: string;
+            name: string;
+            term?: string;
+            credits: number;
+        };
+        AgentCreditCategory: {
+            category: string;
+            required: number;
+            earned: number;
+            inProgress: number;
+            remaining: number;
+        };
+        AgentAcademicContext: {
+            weighted?: {
+                score: number | null;
+                credits: number;
+                courses: number;
+            };
+            target?: number;
+            policyId?: string;
+            policyLabel?: string;
+            precision: number;
+            progress?: {
+                curriculumId: string;
+                version: string;
+                required: number;
+                earned: number;
+                inProgress: number;
+                remaining: number;
+                categories: components["schemas"]["AgentCreditCategory"][];
+            };
+            requiredAverage?: number;
+            inProgress?: components["schemas"]["AgentCourse"][];
+        };
+        AgentScenarioDraft: {
+            id?: string;
+            name?: string;
+            policyId?: string;
+            precision: number;
+            weighted: number;
+            credits: number;
+            courses: (components["schemas"]["AgentCourse"] & {
+                expected: number;
+            })[];
+        };
+        AgentPlanDraft: {
+            competitionId: string;
+            name: string;
+            version: number;
+            weeklyHours?: number;
+            tasks: components["schemas"]["PlanTask"][];
+        };
+        AgentHistoryTurn: {
+            message: string;
+            reply: string;
+            proof: string;
+        };
+        ChatRequest: {
+            message: string;
+            sessionId?: string;
+            messageId?: string;
+            academic?: components["schemas"]["AgentAcademicContext"];
+            history?: components["schemas"]["AgentHistoryTurn"][];
+        };
+        ChatAnswer: {
+            answer: string;
+            sources: components["schemas"]["ChatSource"][];
+            historyProof: string;
+            model: string;
+            sessionId: string;
+            messageId: string;
+            scenarioDraft?: components["schemas"]["AgentScenarioDraft"];
+            planDraft?: components["schemas"]["AgentPlanDraft"];
+        };
+        ChatStreamEvent: {
+            /** @constant */
+            type: "delta";
+            text: string;
+        } | {
+            /** @constant */
+            type: "reset";
+        } | {
+            /** @constant */
+            type: "done";
+            result: components["schemas"]["ChatAnswer"];
+        } | {
+            /** @constant */
+            type: "error";
+            status: number;
+            code: string;
+            message: string;
+        };
+        AIChatSession: {
+            sessionId: string;
+            title: string;
+            turns: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        AIChatSessionList: {
+            items: components["schemas"]["AIChatSession"][];
+        };
+        AIChatMessage: {
+            messageId: string;
+            message: string;
+            reply: string;
+            sources: components["schemas"]["ChatSource"][];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AIChatSessionDetail: {
+            sessionId: string;
+            items: components["schemas"]["AIChatMessage"][];
+        };
+        TeamMember: {
+            id: string;
+            nickname: string;
+            /** @enum {string} */
+            role: "队长" | "队员";
+        };
+        TeamTask: {
+            id: string;
+            title: string;
+            assigneeId: string | null;
+            done: boolean;
+        };
+        TeamApplication: {
+            userId: string;
+            nickname: string;
+        };
+        Team: {
+            id: string;
+            name: string;
+            competitionId: string;
+            intro: string;
+            maxSize: number;
+            neededRoles: string[];
+            ownerId: string;
+            memberCount: number;
+            mine: boolean;
+            /** @enum {string} */
+            applicationStatus?: "pending" | "accepted" | "rejected";
+            members: components["schemas"]["TeamMember"][];
+            tasks: components["schemas"]["TeamTask"][];
+            applications: components["schemas"]["TeamApplication"][];
+            checked: {
+                [key: string]: boolean;
+            };
+            /** Format: date-time */
+            createdAt: string;
+        };
+        TeamList: {
+            items: components["schemas"]["Team"][];
+        };
+        TeamInput: {
+            name: string;
+            competitionId: string;
+            intro: string;
+            maxSize: number;
+            neededRoles?: string[];
+        };
+        TeamCreated: {
+            id: string;
+        };
+        TeamApplicationDecision: {
+            accept: boolean;
+        };
+        TeamTaskInput: {
+            title: string;
+            assigneeId?: string | null;
+        };
+        TeamTaskUpdate: {
+            done: boolean;
+        };
+        TeamNodeUpdate: {
+            done: boolean;
+        };
+        PersonalDataExport: {
+            account: components["schemas"]["Account"];
+            profile: components["schemas"]["ProfileResponse"] | null;
+            /** @description 按个人数据域分组的原始记录，键由服务端导出查询决定 */
+            records: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            exportedAt: string;
+        };
+        CollegeDirectoryEntry: {
+            name: string;
+            majors: string[];
+        };
+        CatalogSummary: {
+            id: string;
+            status: string;
+            title: string;
+        };
+        CatalogDraftSummary: components["schemas"]["CatalogSummary"] & {
+            version: number;
+        };
+        CatalogList: {
+            items: components["schemas"]["CatalogSummary"][];
+            drafts: components["schemas"]["CatalogDraftSummary"][];
+        };
+        CatalogItem: {
+            id: string;
+            status: string;
+            payload: {
+                [key: string]: unknown;
+            };
+        };
+        CatalogReview: components["schemas"]["CatalogItem"] & {
+            /** @enum {string} */
+            kind: "competitions" | "curricula" | "policies";
+            version: number;
+        };
+        CatalogAudit: {
+            id: number;
+            actor: string;
+            kind: string;
+            entityId: string;
+            action: string;
+            previous?: unknown;
+            next?: unknown;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        CatalogAuditList: {
+            items: components["schemas"]["CatalogAudit"][];
+        };
+        CatalogItemDetail: {
+            live: {
+                [key: string]: unknown;
+            } | null;
+            draft: components["schemas"]["CatalogReview"] | null;
+            history: components["schemas"]["CatalogAudit"][];
+        };
+        CatalogDraftInput: {
+            /** @description 对应 kind 的完整内容对象 */
+            payload: {
+                [key: string]: unknown;
+            };
+            /** @description 覆盖已有草稿时带上当前草稿版本 */
+            version?: number;
+        };
+        CatalogTransitionInput: {
+            /** @description 当前内容或草稿版本 */
+            version: number;
+            /** @description 回滚目标审核记录 id */
+            auditId?: number;
+        };
+        CatalogBatchInput: {
+            /** @enum {string} */
+            kind: "competitions" | "curricula" | "policies";
+            files: {
+                [key: string]: unknown;
+            }[];
+            /** @description true 时写入草稿；默认只预览 */
+            commit?: boolean;
+            /** @description 提交时带上一轮预览返回的 previewHash */
+            previewHash?: string;
+        };
+        CatalogPreview: {
+            id: string;
+            /** @enum {string} */
+            action: "new" | "update" | "unchanged" | "existing_draft";
+            fields?: string[];
+            college?: string;
+            major?: string;
+            cohort?: number;
+        };
+        CatalogBatchResult: {
+            items: components["schemas"]["CatalogPreview"][];
+            previewHash: string;
+            committed: boolean;
         };
         ContentCompetition: {
             id: string;
@@ -2672,7 +5529,7 @@ export interface components {
         Error: {
             error: {
                 /** @enum {string} */
-                code: "VALIDATION_FAILED" | "BINGYAN_KEY_INVALID" | "BINGYAN_SCOPE_MISSING" | "BINGYAN_NOT_CONNECTED" | "BINGYAN_RATE_LIMITED" | "BINGYAN_UNAVAILABLE" | "AUTH_REQUIRED" | "AUTH_INVALID_CREDENTIALS" | "CURRENT_PASSWORD_INVALID" | "AUTH_TOKEN_EXPIRED" | "FORBIDDEN" | "NOT_FOUND" | "NICKNAME_TAKEN" | "CONFLICT" | "IMPORT_CONFLICT" | "INTERNAL";
+                code: "VALIDATION_FAILED" | "BINGYAN_KEY_INVALID" | "BINGYAN_SCOPE_MISSING" | "BINGYAN_NOT_CONNECTED" | "BINGYAN_RATE_LIMITED" | "BINGYAN_UNAVAILABLE" | "AI_CONSENT_CHANGED" | "AI_RATE_LIMITED" | "AI_TIMEOUT" | "AI_PROVIDER_REJECTED" | "AI_UPSTREAM_ERROR" | "AI_UNAVAILABLE" | "AUTH_REQUIRED" | "AUTH_INVALID_CREDENTIALS" | "CURRENT_PASSWORD_INVALID" | "AUTH_TOKEN_EXPIRED" | "FORBIDDEN" | "NOT_FOUND" | "NICKNAME_TAKEN" | "CONFLICT" | "IMPORT_CONFLICT" | "PLAN_CHANGED" | "PROFILE_CANDIDATE_CONFLICT" | "PROFILE_CHANGED" | "PROFILE_NO_REVISION" | "PROFILE_REQUIRED" | "TEAM_FULL" | "INTERNAL";
                 /** @description 面向用户的中文说明 */
                 message: string;
                 /** @description 字段级原因、retryAfterSeconds、requiredScope、upstream 原始错误 */
@@ -2778,12 +5635,56 @@ export interface components {
                 };
             };
         };
+        /** @description 角色不够，需要 operator 或 admin */
+        Forbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description 状态冲突，或队伍已满、画像已更新、内容已变化 */
+        Conflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description 后端异常或必需的内容数据缺失 */
+        Internal: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /**
+         * @description AI 对话失败，按状态码取 code：409 AI_CONSENT_CHANGED、429 AI_RATE_LIMITED、
+         *     502 AI_PROVIDER_REJECTED / AI_UPSTREAM_ERROR、503 AI_UNAVAILABLE、504 AI_TIMEOUT。
+         */
+        AiFailure: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
     };
     parameters: {
         PathId: string;
         CourseId: string;
         CompetitionId: string;
         College: string;
+        /** @description 推荐标识，如 competition:<id> 或 material:<id> */
+        RecommendationId: string;
+        SessionId: string;
+        /** @description 内容类型；leads、audit、updates 是保留的静态路由，不走通用内容接口 */
+        CatalogKind: "competitions" | "curricula" | "policies";
     };
     requestBodies: never;
     headers: never;
