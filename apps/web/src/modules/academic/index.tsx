@@ -34,7 +34,7 @@ import type {
 } from '@hustorbit/rules';
 import { currentTerm, useApp, useProfile } from '@/app/store';
 import { readParticipated } from '@/app/participated';
-import { ConfirmDialog, EmptyState, Metric, DisclosureSummary, ScoreRing, SectionCard, StateBanner } from '@/components/common';
+import { ConfirmDialog, EmptyState, Metric, DisclosureSummary, ScoreRing, SectionCard, SectionGroup, StateBanner } from '@/components/common';
 import { useMobile } from '@/app/use-mobile';
 import { AcademicHeader, MobileAnalysis, StudySheet, TargetButton } from './MobileAcademic';
 import { useAcademicDraft } from './use-academic-draft';
@@ -346,19 +346,26 @@ function WhatIfCard({
   target,
   onExpected,
   onSaveCurrent,
+  savedCount,
+  onSaved,
 }: {
   model: AcademicModel;
   target: number;
   onExpected: (id: string, value: number) => void;
   onSaveCurrent: () => void;
+  savedCount: number;
+  onSaved: () => void;
 }) {
   const { adjustable, uncounted, projected, required, expected } = model;
   const gap = projected.weighted === null ? null : projected.weighted - target;
   const inProgressCount = adjustable.length + uncounted.length;
+  const savedButton = <Button size="sm" variant="outline" onClick={onSaved}>
+    已保存推演{savedCount ? ` ${savedCount}` : ''}
+  </Button>;
 
   if (inProgressCount === 0) {
     return (
-      <SectionCard title="加权推演" accent="academic">
+      <SectionCard title="加权推演" accent="academic" actions={savedButton}>
         <EmptyState
           title="本学期没有在修课程"
           description="连接冰岩或手动添加在修课程后，可在此推演"
@@ -374,7 +381,7 @@ function WhatIfCard({
 
   if (adjustable.length === 0) {
     return (
-      <SectionCard title="加权推演" accent="academic">
+      <SectionCard title="加权推演" accent="academic" actions={savedButton}>
         <EmptyState
           title="暂无可推演课程"
           description={`${inProgressCount} 门在修课程暂未匹配到适用的学分或加权范围。`}
@@ -385,7 +392,10 @@ function WhatIfCard({
 
   return (
     <SectionCard title="加权推演" accent="academic"
-      actions={<Button size="sm" onClick={onSaveCurrent}>保存</Button>}>
+      actions={<div className="flex flex-wrap items-center gap-2">
+        {savedButton}
+        <Button size="sm" onClick={onSaveCurrent}>保存</Button>
+      </div>}>
       <div className="space-y-6">
         <div className="grid gap-6 sm:grid-cols-2">
           <Metric
@@ -453,8 +463,8 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
   const [savedOpen, setSavedOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
   useEffect(() => {
-    if (mobile && location.hash === '#scenarios') setSavedOpen(true);
-  }, [location, mobile]);
+    if (location.hash === '#scenarios') setSavedOpen(true);
+  }, [location]);
   const catalog = useAcademicCatalog();
   const { policy, curriculum, published, precision, details, assigned, modules } = catalog;
   const scenarios = useResource<{ items: ScenarioRecord[] }>(api, '/scenarios', account?.id ?? null);
@@ -661,7 +671,6 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
 
 
       {!mobile && published && !published.includedCategories.length ? <p className="meta-zh">站内按已有课程成绩估算学业加权，正式成绩以学院核定为准。</p> : null}
-      {!mobile && view === 'analysis' ? <SummaryMetrics model={model} target={target} bonus={bonus} onTarget={changeTarget} selector={selector} /> : null}
       {view === 'curriculum' && selector ? mobile ? (!details.data ? selector : null) : <section aria-labelledby="curriculum-choice-heading" className="space-y-2 border border-line bg-card px-4 py-3 sm:px-5">
         <div className="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(14rem,26rem)]">
           <h2 id="curriculum-choice-heading" className="h3">选择培养方案</h2>
@@ -708,16 +717,24 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
             <Link to="/app/recommendation" className="text-academic-ink">推免细则 ›</Link>
           </StudySheet>
         </> : <>
-          <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-            <div id="scenarios" className="scroll-mt-18"><SectionCard title="保存的推演" accent="academic" className="h-full" contentClassName="flex flex-1 flex-col">
-              {savedList}
-            </SectionCard></div>
+          <SectionGroup className="study-analysis">
+            <SummaryMetrics model={model} target={target} bonus={bonus} onTarget={changeTarget} selector={selector} />
             <WhatIfCard model={model} target={target} onSaveCurrent={openSaveScenario}
               onExpected={(id, value) => {
                 const course = model.adjustable.find((item) => item.id === id);
                 if (course) changeEstimate(course, value);
-              }} />
-          </div>
+              }} savedCount={scenarioItems.length} onSaved={() => setSavedOpen(true)} />
+          </SectionGroup>
+
+          <Sheet open={savedOpen} onOpenChange={setSavedOpen}>
+            <SheetContent side="right" className="w-full! max-w-[420px]! gap-0 p-0">
+              <SheetHeader className="shrink-0 border-b pr-14">
+                <SheetTitle>已保存的推演</SheetTitle>
+                <SheetDescription className="sr-only">载入、写入课程预估或删除已保存的推演</SheetDescription>
+              </SheetHeader>
+              <div id="scenarios" className="min-h-0 flex-1 scroll-mt-18 overflow-y-auto p-4">{savedList}</div>
+            </SheetContent>
+          </Sheet>
 
           {published?.termCutoff || published?.gradeScale ? <SectionCard title="口径细节">
             {published.gradeScale ? <p className="text-sm">{published.gradeScale}</p> : null}

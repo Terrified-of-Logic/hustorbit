@@ -136,6 +136,11 @@ export function SectionCard({
   );
 }
 
+/** 同一语义组里的 SectionCard 共用一张连续表面，段与段之间只用细线分隔。 */
+export function SectionGroup({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn('section-group', className)}>{children}</div>;
+}
+
 export function Metric({
   label,
   value,

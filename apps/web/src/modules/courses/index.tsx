@@ -390,7 +390,7 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
           </section>
           : view === 'pending' ? pendingList(pending) : courseList(view, view === 'completed' ? completed : inProgress)}
       </div>
-      <div className="min-w-0 space-y-4">
+      <div className={mobile ? 'min-w-0 space-y-4' : 'section-group courses-sidebar min-w-0'}>
         <section id="courses-sync" tabIndex={-1}>
           <SyncPanel onChanged={() => { setEvaluation(undefined); setFeedback(''); }} />
         </section>

@@ -11,7 +11,7 @@ import { useResource } from '@/app/resources';
 import { useApp, useData, useProfile, semesterOfEnrollment } from '@/app/store';
 import { readParticipated } from '@/app/participated';
 import { ChatPanel } from '@/components/ChatPanel';
-import { DashboardHero, DashboardLink, DashboardMetric, DashboardPanel } from '@/components/Dashboard';
+import { DashboardLink, DashboardMetric, DashboardPanel } from '@/components/Dashboard';
 import { StateBanner } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { score, shortDate } from '@/lib/format';
@@ -37,6 +37,19 @@ const compactDate = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'nume
 const workday = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'Asia/Shanghai' });
 const weekdayName = new Intl.DateTimeFormat('zh-CN', { weekday: 'long', timeZone: 'Asia/Shanghai' });
 
+function GreetingOrbit({ className }: { className?: string }) {
+  return <svg aria-hidden="true" viewBox="0 0 150 126" className={className} fill="none">
+    <circle cx="77" cy="60" r="58" stroke="var(--line)" strokeOpacity=".44" />
+    <circle cx="77" cy="60" r="39" fill="var(--course)" fillOpacity=".23" />
+    <circle cx="42" cy="33" r="11" fill="var(--competition)" fillOpacity=".38" />
+    <circle cx="125" cy="101" r="15" fill="var(--warning)" fillOpacity=".5" />
+    <g>
+      <ellipse cx="77" cy="60" rx="87" ry="24" stroke="var(--line-strong)" strokeOpacity=".68" />
+      <circle cx="0" cy="71" r="5" fill="var(--course)" opacity=".85" />
+    </g>
+  </svg>;
+}
+
 function AcademicProgress({ progress, loading, weighted }: { progress: HomeData['progress']; loading: boolean; weighted: number | null }) {
   const { target } = useApp();
   const { choices, items, details, precision } = useAcademicCatalog();
@@ -56,8 +69,8 @@ function AcademicProgress({ progress, loading, weighted }: { progress: HomeData[
       </p>}
       <div className="mt-3 space-y-1 border-t border-line/45 pt-3 text-sm tabular-nums">
         <p className="flex flex-wrap gap-x-3">
-          <span>已录入成绩加权 <strong className="text-academic">{score(weighted, precision)}</strong></span>
-          <span>目标 <strong className="text-academic">{target}</strong></span>
+          <span>已录入成绩加权 <strong className="font-semibold text-academic">{score(weighted, precision)}</strong></span>
+          <span>目标 <strong className="font-semibold text-academic">{target}</strong></span>
         </p>
       </div>
     </DashboardPanel>
@@ -178,16 +191,7 @@ export function HomePage() {
       <header className="brief-greeting">
         <p className="text-sm text-ink-2">{compactDate.format(now)} · {weekdayName.format(now)}</p>
         <h1>{title}</h1>
-        <svg aria-hidden="true" viewBox="0 0 150 126" className="brief-orbit" fill="none">
-          <circle cx="77" cy="60" r="58" stroke="var(--line)" strokeOpacity=".44" />
-          <circle cx="77" cy="60" r="39" fill="var(--course)" fillOpacity=".23" />
-          <circle cx="42" cy="33" r="11" fill="var(--competition)" fillOpacity=".38" />
-          <circle cx="125" cy="101" r="15" fill="var(--warning)" fillOpacity=".5" />
-          <g>
-            <ellipse cx="77" cy="60" rx="87" ry="24" stroke="var(--line-strong)" strokeOpacity=".68" />
-            <circle cx="0" cy="71" r="5" fill="var(--course)" opacity=".85" />
-          </g>
-        </svg>
+        <GreetingOrbit className="brief-orbit" />
       </header>
       {notices}
       {courseError ? <StateBanner kind="error" title="课程读取失败" description={courseError}
@@ -204,51 +208,46 @@ export function HomePage() {
   );
 
   return (
-    <div className="space-y-5 sm:space-y-10">
-      <DashboardHero
-        eyebrow={<>
-          <span>{workday.format(now)}</span>
-          <span>{weekdayName.format(now)}</span>
-        </>}
-        title={title}
-        seed={account?.nickname}
-        context={context}
-      />
+    <div className="home-desktop space-y-6">
+      <header className="dashboard-greeting">
+        <div className="dashboard-greeting-copy">
+          <p className="dashboard-greeting-date"><span>{workday.format(now)}</span><span>{weekdayName.format(now)}</span></p>
+          <h1>{title}</h1>
+          {context.length ? <p className="dashboard-greeting-context">{context.map((item) => <span key={item}>{item}</span>)}</p> : null}
+        </div>
+        <GreetingOrbit className="dashboard-greeting-orbit" />
+      </header>
 
       {notices}
 
-      <div className="dashboard-top">
-        <DashboardPanel title="推免综合成绩" accent="home" className="dashboard-panel-stretch"
-          icon={<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className="shrink-0">
-            <path d="M5 0.2 6.35 3.55 9.9 3.8 7.15 6.1 8 9.55 5 7.7 2 9.55 2.85 6.1 0.1 3.8 3.65 3.55 Z"
-              fill="var(--home)" />
-          </svg>}
-          action={<DashboardLink to="/app/academic">加权分析</DashboardLink>}>
-          {composite ? <div className="text-center">
-            <p className="text-[clamp(30px,3vw,44px)] leading-none font-semibold tabular-nums">{composite.total.toFixed(2)}</p>
-            <p className="mt-2 text-sm text-ink-2 tabular-nums">
-              {score(weighted.weighted, precision)} × 0.9
-              <span className="mx-2 text-line-strong">+</span>
-              <span style={{ color: 'var(--competition)' }}>{composite.bonus}</span>
-            </p>
-          </div> : <p className="text-sm text-ink-2">录入成绩后可查看</p>}
-        </DashboardPanel>
-
-        <div className="dashboard-squares" aria-label="工作台概览" role="group">
-            <DashboardMetric square label="在修课程" value={courseLoading || courseError ? '—' : current.length} to="/app/courses" accent="course" />
-            <DashboardMetric square label="已修学分" value={home.data?.progress ? credit.format(home.data.progress.earned) : '—'} to="/app/academic/curriculum" accent="academic" />
-            <DashboardMetric square label="可报名" value={catalog.loading || catalog.error ? '—' : open} to="/app/competitions?view=all#open" accent="competition" />
+      <DashboardPanel title="学业概览" accent="home" className="dashboard-overview"
+        icon={<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className="shrink-0">
+          <path d="M5 0.2 6.35 3.55 9.9 3.8 7.15 6.1 8 9.55 5 7.7 2 9.55 2.85 6.1 0.1 3.8 3.65 3.55 Z"
+            fill="var(--home)" />
+        </svg>}
+        action={<DashboardLink to="/app/academic">加权分析</DashboardLink>}>
+        <div className="dashboard-overview-content">
+          <div className="dashboard-composite">
+            {composite ? <>
+              <p className="dashboard-composite-value">{composite.total.toFixed(2)}</p>
+              <p className="dashboard-composite-formula">
+                {score(weighted.weighted, precision)} × 0.9
+                <span className="mx-2 text-line-strong">+</span>
+                <span style={{ color: 'var(--competition)' }}>{composite.bonus}</span>
+              </p>
+            </> : <p className="text-sm text-ink-2">录入成绩后可查看推免综合成绩</p>}
+          </div>
+          <div className="dashboard-stat-strip" aria-label="工作台概览" role="group">
+            <DashboardMetric label="在修课程" value={courseLoading || courseError ? '—' : current.length} to="/app/courses" accent="course" />
+            <DashboardMetric label="已修学分" value={home.data?.progress ? credit.format(home.data.progress.earned) : '—'} to="/app/academic/curriculum" accent="academic" />
+            <DashboardMetric label="可报名" value={catalog.loading || catalog.error ? '—' : open} to="/app/competitions?view=all#open" accent="competition" />
+          </div>
         </div>
-      </div>
+      </DashboardPanel>
 
-      <div className="dashboard-columns">
-        <div className="dashboard-column">
-          <ChatPanel onExpand={() => navigate('/app/chat')} />
-        </div>
-
-        <div className="dashboard-column">
-
-          <DashboardPanel title="在修课程" accent="course" className={current.length || courseError ? '' : 'max-[860px]:hidden'}
+      <div className="home-layout">
+        <div className="home-primary">
+          <DashboardPanel title="在修课程" accent="course"
             action={<DashboardLink to="/app/courses">全部课程</DashboardLink>}>
             {courseError ? <p role="alert" className="text-sm text-destructive-ink">{courseError}
               <Button size="sm" variant="outline" onClick={() => { feed.reload(); grades.reload(); draftCourses.reload(); }}>重试</Button></p> : null}
@@ -263,8 +262,6 @@ export function HomePage() {
             </li>)}</ul> : null}
             {materials}
           </DashboardPanel>
-
-          <div className="max-[860px]:hidden"><AcademicProgress progress={home.data?.progress ?? null} loading={home.loading && !home.data} weighted={weighted.weighted} /></div>
 
           <DashboardPanel title={home.data?.personalized ? '推荐比赛' : '可报名比赛'} accent="competition"
             action={<DashboardLink to="/app/competitions?view=all">全部比赛</DashboardLink>}>
@@ -284,6 +281,11 @@ export function HomePage() {
             {restorePanel}
           </DashboardPanel>
         </div>
+
+        <aside className="home-rail" aria-label="学业与星伴">
+          <ChatPanel className="chat-panel-preview" onExpand={() => navigate('/app/chat')} />
+          <AcademicProgress progress={home.data?.progress ?? null} loading={home.loading && !home.data} weighted={weighted.weighted} />
+        </aside>
       </div>
     </div>
   );

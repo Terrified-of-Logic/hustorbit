@@ -1,0 +1,135 @@
+/* 桌面个人设置：左侧分组导航 + 右侧单一详情面；文字与移动端共用 settingsGroups。 */
+.settings-desktop-shell {
+  display: grid;
+  grid-template-columns: minmax(12.5rem, 14rem) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-group);
+}
+
+.settings-rail {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  background: var(--card);
+}
+
+.settings-rail-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 16px 16px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 38%, var(--card));
+}
+
+.settings-rail-avatar {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  place-items: center;
+  background: var(--brand-soft);
+  color: var(--brand-deep);
+}
+
+.settings-rail-avatar > svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.65;
+}
+
+.settings-rail-name {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.settings-rail-meta {
+  margin-top: 4px;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.settings-rail-nav {
+  display: flex;
+  flex-direction: column;
+  padding-block: 8px;
+}
+
+.settings-rail-group {
+  padding-block: 8px 6px;
+}
+
+.settings-rail-group + .settings-rail-group {
+  border-top: 1px solid color-mix(in srgb, var(--line) 30%, var(--card));
+}
+
+.settings-rail-group h2 {
+  padding: 4px 16px;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.settings-rail-link,
+.settings-rail-logout {
+  position: relative;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out);
+}
+
+.settings-rail-link {
+  min-height: 40px;
+}
+
+.settings-rail-link:hover,
+.settings-rail-logout:hover {
+  background: var(--paper);
+}
+
+.settings-rail-link[aria-current='page'] {
+  background: color-mix(in srgb, var(--brand-soft) 52%, var(--card));
+  font-weight: 600;
+}
+.settings-rail-link[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  inset: 8px auto 8px 0;
+  width: 4px;
+  background: var(--brand);
+}
+
+.settings-rail-link > svg {
+  color: var(--ink-2);
+}
+
+.settings-rail-link[aria-current='page'] > svg {
+  color: var(--brand-deep);
+}
+
+.settings-rail-logout {
+  min-height: 48px;
+  margin-top: 4px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 30%, var(--card));
+  color: var(--destructive-ink);
+}
+
+.settings-desktop-detail {
+  min-width: 0;
+  max-width: 62rem;
+}
+
+.settings-desktop-detail [data-slot='card']:only-child {
+  min-width: 0;
+}

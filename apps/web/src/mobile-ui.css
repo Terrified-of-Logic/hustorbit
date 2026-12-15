@@ -69,6 +69,7 @@
   .subnav[data-group='academic'] { --section-ink: var(--academic-ink); }
   .subnav .subnav-indicator {
     border-radius: calc(var(--mobile-radius-control) - 3px);
+    border-bottom: 0;
     background: white;
     box-shadow: 0 1px 3px rgb(36 32 24 / 8%);
   }

@@ -99,7 +99,7 @@ function WorkspaceSidebar({ openChat }: WorkspaceOutlet) {
   const { pathname } = useLocation();
   return <aside className="workspace-sidebar" aria-label="工作区侧栏">
     <Link to="/app/home" aria-label="Hustorbit 工作台" className="workspace-sidebar-logo control-focus">
-      <Logo markOnly />
+      <Logo />
     </Link>
     <nav aria-label="工作区" className="workspace-sidebar-nav">
       {NAV.map((item) => {

@@ -22,7 +22,7 @@ import { CompetitionLeads } from './CompetitionLeads';
 const batchSize = 6;
 
 /** 比赛卡比通用网格更宽松：列宽下限 24rem，行列间距放大。 */
-const competitionGrid = 'competition-grid gap-x-8 gap-y-6 grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))]';
+const competitionGrid = 'competition-grid gap-6 grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))]';
 
 export function CompetitionsPage() {
   const { account, personalization } = useApp();

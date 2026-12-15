@@ -54,7 +54,7 @@ export function MobileExpectedScore({ name, value, usingDefault, leverage, onSav
     if (save && draft !== undefined) onSave(draft);
   }
 
-  return <div className="lg:hidden"
+  return <div className="lg:hidden" role="group" aria-label={`${name} 预期分`}
     onKeyDown={(event) => {
       if (editing && event.key === 'Escape') {
         event.stopPropagation();

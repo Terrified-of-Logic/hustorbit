@@ -106,6 +106,9 @@
   --site-gutter: clamp(24px, 3vw, 40px);
   --control-row: 40px;
   --mobile-nav-inset: env(safe-area-inset-bottom, 0px);
+  /* 表面节奏：组内 0 + 细线；跨组 / 主侧栏 24；大区 32。 */
+  --space-group: 24px;
+  --space-section: 32px;
 
   /* 动效：短、轻、只做位移和淡入；导航选中例外 */
   --motion-fast: 120ms;
@@ -301,8 +304,8 @@
   .card-grid,
   .competition-grid {
     display: grid;
-    row-gap: 20px;
-    column-gap: 28px;
+    row-gap: var(--space-group);
+    column-gap: var(--space-group);
   }
 
   .workspace-split { grid-template-columns: minmax(0, 1fr); align-items: start; }
@@ -947,14 +950,14 @@ input[type='checkbox']:focus-visible {
 
 .dashboard-columns {
   display: grid;
-  gap: 32px;
+  gap: var(--space-group);
 }
 
 .dashboard-column {
   display: grid;
   align-content: start;
   min-width: 0;
-  gap: 24px;
+  gap: var(--space-group);
 }
 
 .dashboard-panel-header {
@@ -972,7 +975,7 @@ input[type='checkbox']:focus-visible {
 /* 首页综合成绩卡：和右侧三个方块同一行，拉伸等高，数字底部对齐 */
 .dashboard-top {
   display: grid;
-  gap: 32px;
+  gap: var(--space-group);
 }
 
 .dashboard-panel-stretch {
@@ -1219,7 +1222,8 @@ html.landing-scroll::-webkit-scrollbar {
 /* SubNav measures the active tab, including after font or viewport changes. */
 .subnav-indicator {
   position: absolute;
-  background: linear-gradient(var(--ink), var(--ink)) bottom / 100% 2px no-repeat;
+  border-bottom: 2px solid var(--ink);
+  background: transparent;
   pointer-events: none;
   transform-origin: left center;
 }
@@ -2106,20 +2110,21 @@ html.chat-locked body {
 }
 
 /* ---- 工作区侧栏（桌面端主导航；窄屏仍用顶部栏 + 底部导航） ---- */
-/* 收起时是图标栏（洛谷那种），hover / 键盘聚焦时展开成文字栏，展开浮在内容之上、不推内容。 */
-:root { --workspace-sidebar: 4.5rem; --workspace-sidebar-expanded: 9rem; }
+/* 桌面常显文字，不再依赖 hover 才知道图标代表什么；窄屏由底部导航接管。 */
+:root { --workspace-sidebar: 12.5rem; }
 
 .workspace-sidebar { display: none; }
-.workspace-sidebar-logo { display: flex; align-items: center; justify-content: center; min-height: 56px; color: var(--ink); }
+.workspace-sidebar-logo { display: flex; align-items: center; justify-content: flex-start; min-height: 56px; padding-inline: 8px; color: var(--ink); }
 .workspace-sidebar-nav { display: flex; flex-direction: column; gap: 2px; }
 .workspace-sidebar-link,
 .workspace-sidebar-action {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
   min-height: 44px;
-  padding-inline: 14px;
+  padding-inline: 12px;
   color: var(--ink-2);
   font-weight: 600;
   white-space: nowrap;
@@ -2129,12 +2134,21 @@ html.chat-locked body {
 .workspace-sidebar-link:hover,
 .workspace-sidebar-action:hover { background: var(--paper); color: var(--ink); }
 .workspace-sidebar-link[aria-current='page'] {
-  background: color-mix(in srgb, var(--nav-accent) 14%, transparent);
+  background: color-mix(in srgb, var(--nav-accent) 13%, var(--card));
+  color: var(--ink);
+}
+.workspace-sidebar-link[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  inset: 8px auto 8px 0;
+  width: 4px;
+  background: var(--nav-accent);
+}
+.workspace-sidebar-link[aria-current='page'] svg {
   color: var(--nav-accent);
 }
 .workspace-sidebar-label {
-  opacity: 0;
-  transition: opacity var(--motion-fast) var(--ease-out);
+  opacity: 1;
 }
 .workspace-sidebar-footer {
   display: flex;
@@ -2156,19 +2170,12 @@ html.chat-locked body {
     display: flex;
     width: var(--workspace-sidebar);
     flex-direction: column;
-    gap: 12px;
+    gap: 8px;
     overflow: hidden;
-    border-right: 1px solid var(--line);
+    border-right: 1px solid color-mix(in srgb, var(--line) 42%, transparent);
     background: var(--card);
-    padding: 12px;
-    transition: width var(--motion-base) var(--ease-out);
+    padding: 8px;
   }
-  /* 只用 hover 展开；键盘聚焦（:focus-visible）也展开，鼠标点完不会卡在展开态 */
-  .workspace-sidebar:hover,
-  .workspace-sidebar:has(:focus-visible) { width: var(--workspace-sidebar-expanded); }
-  .workspace-sidebar:hover .workspace-sidebar-label,
-  .workspace-sidebar:has(:focus-visible) .workspace-sidebar-label { opacity: 1; }
-
 }
 
 @media (width < 64rem) {
@@ -2457,5 +2464,165 @@ html.chat-locked body {
 
   .search-select-menu[data-open='false'] {
     display: none;
+  }
+}
+
+/* ---------- 工作区表面：同一语义组共用一个连续面，组间留白 ---------- */
+/* 桌面工作区统一落在暖纸上；装饰画留给公开落地页与登录页。 */
+.site-canvas:has(.workspace-main):not(.workspace-canvas-chat) {
+  background: var(--card-warm);
+}
+.site-canvas:has(.workspace-main):not(.workspace-canvas-chat) > .site-art {
+  display: none;
+}
+
+.section-group {
+  min-width: 0;
+  background: var(--card);
+}
+.section-group [data-slot='card'] {
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.section-group > * + * {
+  border-top: 1px solid color-mix(in srgb, var(--line) 38%, var(--card)) !important;
+}
+
+.courses-sidebar > section > .panel-box {
+  padding: 20px 24px;
+  border: 0 !important;
+  background: transparent;
+}
+
+.competition-leads {
+  margin-top: 4px;
+  padding: 8px 4px 0;
+  border-top: 1px solid color-mix(in srgb, var(--line) 36%, transparent);
+}
+
+/* ---------- 桌面首页：纸面问候 + 学业概览 + 主列 / 右栏 ---------- */
+.dashboard-greeting {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  overflow: hidden;
+  padding-block: 4px 20px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 42%, transparent);
+}
+.dashboard-greeting-copy {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+.dashboard-greeting-date {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.dashboard-greeting h1 {
+  margin-top: 8px;
+  font-size: clamp(30px, 3.4vw, 40px);
+  font-weight: 540;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.dashboard-greeting-context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 8px;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.dashboard-greeting-orbit {
+  flex: none;
+  width: 180px;
+  max-height: 130px;
+  margin-right: 12px;
+}
+
+.dashboard-overview-content {
+  display: grid;
+  grid-template-columns: minmax(10rem, 0.8fr) minmax(0, 1.6fr);
+  align-items: stretch;
+}
+.dashboard-composite {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: 8px 24px 8px 0;
+  border-right: 1px solid color-mix(in srgb, var(--line) 38%, var(--card));
+}
+.dashboard-composite-value {
+  font-size: clamp(30px, 3vw, 40px);
+  font-weight: 600;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.dashboard-composite-formula {
+  margin-top: 8px;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.dashboard-stat-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.dashboard-stat-strip .dashboard-metric {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: 8px 16px 8px 24px;
+  border-top: 0;
+  background: transparent;
+}
+.dashboard-stat-strip .dashboard-metric + .dashboard-metric {
+  border-left: 1px solid color-mix(in srgb, var(--line) 38%, var(--card));
+}
+.dashboard-stat-strip .dashboard-metric > div:last-child {
+  margin-top: 8px;
+  font-size: 30px;
+  line-height: 1.15;
+  letter-spacing: normal;
+}
+
+.home-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.58fr) minmax(19rem, 1fr);
+  align-items: start;
+  gap: var(--space-group);
+}
+.home-primary,
+.home-rail {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  gap: var(--space-group);
+}
+.chat-panel-preview {
+  min-height: 0;
+  height: 340px;
+}
+.chat-panel-preview .chat-panel-content {
+  padding: 12px 20px;
+}
+
+@media (min-width: 80rem) {
+  .home-rail {
+    position: sticky;
+    top: 24px;
   }
 }
