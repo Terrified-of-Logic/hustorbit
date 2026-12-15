@@ -2,7 +2,7 @@ import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { cn } from 'cn';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { AccentGlyph, SectionCard, type Accent } from './common';
+import { AccentGlyph, SectionCard, type Accent, type SectionAccent } from './common';
 import { DarkCirclesArt } from './DarkCirclesArt';
 
 export function DashboardHero({ eyebrow, title, context, children, seed }: { eyebrow?: ReactNode; title: string; context?: string[]; children?: ReactNode; seed?: string }) {
@@ -33,10 +33,10 @@ export function DashboardMetric({ label, value, to, accent, square = false }: {
   );
 }
 
-export function DashboardPanel({ title, accent = 'brand', action, children, className }: {
-  title: string; accent?: Accent; action?: ReactNode; children: ReactNode; className?: string;
+export function DashboardPanel({ title, accent = 'brand', icon, action, children, className }: {
+  title: string; accent?: SectionAccent; icon?: ReactNode; action?: ReactNode; children: ReactNode; className?: string;
 }) {
-  return <SectionCard title={title} accent={accent} actions={action} className={className}>{children}</SectionCard>;
+  return <SectionCard title={title} accent={accent} icon={icon} actions={action} className={className}>{children}</SectionCard>;
 }
 
 export function DashboardLink({ to, children }: { to: string; children: ReactNode }) {
