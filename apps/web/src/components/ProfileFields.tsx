@@ -125,7 +125,7 @@ export function ProfileFields({ form, essentialsOnly = false }: { form: ProfileF
         </legend>
         {errors.interests ? <p role="alert" className="text-sm text-destructive">{errors.interests.message}</p> : null}
         <div className="space-y-2">
-          <p className="meta-zh lg:font-semibold! lg:pl-2 lg:pb-1">比赛方向</p>
+          <p className="meta-zh lg:font-semibold! lg:pl-1 lg:pb-1">比赛方向</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
             {directionItems.map(renderChip)}
           </div>
