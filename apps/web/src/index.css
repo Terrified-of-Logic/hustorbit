@@ -2900,4 +2900,44 @@ html.chat-locked body {
   [data-slot='sheet-content'] {
     padding: 8px;
   }
+
+  /* 下拉菜单同样使用无边框、放大字号与留白的弹层样式。 */
+  [data-slot='dropdown-menu-content'],
+  [data-slot='dropdown-menu-sub-content'] {
+    border: 0;
+    outline: none;
+    box-shadow: none;
+    font-size: 16px;
+    line-height: 24px;
+  }
+  [data-slot='dropdown-menu-content'] {
+    min-width: 14rem;
+    padding: 16px;
+  }
+  [data-slot='dropdown-menu-sub-content'] {
+    min-width: 12rem;
+    padding: 12px;
+  }
+  [data-slot='dropdown-menu-item'],
+  [data-slot='dropdown-menu-checkbox-item'],
+  [data-slot='dropdown-menu-radio-item'] {
+    min-height: 44px;
+    padding-inline: 12px;
+    font-size: 16px;
+    line-height: 24px;
+  }
+  [data-slot='dropdown-menu-item'] svg,
+  [data-slot='dropdown-menu-checkbox-item'] svg,
+  [data-slot='dropdown-menu-radio-item'] svg {
+    width: 18px;
+    height: 18px;
+  }
+  [data-slot='dropdown-menu-label'] {
+    padding: 6px 12px 8px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  [data-slot='dropdown-menu-separator'] {
+    margin-inline: -16px;
+  }
 }
