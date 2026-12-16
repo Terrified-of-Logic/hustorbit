@@ -2816,8 +2816,12 @@ html.chat-locked body {
   }
   [data-slot='select-content'],
   [data-slot='dropdown-menu-content'],
+  [data-slot='dropdown-menu-sub-content'],
+  [data-slot='dialog-content'],
+  [data-slot='sheet-content'],
+  [data-slot='sheet-content'][data-side='right'],
   .control-menu {
-    border: 1px solid var(--input);
+    border: 0;
     outline: none;
     box-shadow: none;
   }
@@ -2838,4 +2842,76 @@ html.chat-locked body {
   border: 0;
   outline: none;
   box-shadow: none;
+}
+
+/* 电脑端弹层使用独立的一套字号：正文、控件与标题都比常规内容大一档。 */
+@media (width >= 64rem) {
+  [data-slot='dialog-content'],
+  [data-slot='sheet-content'] {
+    font-size: 16px;
+    line-height: 24px;
+  }
+  [data-slot='dialog-content'] :is(
+    .text-sm,
+    [data-slot='label'],
+    [data-slot='input'],
+    [data-slot='textarea'],
+    [data-slot='select-trigger'],
+    [data-slot='button']
+  ),
+  [data-slot='sheet-content'] :is(
+    .text-sm,
+    [data-slot='label'],
+    [data-slot='input'],
+    [data-slot='textarea'],
+    [data-slot='select-trigger'],
+    [data-slot='button']
+  ) {
+    font-size: 16px;
+    line-height: 24px;
+  }
+  [data-slot='dialog-title'],
+  [data-slot='sheet-title'] {
+    font-size: 20px;
+    line-height: 28px;
+  }
+  [data-slot='dialog-description'],
+  [data-slot='sheet-description'] {
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  [data-slot='dropdown-menu-content'],
+  [data-slot='dropdown-menu-sub-content'],
+  [data-slot='select-content'],
+  .control-menu {
+    font-size: 16px;
+    line-height: 24px;
+  }
+  [data-slot='dropdown-menu-item'],
+  [data-slot='dropdown-menu-checkbox-item'],
+  [data-slot='dropdown-menu-radio-item'],
+  [data-slot='select-item'] {
+    min-height: 44px;
+    padding-inline: 12px;
+    font-size: 16px;
+    line-height: 24px;
+  }
+  [data-slot='dropdown-menu-item'] svg,
+  [data-slot='dropdown-menu-checkbox-item'] svg,
+  [data-slot='dropdown-menu-radio-item'] svg,
+  [data-slot='select-item'] svg {
+    width: 18px;
+    height: 18px;
+  }
+  [data-slot='dropdown-menu-label'],
+  [data-slot='select-label'] {
+    padding: 6px 12px 8px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .control-menu .text-sm {
+    font-size: 16px;
+    line-height: 24px;
+  }
 }
