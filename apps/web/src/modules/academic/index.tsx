@@ -242,50 +242,52 @@ function CurriculumCard({ model, mobile }: { model: AcademicModel; mobile: boole
       actions={curriculum.sourceUrl ? <a href={curriculum.sourceUrl} target="_blank" rel="noreferrer" className="text-sm underline">方案原文</a> : undefined}
     >
       <div className="space-y-6">
-        <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-center sm:gap-[80px] sm:pl-4">
-          <div className="flex shrink-0 flex-col items-center gap-2">
-            <ScoreRing value={progress.percent} accent="academic" size={124} stroke={11} suffix="%" label={`培养方案完成 ${progress.percent}%`} />
+        <div className="grid items-start gap-y-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-x-12">
+          <div className="flex flex-col items-center gap-4 xl:flex-row xl:gap-8">
+            <div className="flex shrink-0 items-center justify-center">
+              <ScoreRing value={progress.percent} accent="academic" size={124} stroke={11} suffix="%" label={`培养方案完成 ${progress.percent}%`} />
+            </div>
+            <dl className="grid w-full grid-cols-2 gap-x-6 gap-y-4 sm:gap-x-4 xl:min-w-0 xl:flex-1">
+              {(
+                [
+                  ['应修', progress.required],
+                  ['已修', progress.earned],
+                  ['在修', progress.inProgress],
+                  ['还差', progress.remaining],
+                ] as const
+              ).map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-sm text-ink-2">{label}</dt>
+                  <dd className="text-[30px] leading-9 font-medium whitespace-nowrap tabular"
+                    style={label === '已修' ? { color: 'var(--academic)' }
+                      : label === '在修' ? { color: 'color-mix(in srgb, var(--academic) 62%, var(--paper))' }
+                        : label === '还差' ? { color: 'var(--success-ink)' } : undefined}>
+                    {value}
+                    <span className="ml-1 text-sm font-normal text-ink-2">学分</span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
           </div>
-          <dl className="grid w-full grid-cols-2 gap-x-6 gap-y-4 sm:w-auto sm:flex-1 sm:grid-cols-4 sm:gap-x-4 sm:gap-y-2">
-            {(
-              [
-                ['应修', progress.required],
-                ['已修', progress.earned],
-                ['在修', progress.inProgress],
-                ['还差', progress.remaining],
-              ] as const
-            ).map(([label, value]) => (
-              <div key={label}>
-                <dt className="text-sm text-ink-2">{label}</dt>
-                <dd className="text-[30px] leading-9 font-medium whitespace-nowrap tabular"
-                  style={label === '已修' ? { color: 'var(--academic)' }
-                    : label === '在修' ? { color: 'color-mix(in srgb, var(--academic) 62%, var(--paper))' }
-                      : label === '还差' ? { color: 'var(--success-ink)' } : undefined}>
-                  {value}
-                  <span className="ml-1 text-sm font-normal text-ink-2">学分</span>
-                </dd>
+
+          <div className="space-y-6 py-1">
+            {progress.categories.map((item) => (
+              <div key={item.category} className="space-y-2">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                  <span className="text-base font-medium">{item.category}</span>
+
+                </div>
+                <div className="flex h-3 w-full overflow-hidden bg-muted" role="progressbar"
+                  aria-label={`${item.category} 完成 ${item.percent}%`} aria-valuenow={item.percent} aria-valuemin={0} aria-valuemax={100}>
+                  <div className="h-full bg-academic" style={{ width: `${item.percent}%` }} />
+                  <div className="h-full" style={{
+                    width: `${Math.min(100 - item.percent, item.required ? (item.inProgress / item.required) * 100 : 0)}%`,
+                    backgroundColor: 'color-mix(in srgb, var(--academic) 62%, var(--paper))',
+                  }} />
+                </div>
               </div>
             ))}
-          </dl>
-        </div>
-
-        <div className="space-y-6 pt-3 pb-3">
-          {progress.categories.map((item) => (
-            <div key={item.category} className="space-y-2">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                <span className="text-base font-medium">{item.category}</span>
-
-              </div>
-              <div className="flex h-3 w-full overflow-hidden bg-muted" role="progressbar"
-                aria-label={`${item.category} 完成 ${item.percent}%`} aria-valuenow={item.percent} aria-valuemin={0} aria-valuemax={100}>
-                <div className="h-full bg-academic" style={{ width: `${item.percent}%` }} />
-                <div className="h-full" style={{
-                  width: `${Math.min(100 - item.percent, item.required ? (item.inProgress / item.required) * 100 : 0)}%`,
-                  backgroundColor: 'color-mix(in srgb, var(--academic) 62%, var(--paper))',
-                }} />
-              </div>
-            </div>
-          ))}
+          </div>
         </div>
 
         {progress.failed.length > 0 ? (
