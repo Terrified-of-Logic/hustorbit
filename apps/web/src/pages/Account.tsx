@@ -129,7 +129,7 @@ export function AccountPage() {
         </div>
       </form>
       {record ? <details className="mt-4 space-y-2 border-t border-line pt-4">
-        <DisclosureSummary>恢复上一个偏好值</DisclosureSummary>
+        <DisclosureSummary className="lg:text-base lg:font-semibold">恢复上一个偏好值</DisclosureSummary>
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <FieldSelect className="w-auto min-w-40" label="要恢复的偏好" value={revertField}
             onChange={(next) => { setRevertField(next); setRevertMessage(''); }}
@@ -168,40 +168,48 @@ export function AccountPage() {
     {targetCard}
   </SectionGroup>;
 
-  const connectPanel = (
+  const bingyanStatus = <BingyanStatus status={status} keyMasked={keyMasked} pending={bindingPending} onDisconnect={async () => {
+    setKeyError(null);
+    try { await disconnect(); } catch (cause) { setKeyError(describeError(cause)); }
+  }} />;
+  const connectBody = <>
+    {status !== 'connected' ? (
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="min-w-0 flex-[1_1_14rem] space-y-1.5">
+          <Label htmlFor="bingyan-key">冰岩 Key</Label>
+          <Input
+            id="bingyan-key"
+            type="password"
+            value={key}
+            aria-describedby={keyError ? 'bingyan-key-error' : undefined}
+            placeholder="在 open.bingyan.net/keys 申请"
+            onChange={(event) => setKey(event.target.value)}
+          />
+        </div>
+        <Button
+          disabled={bindingPending}
+          onClick={async () => {
+            setKeyError(null);
+            try { await connect(key); setKey(''); }
+            catch (cause) { setKeyError(describeError(cause)); }
+          }}
+        >
+          连接
+        </Button>
+      </div>
+    ) : null}
+    {keyError ? <p id="bingyan-key-error" role="alert" className="text-sm text-destructive">{keyError}</p> : null}
+  </>;
+  const connectPanel = mobile ? (
     <SectionCard title="冰岩连接">
       <div className="space-y-3">
-        <BingyanStatus status={status} keyMasked={keyMasked} pending={bindingPending} onDisconnect={async () => {
-          setKeyError(null);
-          try { await disconnect(); } catch (cause) { setKeyError(describeError(cause)); }
-        }} />
-        {status !== 'connected' ? (
-          <div className="flex flex-wrap items-end gap-2">
-            <div className="min-w-0 flex-[1_1_14rem] space-y-1.5">
-              <Label htmlFor="bingyan-key">冰岩 Key</Label>
-              <Input
-                id="bingyan-key"
-                type="password"
-                value={key}
-                aria-describedby={keyError ? 'bingyan-key-error' : undefined}
-                placeholder="在 open.bingyan.net/keys 申请"
-                onChange={(event) => setKey(event.target.value)}
-              />
-            </div>
-            <Button
-              disabled={bindingPending}
-              onClick={async () => {
-                setKeyError(null);
-                try { await connect(key); setKey(''); }
-                catch (cause) { setKeyError(describeError(cause)); }
-              }}
-            >
-              连接
-            </Button>
-          </div>
-        ) : null}
-        {keyError ? <p id="bingyan-key-error" role="alert" className="text-sm text-destructive">{keyError}</p> : null}
+        {bingyanStatus}
+        {connectBody}
       </div>
+    </SectionCard>
+  ) : (
+    <SectionCard title="冰岩连接" actions={bingyanStatus}>
+      <div className="space-y-3">{connectBody}</div>
     </SectionCard>
   );
 
