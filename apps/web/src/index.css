@@ -2716,9 +2716,9 @@ html.chat-locked body {
   overflow-wrap: anywhere;
 }
 
-/* 无标题卡片：只保留卡片底色，无边框，5px 微圆角；与带标题的 SectionCard 区分。 */
+/* 无标题卡片：只保留卡片底色，无边框，2px 微圆角；与带标题的 SectionCard 区分。 */
 .untitled-card,
 [data-slot='card'].untitled-card {
   border: 0;
-  border-radius: 5px;
+  border-radius: 2px;
 }
