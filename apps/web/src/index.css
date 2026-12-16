@@ -2728,4 +2728,7 @@ html.chat-locked body {
   [data-slot='card'] {
     --card-px: calc(var(--card-spacing) + 8px);
   }
+  .subnav-item {
+    font-size: 20px;
+  }
 }
