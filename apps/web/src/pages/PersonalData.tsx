@@ -67,7 +67,7 @@ export function PersonalData() {
 
   return <SectionCard title="个人数据" actions={<Button size="sm" variant="outline" disabled={busy} onClick={() => void saveFile()}>{busy ? '正在导出…' : '导出数据'}</Button>}>
     <p className="mb-4 rounded-sm border-l-2 border-line-strong bg-paper px-4 py-3 text-sm leading-6 text-ink-2">
-      <strong className="font-semibold text-ink">数据管理声明：</strong>你可以导出在本平台保存的个人数据，也可以按范围删除相关数据。删除成功后相应数据无法恢复；注销账号将同时删除账号及全部关联数据。请在操作前核对删除范围，并妥善保存必要的信息。
+      <strong className="font-semibold text-ink">数据使用声明：</strong>我们仅将你的个人数据用于提供课程管理、竞赛推荐、学业规划与星伴问答等本平台服务，并仅在必要且经你授权的范围内使用。未经你的授权，我们不会向第三方提供你的个人数据，也不会将其用于广告推送或出售；你的成绩、课表、画像与对话不会进入通用应用日志或分析埋点。
     </p>
     <details className="space-y-3 rounded-md border border-line p-3">
       <DisclosureSummary>删除数据或注销账号</DisclosureSummary>
