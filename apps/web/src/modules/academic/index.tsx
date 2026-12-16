@@ -325,11 +325,11 @@ function CurriculumCard({ model, mobile }: { model: AcademicModel; mobile: boole
                 {list.length === 0 ? (
                   <p className="py-6 text-sm text-ink-2">该类别暂无课程</p>
                 ) : (
-                  <ul aria-label={`${category.name}课程清单`} className="divide-y">
+                  <ul aria-label={`${category.name}课程清单`} className="grid grid-cols-2 gap-x-10">
                     {list.map((course) => {
                       const state = courseState(byCode.get(course.code));
                       return (
-                        <li key={course.code} className="flex items-center justify-between gap-4 px-1 py-4">
+                        <li key={course.code} className="flex min-w-0 items-center justify-between gap-4 border-b border-line px-1 py-4">
                           <div className="min-w-0 flex-1">
                             <div className="text-[20px] leading-7">{course.name}</div>
                             <div className="mt-1 flex flex-wrap items-baseline gap-x-3 text-sm text-ink-2 tabular-nums">
