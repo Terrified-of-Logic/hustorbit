@@ -2914,4 +2914,22 @@ html.chat-locked body {
     font-size: 16px;
     line-height: 24px;
   }
+
+  /* 弹层整体比常规卡片再宽一档；不改变移动端的底部弹层。 */
+  [data-slot='dialog-content'] {
+    min-width: 32rem;
+  }
+  [data-slot='sheet-content'][data-side='right'] {
+    min-width: 36rem;
+  }
+  [data-slot='dropdown-menu-content'] {
+    min-width: 14rem;
+    padding: 8px;
+  }
+  [data-slot='dropdown-menu-separator'] {
+    margin-inline: -8px;
+  }
+  [data-slot='select-content'] {
+    min-width: 12rem;
+  }
 }
