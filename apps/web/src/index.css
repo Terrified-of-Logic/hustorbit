@@ -2527,6 +2527,10 @@ html.chat-locked body {
 .dashboard-academic-figures.dashboard-academic-single {
   grid-template-columns: minmax(0, 1fr);
 }
+.dashboard-academic-figures.dashboard-academic-single .dashboard-figure-value {
+  font-size: 40px;
+  line-height: 44px;
+}
 .dashboard-figure {
   min-width: 0;
 }
@@ -2710,4 +2714,11 @@ html.chat-locked body {
   min-width: 0;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+/* 无标题卡片：只保留卡片底色，无边框，5px 微圆角；与带标题的 SectionCard 区分。 */
+.untitled-card,
+[data-slot='card'].untitled-card {
+  border: 0;
+  border-radius: 5px;
 }

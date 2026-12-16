@@ -267,7 +267,7 @@ export function JoinedCompetitionsPage() {
               {history.length ? records : null}
             </div>
           </section> : <>
-            <Card>
+            <Card className="untitled-card">
               <CardContent className="flex flex-wrap items-baseline justify-between gap-2 sm:items-end sm:gap-6">
                 <div>
                   <div className="meta-zh max-sm:inline text-competition-ink">合计加分</div>

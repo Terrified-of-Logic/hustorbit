@@ -684,7 +684,7 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
 
       {!mobile && published && !published.includedCategories.length ? <p className="meta-zh">站内按已有课程成绩估算学业加权，正式成绩以学院核定为准。</p> : null}
       {view === 'curriculum' ? <div className="space-y-4">
-        {selector ? mobile ? (!details.data ? selector : null) : <section aria-labelledby="curriculum-choice-heading" className="bg-card px-4 py-3 sm:px-5">
+        {selector ? mobile ? (!details.data ? selector : null) : <section aria-labelledby="curriculum-choice-heading" className="untitled-card bg-card px-4 py-3 sm:px-5">
           <div className="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(14rem,26rem)]">
             <h2 id="curriculum-choice-heading" className="h3">选择培养方案</h2>
             {selector}

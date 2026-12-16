@@ -184,6 +184,7 @@ export function HomeOverviewDesktop({ courses, loading, failed, connected, weigh
   earned, inProgress, open, composite }: Props) {
   const gap = weighted === null ? null : Number((target - weighted).toFixed(precision));
   const newUser = !courses.some(course => !course.assumed) && !failed && !loading;
+  const showEntry = weighted === null && !failed && !loading;
   return <DashboardPanel title="学业概览" accent="home" className="dashboard-overview"
     icon={<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className="shrink-0">
       <path d="M5 0.2 6.35 3.55 9.9 3.8 7.15 6.1 8 9.55 5 7.7 2 9.55 2.85 6.1 0.1 3.8 3.65 3.55 Z"
@@ -212,13 +213,13 @@ export function HomeOverviewDesktop({ courses, loading, failed, connected, weigh
             <p className="dashboard-figure-label">目标加权</p>
             <p className="dashboard-figure-value">{score(target, precision)}</p>
           </div>
-          {!failed && !loading ? <div className="dashboard-figure-actions">
-            <DashboardLink to="/app/courses/completed?add=new">录入成绩</DashboardLink>
-          </div> : null}
         </>}
-        {newUser ? <div className="dashboard-figure-actions">
-          <DashboardLink to="/app/courses?add=new">添加课程</DashboardLink>
-          {!connected ? <DashboardLink to="/app/courses?tab=sync">连接冰岩</DashboardLink> : null}
+        {showEntry || newUser ? <div className="dashboard-figure-actions">
+          {showEntry ? <DashboardLink to="/app/courses/completed?add=new">录入成绩</DashboardLink> : null}
+          {newUser ? <>
+            <DashboardLink to="/app/courses?add=new">添加课程</DashboardLink>
+            {!connected ? <DashboardLink to="/app/courses?tab=sync">连接冰岩</DashboardLink> : null}
+          </> : null}
         </div> : null}
       </div>
       <div className="dashboard-stat-strip">
