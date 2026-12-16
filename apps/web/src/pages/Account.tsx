@@ -129,7 +129,7 @@ export function AccountPage() {
         </div>
       </form>
       {record ? <details className="mt-4 space-y-2 border-t border-line pt-4">
-        <DisclosureSummary className="lg:text-base lg:font-semibold">恢复上一个偏好值</DisclosureSummary>
+        <DisclosureSummary className="lg:font-semibold">恢复上一个偏好值</DisclosureSummary>
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <FieldSelect className="w-auto min-w-40" label="要恢复的偏好" value={revertField}
             onChange={(next) => { setRevertField(next); setRevertMessage(''); }}

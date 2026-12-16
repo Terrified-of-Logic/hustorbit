@@ -119,7 +119,7 @@ export function ProfileFields({ form, essentialsOnly = false }: { form: ProfileF
 
       {!essentialsOnly ? <>
       <fieldset className="space-y-3 border-t border-line pt-5" data-profile-field="interests">
-        <legend className="flex w-full items-center justify-between text-sm font-medium lg:text-base lg:font-semibold">
+        <legend className="flex w-full items-center justify-between text-sm font-medium lg:text-xl lg:leading-7 lg:font-semibold">
           <span>兴趣</span>
           <span className="meta-zh tabular">已选 {value.interests.length} / 8</span>
         </legend>
@@ -153,7 +153,7 @@ export function ProfileFields({ form, essentialsOnly = false }: { form: ProfileF
       </fieldset>
 
       <details className="space-y-4 border-t border-line pt-5">
-        <DisclosureSummary className="text-sm font-medium lg:text-base lg:font-semibold">补充偏好（选填）</DisclosureSummary>
+        <DisclosureSummary className="text-sm font-medium lg:font-semibold">补充偏好（选填）</DisclosureSummary>
         <div className="grid gap-4 pt-1 sm:grid-cols-2">
           <div className="space-y-2" data-profile-field="weeklyHours">
             <Label htmlFor={`${id}-hours`}>每周可投入小时</Label>
