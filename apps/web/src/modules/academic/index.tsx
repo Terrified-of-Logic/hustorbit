@@ -279,7 +279,7 @@ function CurriculumCard({ model, mobile }: { model: AcademicModel; mobile: boole
                     <span className="text-base font-medium">{item.category}</span>
                     <span className="shrink-0 text-sm font-normal tabular-nums text-ink-2"
                       title={`已修 ${item.earned} + 在修 ${item.inProgress} / 应修 ${item.required}`}>
-                      {covered} / {item.required}
+                      <span className="text-academic">{covered}</span> / {item.required}
                     </span>
                   </div>
                   <div className="flex h-3 w-full overflow-hidden bg-muted" role="progressbar"
@@ -692,7 +692,7 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
         </section> : null}
         <div id="curriculum" className="space-y-4 scroll-mt-24 lg:space-y-3">
         {details.data ? <CurriculumCard model={model} mobile={mobile} /> :
-          <SectionCard title="培养方案">
+          <SectionCard title="培养方案" accent="academic">
             {catalog.choices.loading || details.loading ? <p role="status">正在读取培养方案…</p> :
               <p className="text-sm">{catalog.choices.error ?? details.error ??
                 (catalog.items.length > 1 ? '选择班型后查看课程和学分进度' : `暂无${record ? ` ${record.enrollmentYear} 级${record.major}` : ''}已发布方案`)}</p>}
@@ -749,7 +749,7 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
             </SheetContent>
           </Sheet>
 
-          {published?.termCutoff || published?.gradeScale ? <SectionCard title="口径细节">
+          {published?.termCutoff || published?.gradeScale ? <SectionCard title="口径细节" accent="academic">
             {published.gradeScale ? <p className="text-sm">{published.gradeScale}</p> : null}
             {published.termCutoff ? <p className="text-sm">出分截止 {published.termCutoff}。跨越截止日的学期请补录出分日期。</p> : null}
           </SectionCard> : null}
