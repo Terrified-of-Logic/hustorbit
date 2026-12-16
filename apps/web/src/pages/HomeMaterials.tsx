@@ -76,13 +76,13 @@ export function HomeMaterials({ groups, hidden, hideButton, mobile }: {
       <h2>学习资源</h2>
       <button type="button" aria-expanded onClick={() => setExpanded(false)}>收起 <ChevronRight className="-rotate-90" /></button>
     </div> : null}
-    {!mobile ? <p className="mt-1 text-ink-2" role="status">{groups.some(group => group.id)
-      ? `${ready.length} 门有推荐 · 共 ${groups.length} 门${pending ? ` · 正在查找 ${pending} 门` : ''}`
-      : '按课程名在 1037wiki 查找资料'}</p> : null}
+    {!mobile && groups.some(group => group.id) ? <p className="mt-1 text-ink-2" role="status">
+      {`${ready.length} 门有推荐 · 共 ${groups.length} 门${pending ? ` · 正在查找 ${pending} 门` : ''}`}
+    </p> : null}
     {retry}
     {visible.map(({ group, items, result }) => <div key={group.name} className="mt-2">
       <div className="flex items-center justify-between gap-2">
-        <h4 className="min-w-0 wrap-anywhere font-medium">{group.name}</h4>
+        <h4 className="min-w-0 wrap-anywhere font-medium lg:text-base">{group.name}</h4>
         {group.id ? <CourseMaterialBrowser id={group.id} name={group.name} manual={group.manual} backLabel="返回学习资源"
           trigger={<Button type="button" size="sm" variant="ghost" aria-label={`查看${group.name}全部资料`} className="min-h-11 gap-1 lg:min-h-8">
             <span className="lg:hidden">全部资料</span>
