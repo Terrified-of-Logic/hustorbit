@@ -2745,4 +2745,7 @@ html.chat-locked body {
   .control-menu {
     border-radius: 5px;
   }
+  button[aria-haspopup='menu'] {
+    border-radius: 5px;
+  }
 }
