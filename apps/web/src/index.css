@@ -2788,3 +2788,12 @@ html.chat-locked body {
   outline: none;
   box-shadow: none;
 }
+
+/* 星伴输入区自带外层容器，内部 textarea 不再显示独立边框。 */
+.chat-composer-page textarea,
+.chat-composer-page textarea:focus,
+.chat-composer-page textarea:focus-visible {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}
