@@ -2109,8 +2109,8 @@ html.chat-locked body {
 }
 
 /* ---- 工作区侧栏（桌面端主导航；窄屏仍用顶部栏 + 底部导航） ---- */
-/* 桌面常显文字，不再依赖 hover 才知道图标代表什么；窄屏由底部导航接管。 */
-:root { --workspace-sidebar: 12.5rem; }
+/* 收起时是图标栏，hover / 键盘聚焦时展开成文字栏，展开浮在内容之上、不推内容。 */
+:root { --workspace-sidebar: 4.5rem; --workspace-sidebar-expanded: 12.5rem; }
 
 .workspace-sidebar { display: none; }
 .workspace-sidebar-logo { display: flex; align-items: center; justify-content: flex-start; min-height: 56px; padding-inline: 8px; color: var(--ink); }
@@ -2147,7 +2147,12 @@ html.chat-locked body {
   color: var(--nav-accent);
 }
 .workspace-sidebar-label {
-  opacity: 1;
+  opacity: 0;
+  transition: opacity var(--motion-fast) var(--ease-out);
+}
+.workspace-sidebar-brand > span:last-child {
+  opacity: 0;
+  transition: opacity var(--motion-fast) var(--ease-out);
 }
 .workspace-sidebar-footer {
   display: flex;
@@ -2174,6 +2179,17 @@ html.chat-locked body {
     border-right: 1px solid color-mix(in srgb, var(--line) 42%, transparent);
     background: var(--card);
     padding: 8px;
+    transition: width var(--motion-base) var(--ease-out);
+  }
+  .workspace-sidebar:hover,
+  .workspace-sidebar:has(:focus-visible) {
+    width: var(--workspace-sidebar-expanded);
+  }
+  .workspace-sidebar:hover .workspace-sidebar-label,
+  .workspace-sidebar:has(:focus-visible) .workspace-sidebar-label,
+  .workspace-sidebar:hover .workspace-sidebar-brand > span:last-child,
+  .workspace-sidebar:has(:focus-visible) .workspace-sidebar-brand > span:last-child {
+    opacity: 1;
   }
 }
 
