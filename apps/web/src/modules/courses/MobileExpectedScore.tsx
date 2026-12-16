@@ -54,7 +54,7 @@ export function MobileExpectedScore({ name, value, usingDefault, leverage, onSav
     if (save && draft !== undefined) onSave(draft);
   }
 
-  return <div className="lg:hidden"
+  return <fieldset className="min-w-0 lg:hidden" aria-label={`${name}的预估分`}
     onKeyDown={(event) => {
       if (editing && event.key === 'Escape') {
         event.stopPropagation();
@@ -133,5 +133,5 @@ export function MobileExpectedScore({ name, value, usingDefault, leverage, onSav
         <Button type="button" size="sm" variant="ghost" className="course-score-save min-h-11" disabled={invalid} onClick={() => close(true)}>完成</Button>
       </div>
     </Expandable>
-  </div>;
+  </fieldset>;
 }

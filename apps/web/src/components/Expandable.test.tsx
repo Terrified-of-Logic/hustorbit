@@ -4,7 +4,7 @@ import { Expandable } from './Expandable';
 
 afterEach(cleanup);
 
-const panel = (open: boolean) => <Expandable open={open}><button>编辑任务</button></Expandable>;
+const panel = (open: boolean) => <Expandable open={open}><button type="button">编辑任务</button></Expandable>;
 
 it('收起时立即禁用交互，最后一个过渡结束后才卸载内容', async () => {
   const { container, rerender } = render(panel(true));
