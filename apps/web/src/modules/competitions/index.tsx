@@ -298,7 +298,7 @@ export function PlanDeadlines() {
 export function PlanSection() {
   return (
     <div className="workspace-split">
-      <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-1"><PlanList /></div>
+      <div className="min-w-0 space-y-3 lg:col-start-1 lg:row-start-1"><PlanList /></div>
       <PlanDeadlines />
     </div>
   );

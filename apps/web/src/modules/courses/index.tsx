@@ -383,14 +383,14 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
         action={<Button size="sm" onClick={grades.reload}>重试</Button>} /> : null}
     </div>
     <div className="workspace-split">
-      <div className="min-w-0 lg:space-y-4">
+      <div className="min-w-0 space-y-3">
         {view === 'review'
           ? <section id="courses-review" tabIndex={-1}>
             <ReviewPlan review={review} loading={loading} hours={hours} now={now} onChange={setReviewHours} />
           </section>
           : view === 'pending' ? pendingList(pending) : courseList(view, view === 'completed' ? completed : inProgress)}
       </div>
-      <div className={mobile ? 'min-w-0 space-y-4' : 'section-group courses-sidebar min-w-0'}>
+      <div className={mobile ? 'min-w-0 space-y-3' : 'section-group courses-sidebar min-w-0'}>
         <section id="courses-sync" tabIndex={-1}>
           <SyncPanel onChanged={() => { setEvaluation(undefined); setFeedback(''); }} />
         </section>

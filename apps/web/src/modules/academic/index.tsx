@@ -236,12 +236,12 @@ function CurriculumCard({ model, mobile }: { model: AcademicModel; mobile: boole
   };
 
   return (
-    <SectionCard
-      title="培养方案"
-      accent="academic"
-      actions={curriculum.sourceUrl ? <a href={curriculum.sourceUrl} target="_blank" rel="noreferrer" className="text-sm underline">方案原文</a> : undefined}
-    >
-      <div className="space-y-6">
+    <>
+      <SectionCard
+        title="培养方案"
+        accent="academic"
+        actions={curriculum.sourceUrl ? <a href={curriculum.sourceUrl} target="_blank" rel="noreferrer" className="text-sm underline">方案原文</a> : undefined}
+      >
         <div className="grid items-start gap-y-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-x-12">
           <div className="flex flex-col items-center gap-4 xl:flex-row xl:gap-8">
             <div className="flex shrink-0 items-center justify-center">
@@ -271,25 +271,34 @@ function CurriculumCard({ model, mobile }: { model: AcademicModel; mobile: boole
           </div>
 
           <div className="space-y-6 py-1">
-            {progress.categories.map((item) => (
-              <div key={item.category} className="space-y-2">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                  <span className="text-base font-medium">{item.category}</span>
-
+            {progress.categories.map((item) => {
+              const covered = Math.round((item.earned + item.inProgress) * 100) / 100;
+              return (
+                <div key={item.category} className="space-y-2">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                    <span className="text-base font-medium">{item.category}</span>
+                    <span className="shrink-0 text-sm font-normal tabular-nums text-ink-2"
+                      title={`已修 ${item.earned} + 在修 ${item.inProgress} / 应修 ${item.required}`}>
+                      {covered} / {item.required}
+                    </span>
+                  </div>
+                  <div className="flex h-3 w-full overflow-hidden bg-muted" role="progressbar"
+                    aria-label={`${item.category} 完成 ${item.percent}%`} aria-valuenow={item.percent} aria-valuemin={0} aria-valuemax={100}>
+                    <div className="h-full bg-academic" style={{ width: `${item.percent}%` }} />
+                    <div className="h-full" style={{
+                      width: `${Math.min(100 - item.percent, item.required ? (item.inProgress / item.required) * 100 : 0)}%`,
+                      backgroundColor: 'color-mix(in srgb, var(--academic) 62%, var(--paper))',
+                    }} />
+                  </div>
                 </div>
-                <div className="flex h-3 w-full overflow-hidden bg-muted" role="progressbar"
-                  aria-label={`${item.category} 完成 ${item.percent}%`} aria-valuenow={item.percent} aria-valuemin={0} aria-valuemax={100}>
-                  <div className="h-full bg-academic" style={{ width: `${item.percent}%` }} />
-                  <div className="h-full" style={{
-                    width: `${Math.min(100 - item.percent, item.required ? (item.inProgress / item.required) * 100 : 0)}%`,
-                    backgroundColor: 'color-mix(in srgb, var(--academic) 62%, var(--paper))',
-                  }} />
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
+      </SectionCard>
 
+      <SectionCard title="培养方案课程" accent="academic">
+        <div className="space-y-4">
         {progress.failed.length > 0 ? (
           <StateBanner
             kind="warning"
@@ -338,8 +347,9 @@ function CurriculumCard({ model, mobile }: { model: AcademicModel; mobile: boole
           })}
         </Tabs>
 
-      </div>
-    </SectionCard>
+        </div>
+      </SectionCard>
+    </>
   );
 }
 
@@ -673,14 +683,14 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
 
 
       {!mobile && published && !published.includedCategories.length ? <p className="meta-zh">站内按已有课程成绩估算学业加权，正式成绩以学院核定为准。</p> : null}
-      {view === 'curriculum' && selector ? mobile ? (!details.data ? selector : null) : <section aria-labelledby="curriculum-choice-heading" className="space-y-2 border border-line bg-card px-4 py-3 sm:px-5">
-        <div className="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(14rem,26rem)]">
-          <h2 id="curriculum-choice-heading" className="h3">选择培养方案</h2>
-          {selector}
-        </div>
-      </section> : null}
-
-      {view === 'curriculum' ? <div id="curriculum" className="space-y-4 scroll-mt-24">
+      {view === 'curriculum' ? <div className="space-y-4">
+        {selector ? mobile ? (!details.data ? selector : null) : <section aria-labelledby="curriculum-choice-heading">
+          <div className="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(14rem,26rem)]">
+            <h2 id="curriculum-choice-heading" className="h3">选择培养方案</h2>
+            {selector}
+          </div>
+        </section> : null}
+        <div id="curriculum" className="space-y-4 scroll-mt-24 lg:space-y-3">
         {details.data ? <CurriculumCard model={model} mobile={mobile} /> :
           <SectionCard title="培养方案">
             {catalog.choices.loading || details.loading ? <p role="status">正在读取培养方案…</p> :
@@ -700,9 +710,10 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
               </ul>
             </ElectiveSection> : null}
         </div> : null}
+        </div>
       </div> : null}
 
-      {view === 'analysis' ? <div className="space-y-4">
+      {view === 'analysis' ? <div className="space-y-3">
         {mobile ? <>
           <MobileAnalysis model={model} hasGrades={courses.some((course) => course.status === 'completed' && course.score !== null)}
             target={target} onTarget={changeTarget} onExpected={changeEstimate}

@@ -203,7 +203,7 @@ export function AdminPage() {
         {dateTime(item.createdAt)} {item.actor} {actions[item.action] ?? item.action} {item.entityId}
       </li>)}
     </ul></SectionCard> : <>
-      <div className="space-y-4">
+      <div className="space-y-3">
         <CatalogUpdates key={kind} kind={kind} onStage={list.reload} />
         <div className={id !== undefined ? "workspace-split workspace-split-reverse" : undefined}>
           <SectionCard title={kinds[kind]} actions={<Button size="sm" onClick={() => setID('')}>新增草稿</Button>}>

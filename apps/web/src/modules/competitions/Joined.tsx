@@ -248,11 +248,11 @@ export function JoinedCompetitionsPage() {
       </header>
 
       <div className="workspace-split lg:grid-cols-[minmax(0,3fr)_minmax(17rem,2fr)]">
-        <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-1">
+        <div className="min-w-0 space-y-3 lg:col-start-1 lg:row-start-1">
           <PlanList mobile={mobile} />
         </div>
 
-        <div className="min-w-0 space-y-4 lg:col-start-2 lg:row-start-1">
+        <div className="min-w-0 space-y-3 lg:col-start-2 lg:row-start-1">
           {mobile ? <section id="competition-history" tabIndex={-1} className="scroll-mt-20">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold">参赛记录 <span className="text-sm font-medium tabular text-ink-2">{history.length}</span></h2>

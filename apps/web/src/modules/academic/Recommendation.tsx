@@ -206,7 +206,7 @@ export function RecommendationPage() {
     </div> : null}
     {rec.loading ? <p role="status">正在查询推免认定…</p> : null}
     {rec.error ? <p role="alert">{rec.error} <Button size="sm" onClick={rec.reload}>重试</Button></p> : null}
-    {rec.data ? <>
+    {rec.data ? <div className="space-y-3">
       <div id="rec-rules" className="scroll-mt-28">
         {mobile ? <>
           <div className="brief-heading"><h2>推免细则</h2>{cohortSelect}</div>
@@ -254,6 +254,6 @@ export function RecommendationPage() {
           </details>)}
         </div>
       </SectionCard> : null}
-    </> : null}
+    </div> : null}
   </div>;
 }
