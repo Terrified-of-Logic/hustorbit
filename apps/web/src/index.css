@@ -1406,7 +1406,7 @@ html.chat-locked { scrollbar-gutter: auto; }
   gap: 8px;
   padding: 8px 8px 8px 18px;
   border: 1px solid #c7bcad;
-  border-radius: 0;
+  border-radius: 16px;
   background: white;
 }
 
@@ -1442,7 +1442,7 @@ html.chat-locked { scrollbar-gutter: auto; }
   font-size: 16px;
   line-height: 28px;
 }
-.chat-composer-page .chat-round { border-radius: 0; }
+.chat-panel-page .chat-composer-page .chat-round { border-radius: 10px; }
 .chat-composer-page button[type="submit"]:disabled { opacity: .78; }
 
 .chat-disclaimer {
@@ -1526,14 +1526,13 @@ html.chat-locked { scrollbar-gutter: auto; }
   padding-bottom: 0;
 }
 .chat-prompts button {
-  background: transparent;
-  border: 1px solid var(--input);
-  border-radius: 0;
+  background: #f3efe7;
+  border-radius: 8px;
   height: 42px;
   padding-inline: 18px;
   gap: 8px;
 }
-.chat-prompts button:hover { background: transparent; border-color: var(--ink); }
+.chat-prompts button:hover { background: #e7e1d6; }
 .chat-prompts button::before { font-size: 11px; }
 .chat-prompts [data-prompt="weighted"]::before { content: "■"; color: var(--course); }
 .chat-prompts [data-prompt="competitions"]::before { content: "▲"; color: var(--competition); }
@@ -2338,8 +2337,8 @@ html.chat-locked body {
     content: "";
     position: absolute;
     inset: 3px auto 3px 0;
-    width: 0.4rem;
-    border-radius: 0;
+    width: 4px;
+    border-radius: 2px;
     background: var(--course);
     opacity: .8;
   }
@@ -2756,43 +2755,54 @@ html.chat-locked body {
   }
 }
 
-/* 输入框和下拉框统一灰色 1px 边框；聚焦/展开时只变成黑色 1px。 */
-.control-field,
-.control-dropdown {
-  border: 1px solid var(--input);
-  border-radius: 5px;
-  outline: none;
-  box-shadow: none;
-}
-.control-dropdown,
-.control-dropdown:hover:not(:disabled),
-.control-dropdown[aria-expanded='true'] {
-  background-color: var(--card);
-  color: var(--ink);
-}
-.control-field:focus,
-.control-field:focus-visible,
-.control-field[aria-expanded='true'],
-.control-dropdown:focus,
-.control-dropdown:focus-visible,
-.control-dropdown[aria-expanded='true'] {
-  border-color: var(--ink);
-  outline: none;
-  box-shadow: none;
-}
-.control-field[aria-invalid='true'] {
-  border-color: var(--input);
-}
-.control-field[aria-invalid='true']:focus,
-.control-field[aria-invalid='true']:focus-visible {
-  border-color: var(--ink);
-}
-[data-slot='select-content'],
-[data-slot='dropdown-menu-content'],
-.control-menu {
-  border: 1px solid var(--input);
-  outline: none;
-  box-shadow: none;
+/* 以下控件样式只作用于电脑端，移动端保持原来的圆角和状态样式。 */
+@media (width >= 64rem) {
+  /* 输入框和下拉框统一灰色 1px 边框；聚焦/展开时只变成黑色 1px。 */
+  .control-field,
+  .control-dropdown {
+    border: 1px solid var(--input);
+    border-radius: 5px;
+    outline: none;
+    box-shadow: none;
+  }
+  .control-dropdown,
+  .control-dropdown:hover:not(:disabled),
+  .control-dropdown[aria-expanded='true'] {
+    background-color: var(--card);
+    color: var(--ink);
+  }
+  .control-field:focus,
+  .control-field:focus-visible,
+  .control-field[aria-expanded='true'],
+  .control-dropdown:focus,
+  .control-dropdown:focus-visible,
+  .control-dropdown[aria-expanded='true'] {
+    border-color: var(--ink);
+    outline: none;
+    box-shadow: none;
+  }
+  .control-field[aria-invalid='true'] {
+    border-color: var(--input);
+  }
+  .control-field[aria-invalid='true']:focus,
+  .control-field[aria-invalid='true']:focus-visible {
+    border-color: var(--ink);
+  }
+  [data-slot='select-content'],
+  [data-slot='dropdown-menu-content'],
+  .control-menu {
+    border: 1px solid var(--input);
+    outline: none;
+    box-shadow: none;
+  }
+  .chat-composer-page { border-radius: 0; }
+  .chat-panel .chat-composer-page .chat-round { border-radius: 0; }
+  .chat-prompts button {
+    background: transparent;
+    border: 1px solid var(--input);
+    border-radius: 0;
+  }
+  .chat-prompts button:hover { background: transparent; border-color: var(--ink); }
 }
 
 /* 星伴输入区自带外层容器，内部 textarea 不再显示独立边框。 */

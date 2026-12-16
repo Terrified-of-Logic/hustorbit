@@ -274,11 +274,11 @@ function CurriculumCard({ model, mobile, selector }: { model: AcademicModel; mob
             </dl>
           </div>
 
-          <div className="space-y-6 py-1">
+          <div className="space-y-4 py-1">
             {progress.categories.map((item) => {
               const covered = Math.round((item.earned + item.inProgress) * 100) / 100;
               return (
-                <div key={item.category} className="space-y-2">
+                <div key={item.category} className="space-y-1.5">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                     <span className="text-base font-medium">{item.category}</span>
                     <span className="shrink-0 text-sm font-normal tabular-nums text-ink-2"
