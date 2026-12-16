@@ -295,7 +295,7 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
     const pickFilter = (value: string) => (current ? setCurrentSort(value as typeof currentSort) : setCompletedTerm(value));
     const filterMenu = <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button type="button" variant="outline" className="h-12 shrink-0 gap-2 px-3">
+        <Button type="button" variant="outline" className="control-dropdown h-12 shrink-0 gap-2 px-3">
           <SlidersHorizontal aria-hidden className="size-4" />
           <span className="max-w-28 truncate">{filterLabel}</span>
           <ChevronDown aria-hidden className="size-4 text-ink-2" />

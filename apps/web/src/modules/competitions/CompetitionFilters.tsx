@@ -112,7 +112,7 @@ export function CompetitionFilters({ filters, query, currentYear, signedIn, scop
       <div className="hidden items-center gap-2 md:flex">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" className="gap-2 px-3">
+            <Button variant="outline" className="control-dropdown gap-2 px-3">
               <SlidersHorizontal aria-hidden className="size-4" />筛选
               <ChevronDown aria-hidden className="size-4 text-ink-2" />
             </Button>

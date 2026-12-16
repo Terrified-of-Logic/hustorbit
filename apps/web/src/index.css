@@ -2749,3 +2749,42 @@ html.chat-locked body {
     border-radius: 5px;
   }
 }
+
+/* 输入框和下拉框统一灰色 1px 边框；聚焦/展开时只变成黑色 1px。 */
+.control-field,
+.control-dropdown {
+  border: 1px solid var(--input);
+  border-radius: 5px;
+  outline: none;
+  box-shadow: none;
+}
+.control-dropdown,
+.control-dropdown:hover:not(:disabled),
+.control-dropdown[aria-expanded='true'] {
+  background-color: var(--card);
+  color: var(--ink);
+}
+.control-field:focus,
+.control-field:focus-visible,
+.control-field[aria-expanded='true'],
+.control-dropdown:focus,
+.control-dropdown:focus-visible,
+.control-dropdown[aria-expanded='true'] {
+  border-color: var(--ink);
+  outline: none;
+  box-shadow: none;
+}
+.control-field[aria-invalid='true'] {
+  border-color: var(--input);
+}
+.control-field[aria-invalid='true']:focus,
+.control-field[aria-invalid='true']:focus-visible {
+  border-color: var(--ink);
+}
+[data-slot='select-content'],
+[data-slot='dropdown-menu-content'],
+.control-menu {
+  border: 1px solid var(--input);
+  outline: none;
+  box-shadow: none;
+}
