@@ -1526,13 +1526,14 @@ html.chat-locked { scrollbar-gutter: auto; }
   padding-bottom: 0;
 }
 .chat-prompts button {
-  background: #f3efe7;
-  border-radius: 8px;
+  background: transparent;
+  border: 1px solid var(--input);
+  border-radius: 0;
   height: 42px;
   padding-inline: 18px;
   gap: 8px;
 }
-.chat-prompts button:hover { background: #e7e1d6; }
+.chat-prompts button:hover { background: transparent; border-color: var(--ink); }
 .chat-prompts button::before { font-size: 11px; }
 .chat-prompts [data-prompt="weighted"]::before { content: "■"; color: var(--course); }
 .chat-prompts [data-prompt="competitions"]::before { content: "▲"; color: var(--competition); }
