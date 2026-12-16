@@ -1406,7 +1406,7 @@ html.chat-locked { scrollbar-gutter: auto; }
   gap: 8px;
   padding: 8px 8px 8px 18px;
   border: 1px solid #c7bcad;
-  border-radius: 16px;
+  border-radius: 0;
   background: white;
 }
 
@@ -1442,7 +1442,7 @@ html.chat-locked { scrollbar-gutter: auto; }
   font-size: 16px;
   line-height: 28px;
 }
-.chat-composer-page .chat-round { border-radius: 10px; }
+.chat-composer-page .chat-round { border-radius: 0; }
 .chat-composer-page button[type="submit"]:disabled { opacity: .78; }
 
 .chat-disclaimer {
