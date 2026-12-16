@@ -33,7 +33,7 @@ export function DeadlineOrbit({ items, today }: { items: PlanEntry[]; today: str
   const crowded = [...weeks.values()].filter((group) => group.length > 1);
 
   return (
-    <section className="min-w-0 border border-line bg-card p-4 sm:px-5">
+    <section className="min-w-0 border border-line bg-card p-4 sm:px-5 lg:px-7">
       <h2 className="h3 text-competition-ink">未来截止</h2>
       {crowded.length > 0 ? <p className="mt-1 text-sm text-warning-ink">有 {crowded.length} 周同时截止两场以上</p> : null}
       <ul className="mt-3 divide-y">{[...weeks.entries()].map(([week, group]) => (

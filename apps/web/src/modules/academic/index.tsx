@@ -245,7 +245,7 @@ function CurriculumCard({ model, mobile }: { model: AcademicModel; mobile: boole
         <div className="grid items-start gap-y-6 px-2 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-x-12">
           <div className="flex flex-col items-center gap-4 pt-6 xl:flex-row xl:gap-x-11">
             <div className="flex shrink-0 items-center justify-center">
-              <ScoreRing value={progress.percent} accent="academic" size={124} stroke={11} suffix="%" label={`培养方案完成 ${progress.percent}%`} />
+              <ScoreRing value={progress.percent} accent="academic" size={144} stroke={12} suffix="%" label={`培养方案完成 ${progress.percent}%`} />
             </div>
             <dl className="grid w-full grid-cols-2 gap-x-6 gap-y-4 sm:gap-x-4 xl:min-w-0 xl:flex-1">
               {(
@@ -258,7 +258,7 @@ function CurriculumCard({ model, mobile }: { model: AcademicModel; mobile: boole
               ).map(([label, value]) => (
                 <div key={label}>
                   <dt className="text-sm text-ink-2">{label}</dt>
-                  <dd className="text-[30px] leading-9 font-medium whitespace-nowrap tabular"
+                  <dd className="text-[40px] leading-[44px] font-medium whitespace-nowrap tabular"
                     style={label === '已修' ? { color: 'var(--academic)' }
                       : label === '在修' ? { color: 'color-mix(in srgb, var(--academic) 62%, var(--paper))' }
                         : label === '还差' ? { color: 'var(--success-ink)' } : undefined}>
@@ -684,7 +684,7 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
 
       {!mobile && published && !published.includedCategories.length ? <p className="meta-zh">站内按已有课程成绩估算学业加权，正式成绩以学院核定为准。</p> : null}
       {view === 'curriculum' ? <div className="space-y-4">
-        {selector ? mobile ? (!details.data ? selector : null) : <section aria-labelledby="curriculum-choice-heading" className="untitled-card bg-card px-4 py-3 sm:px-5">
+        {selector ? mobile ? (!details.data ? selector : null) : <section aria-labelledby="curriculum-choice-heading" className="untitled-card bg-card px-4 py-3 sm:px-5 lg:px-7">
           <div className="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(14rem,26rem)]">
             <h2 id="curriculum-choice-heading" className="h3">选择培养方案</h2>
             {selector}

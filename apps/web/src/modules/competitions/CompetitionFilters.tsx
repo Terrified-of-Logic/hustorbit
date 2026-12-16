@@ -65,7 +65,7 @@ export function CompetitionFilters({ filters, query, currentYear, signedIn, scop
     { key: 'level', label: '级别', options: levels }, { key: 'sort', label: '排序方式', options: sorting });
   const total = draft && query === text ? preview(draft) : undefined;
 
-  return <div className="untitled-card md:space-y-2 md:bg-card md:px-5 md:py-4 max-md:pt-2">
+  return <div className="untitled-card md:space-y-2 md:bg-card md:px-5 md:py-4 lg:px-7 max-md:pt-2">
     <div className="flex flex-col gap-2 md:flex-row md:items-center">
       <div className="flex min-w-0 items-center gap-2 md:flex-1">
         <div className="relative min-w-0 flex-1">

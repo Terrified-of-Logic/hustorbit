@@ -2498,7 +2498,7 @@ html.chat-locked body {
 }
 
 .courses-sidebar > section > .panel-box {
-  padding: 20px 24px;
+  padding: 20px 28px;
   border: 0 !important;
   background: transparent;
 }
@@ -2698,7 +2698,7 @@ html.chat-locked body {
   gap: 20px;
 }
 .chat-panel-preview .dashboard-panel-header {
-  padding: 0 24px;
+  padding: 0 28px;
   border-bottom: 0;
   background: transparent;
 }
@@ -2707,7 +2707,7 @@ html.chat-locked body {
   line-height: 28px;
 }
 .chat-panel-preview .chat-panel-content {
-  padding: 0 24px;
+  padding: 0 28px;
 }
 .chat-panel-preview .chat-transcript button {
   max-width: 100%;
@@ -2721,4 +2721,11 @@ html.chat-locked body {
 [data-slot='card'].untitled-card {
   border: 0;
   border-radius: 2px;
+}
+
+/* 电脑端卡片左右留白在原有基础上各加 4px。 */
+@media (width >= 64rem) {
+  [data-slot='card'] {
+    --card-px: calc(var(--card-spacing) + 8px);
+  }
 }
