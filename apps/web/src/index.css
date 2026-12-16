@@ -2816,11 +2816,14 @@ html.chat-locked body {
   }
   [data-slot='select-content'],
   [data-slot='dropdown-menu-content'],
-  [data-slot='dropdown-menu-sub-content'],
+  .control-menu {
+    border: 1px solid var(--input);
+    outline: none;
+    box-shadow: none;
+  }
   [data-slot='dialog-content'],
   [data-slot='sheet-content'],
-  [data-slot='sheet-content'][data-side='right'],
-  .control-menu {
+  [data-slot='sheet-content'][data-side='right'] {
     border: 0;
     outline: none;
     box-shadow: none;
@@ -2881,55 +2884,20 @@ html.chat-locked body {
     line-height: 24px;
   }
 
-  [data-slot='dropdown-menu-content'],
-  [data-slot='dropdown-menu-sub-content'],
-  [data-slot='select-content'],
-  .control-menu {
-    font-size: 16px;
-    line-height: 24px;
-  }
-  [data-slot='dropdown-menu-item'],
-  [data-slot='dropdown-menu-checkbox-item'],
-  [data-slot='dropdown-menu-radio-item'],
-  [data-slot='select-item'] {
-    min-height: 44px;
-    padding-inline: 12px;
-    font-size: 16px;
-    line-height: 24px;
-  }
-  [data-slot='dropdown-menu-item'] svg,
-  [data-slot='dropdown-menu-checkbox-item'] svg,
-  [data-slot='dropdown-menu-radio-item'] svg,
-  [data-slot='select-item'] svg {
-    width: 18px;
-    height: 18px;
-  }
-  [data-slot='dropdown-menu-label'],
-  [data-slot='select-label'] {
-    padding: 6px 12px 8px;
-    font-size: 14px;
-    line-height: 20px;
-  }
-  .control-menu .text-sm {
-    font-size: 16px;
-    line-height: 24px;
-  }
-
   /* 弹层整体比常规卡片再宽一档；不改变移动端的底部弹层。 */
   [data-slot='dialog-content'] {
     min-width: 32rem;
+    padding: 24px;
+  }
+  [data-slot='dialog-footer'] {
+    margin-inline: -24px;
+    margin-bottom: -24px;
+    padding: 24px;
   }
   [data-slot='sheet-content'][data-side='right'] {
     min-width: 36rem;
   }
-  [data-slot='dropdown-menu-content'] {
-    min-width: 14rem;
+  [data-slot='sheet-content'] {
     padding: 8px;
-  }
-  [data-slot='dropdown-menu-separator'] {
-    margin-inline: -8px;
-  }
-  [data-slot='select-content'] {
-    min-width: 12rem;
   }
 }
