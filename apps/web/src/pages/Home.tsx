@@ -220,7 +220,7 @@ export function HomePage() {
   );
 
   return (
-    <div className="home-desktop space-y-6">
+    <div className="home-desktop space-y-3">
       <DashboardHero
         eyebrow={<>
           <span>{workday.format(now)}</span>
