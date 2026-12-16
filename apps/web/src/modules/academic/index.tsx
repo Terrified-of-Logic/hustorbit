@@ -34,7 +34,7 @@ import type {
 } from '@hustorbit/rules';
 import { currentTerm, useApp, useProfile } from '@/app/store';
 import { readParticipated } from '@/app/participated';
-import { ConfirmDialog, EmptyState, Metric, DisclosureSummary, ScoreRing, SectionCard, SectionGroup, StateBanner } from '@/components/common';
+import { ConfirmDialog, EmptyState, Metric, DisclosureSummary, ScoreRing, SectionCard, StateBanner } from '@/components/common';
 import { useMobile } from '@/app/use-mobile';
 import { AcademicHeader, MobileAnalysis, StudySheet, TargetButton } from './MobileAcademic';
 import { useAcademicDraft } from './use-academic-draft';
@@ -373,7 +373,7 @@ function WhatIfCard({
   const { adjustable, uncounted, projected, required, expected } = model;
   const gap = projected.weighted === null ? null : projected.weighted - target;
   const inProgressCount = adjustable.length + uncounted.length;
-  const savedButton = <Button size="sm" variant="outline" onClick={onSaved}>
+  const savedButton = <Button variant="outline" onClick={onSaved}>
     已保存推演{savedCount ? ` ${savedCount}` : ''}
   </Button>;
 
@@ -408,7 +408,7 @@ function WhatIfCard({
     <SectionCard title="加权推演" accent="academic"
       actions={<div className="flex flex-wrap items-center gap-2">
         {savedButton}
-        <Button size="sm" onClick={onSaveCurrent}>保存</Button>
+        <Button onClick={onSaveCurrent}>保存</Button>
       </div>}>
       <div className="space-y-6">
         <div className="grid gap-6 sm:grid-cols-2">
@@ -732,14 +732,14 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
             <Link to="/app/recommendation" className="text-academic-ink">推免细则 ›</Link>
           </StudySheet>
         </> : <>
-          <SectionGroup className="study-analysis">
+          <div className="study-analysis space-y-3">
             <SummaryMetrics model={model} target={target} bonus={bonus} onTarget={changeTarget} selector={selector} />
             <WhatIfCard model={model} target={target} onSaveCurrent={openSaveScenario}
               onExpected={(id, value) => {
                 const course = model.adjustable.find((item) => item.id === id);
                 if (course) changeEstimate(course, value);
               }} savedCount={scenarioItems.length} onSaved={() => setSavedOpen(true)} />
-          </SectionGroup>
+          </div>
 
           <Sheet open={savedOpen} onOpenChange={setSavedOpen}>
             <SheetContent side="right" className="w-full! max-w-[420px]! gap-0 p-0">
