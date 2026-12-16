@@ -2338,7 +2338,7 @@ html.chat-locked body {
     content: "";
     position: absolute;
     inset: 3px auto 3px 0;
-    width: 4px;
+    width: 0.4rem;
     border-radius: 0;
     background: var(--course);
     opacity: .8;

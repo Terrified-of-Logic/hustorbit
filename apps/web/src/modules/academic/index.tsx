@@ -416,6 +416,7 @@ function WhatIfCard({
       <div className="space-y-6">
         <div className="grid gap-6 sm:grid-cols-2">
           <Metric
+              className="translate-x-2"
               label="推演后加权"
             value={score(projected.weighted, model.precision)}
           />
@@ -432,8 +433,8 @@ function WhatIfCard({
             return (
               <li key={course.id} className="grid grid-cols-1 items-center gap-x-4 gap-y-2 py-3.5 sm:grid-cols-[minmax(8rem,1fr)_minmax(16rem,1.2fr)]">
                 <div className="relative min-w-0 pl-4">
-                  <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-course opacity-80" />
-                  <p className="text-xl leading-7 font-medium wrap-anywhere">{course.name}</p>
+                  <span aria-hidden className="absolute inset-y-0 left-0 w-[0.4rem] bg-course opacity-80" />
+                  <p className="text-base leading-6 font-semibold wrap-anywhere">{course.name}</p>
                   <p className="mt-0.5 text-sm text-ink-2">{course.credits} 学分</p>
                 </div>
                 <ScoreControl label={`${course.name} 预期分`} value={value} onChange={(next) => onExpected(course.id, next)} />
