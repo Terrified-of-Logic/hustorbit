@@ -70,7 +70,7 @@ export function CompetitionFilters({ filters, query, currentYear, signedIn, scop
       <div className="flex min-w-0 items-center gap-2 md:flex-1">
         <div className="relative min-w-0 flex-1">
           <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-ink-2" />
-          <Input ref={search} aria-label="搜索比赛" placeholder="搜索比赛" enterKeyHint="search" className="competition-search border-0 pr-12"
+          <Input ref={search} aria-label="搜索比赛" placeholder="搜索比赛" enterKeyHint="search" className="competition-search pr-12"
             value={text} onChange={(event) => setText(event.target.value)}
             onCompositionStart={() => setComposing(true)} onCompositionEnd={() => setComposing(false)}
             onKeyDown={(event) => {

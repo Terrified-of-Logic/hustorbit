@@ -243,7 +243,7 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
         <div className="course-search mb-3">
           <Search aria-hidden className="size-5 lg:hidden" />
           <Input type="search" aria-label="搜索未修课程" placeholder="搜索课程名称或代码"
-            className="h-12 border-0 bg-paper px-3 text-base" value={pendingQuery}
+            className="h-12 border-line-strong bg-paper px-3 text-base" value={pendingQuery}
             onChange={(event) => setPendingQuery(event.target.value)} />
         </div>
         {listCaption('未修', list.length, query)}
@@ -318,7 +318,7 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
         <div className="course-search mb-3 flex items-center gap-2">
           <Search aria-hidden className="size-5 lg:hidden" />
           <Input type="search" aria-label={current ? '搜索在修课程' : '搜索已修课程'} placeholder="搜索课程名称或代码"
-            className="h-12 min-w-0 flex-1 border-0 bg-paper px-3 text-base" value={current ? currentQuery : completedQuery}
+            className="h-12 min-w-0 flex-1 border-line-strong bg-paper px-3 text-base" value={current ? currentQuery : completedQuery}
             onChange={(event) => (current ? setCurrentQuery(event.target.value) : setCompletedQuery(event.target.value))} />
           <div className="hidden lg:block">{filterMenu}</div>
           <button type="button" aria-label="筛选" aria-haspopup="dialog" className="control-focus grid size-11 shrink-0 place-items-center lg:hidden"

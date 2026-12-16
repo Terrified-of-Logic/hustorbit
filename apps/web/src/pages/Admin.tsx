@@ -207,7 +207,7 @@ export function AdminPage() {
         <CatalogUpdates key={kind} kind={kind} onStage={list.reload} />
         <div className={id !== undefined ? "workspace-split workspace-split-reverse" : undefined}>
           <SectionCard title={kinds[kind]} actions={<Button size="sm" onClick={() => setID('')}>新增草稿</Button>}>
-            <Input className="border-0" aria-label="搜索内容" value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="按名称或 ID 搜索" />
+            <Input aria-label="搜索内容" value={filter} onChange={(event) => setFilter(event.target.value)} placeholder="按名称或 ID 搜索" />
             <ul className="mt-2 max-h-72 divide-y overflow-auto">
               {[...visible(list.data?.drafts ?? []), ...visible(list.data?.items ?? [])].map((item, index) => <li key={`${item.id}:${index}`} className="flex items-center justify-between gap-2 py-2 text-sm">
                 <span className="min-w-0 break-words">{item.title} {states[item.status] ?? item.status}</span>

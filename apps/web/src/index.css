@@ -2736,3 +2736,13 @@ html.chat-locked body {
 .curriculum-tabs :is([data-slot='tabs-list'], [data-slot='tabs-trigger']) {
   border-radius: 2px;
 }
+
+/* 电脑端输入框与下拉框统一为 5px 圆角矩形。 */
+@media (width >= 64rem) {
+  .control-field,
+  [data-slot='select-content'],
+  [data-slot='dropdown-menu-content'],
+  .control-menu {
+    border-radius: 5px;
+  }
+}

@@ -116,7 +116,7 @@ function PolicyRewards({ policy, mobile, items = [], showSource = true }: {
     </a> : null}
     {merged.length > 8 ? <div className="flex flex-wrap items-center gap-2">
       <Input type="search" aria-label="搜索加分项目" placeholder={mobile ? '搜索赛事或编号' : '输入赛事名称或项目编号'}
-        className="h-12 min-w-0 flex-1 border-0 bg-paper px-3 text-base" value={query}
+        className="h-12 min-w-0 flex-1 border-line-strong bg-paper px-3 text-base" value={query}
         onChange={(event) => setQuery(event.target.value)} />
       <FieldSelect label="编号类别" value={group} onChange={setGroup} className="w-28 lg:w-36"
         options={[{ value: '', label: '全部编号' }, ...groups.map((item) => ({ value: item, label: `${item} 类` }))]} />

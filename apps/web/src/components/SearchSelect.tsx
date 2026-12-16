@@ -59,7 +59,7 @@ export function SearchSelect({ id, value, onChange, options, placeholder }: {
       <Input ref={input} id={id} role="combobox" autoComplete="off" required
         aria-autocomplete="list" aria-expanded={open} aria-controls={open ? `${id}-options` : undefined}
         aria-activedescendant={open && selected ? optionId(active) : undefined}
-        placeholder={placeholder} value={query ?? value} className="border-0 pr-12"
+        placeholder={placeholder} value={query ?? value} className="pr-12"
         onFocus={(event) => { show(); event.target.select(); }}
         onClick={show}
         onChange={(event) => {
