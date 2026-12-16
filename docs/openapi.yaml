@@ -80,6 +80,7 @@ paths:
               schema: { $ref: '#/components/schemas/AuthResult' }
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: 账号已停用（ACCOUNT_DISABLED） }
   /auth/password:
     put:
       tags: [auth]
@@ -1615,6 +1616,65 @@ paths:
         '204': { description: 已清空 }
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+  /admin/overview:
+    get:
+      tags: [admin]
+      summary: 站点汇总、近 30 个北京时间自然日趋势与已发布比赛收藏排行
+      responses:
+        '200':
+          description: 当前库中仍保留的记录，不含对话或成绩内容
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminOverview' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/users:
+    get:
+      tags: [admin]
+      summary: 分页查询用户（仅 admin）
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: 昵称、账号 ID、学院或专业 }
+        - { name: role, in: query, schema: { $ref: '#/components/schemas/AccountRole' } }
+        - { name: status, in: query, schema: { type: string, enum: [active, disabled] } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 1000000, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: 按注册时间倒序返回账号
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminUserList' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/users/{id}:
+    patch:
+      tags: [admin]
+      summary: 修改其他账号的角色或停用状态（仅 admin）
+      parameters:
+        - $ref: '#/components/parameters/PathId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [version]
+              properties:
+                version: { type: integer, minimum: 0 }
+                role: { $ref: '#/components/schemas/AccountRole' }
+                disabled: { type: boolean }
+              oneOf:
+                - required: [role]
+                - required: [disabled]
+      responses:
+        '204': { description: 变更立即生效，原有会话失效 }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /admin/leads:
     get:
       tags: [admin]
@@ -1647,9 +1707,9 @@ paths:
   /admin/audit:
     get:
       tags: [admin]
-      summary: 内容变更与审核记录
+      summary: 内容变更与审核记录（仅 admin 可见账号变更）
       parameters:
-        - { name: kind, in: query, schema: { type: string, enum: [competitions, curricula, policies] } }
+        - { name: kind, in: query, schema: { type: string, enum: [competitions, curricula, policies, leads, users] } }
         - { name: id, in: query, schema: { type: string } }
       responses:
         '200':
@@ -3031,6 +3091,74 @@ components:
       properties:
         name: { type: string }
         majors: { type: array, items: { type: string } }
+    AccountRole:
+      type: string
+      enum: [student, operator, admin]
+    AdminUser:
+      type: object
+      required: [id, nickname, role, disabled, version, college, major, createdAt, lastLoginAt]
+      properties:
+        id: { type: string }
+        nickname: { type: string }
+        role: { $ref: '#/components/schemas/AccountRole' }
+        disabled: { type: boolean }
+        version: { type: integer }
+        college: { type: string }
+        major: { type: string }
+        createdAt: { type: string, format: date-time }
+        lastLoginAt: { type: [string, 'null'], format: date-time }
+    AdminUserList:
+      type: object
+      required: [items, total, page, pageSize]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/AdminUser' } }
+        total: { type: integer }
+        page: { type: integer }
+        pageSize: { type: integer }
+    AdminOverview:
+      type: object
+      required: [asOf, users, disabled, profiles, connected, competitions, favorites, plans, teams, curricula, policies, courses, turns, pending, trend, popular]
+      properties:
+        asOf: { type: string, format: date-time }
+        users: { type: integer }
+        disabled: { type: integer }
+        profiles: { type: integer }
+        connected: { type: integer }
+        competitions: { type: integer }
+        favorites: { type: integer }
+        plans: { type: integer }
+        teams: { type: integer }
+        curricula: { type: integer }
+        policies: { type: integer }
+        courses: { type: integer }
+        turns: { type: integer }
+        pending:
+          type: object
+          required: [leads, competitions, curricula, policies]
+          properties:
+            leads: { type: integer }
+            competitions: { type: integer }
+            curricula: { type: integer }
+            policies: { type: integer }
+        trend:
+          type: array
+          items:
+            type: object
+            required: [date, users, favorites, turns]
+            properties:
+              date: { type: string, format: date }
+              users: { type: integer }
+              favorites: { type: integer }
+              turns: { type: integer }
+        popular:
+          type: array
+          items:
+            type: object
+            required: [id, name, favorites]
+            properties:
+              id: { type: string }
+              name: { type: string }
+              favorites: { type: integer }
     CatalogSummary:
       type: object
       required: [id, status, title]
@@ -3038,6 +3166,9 @@ components:
         id: { type: string }
         status: { type: string }
         title: { type: string }
+        edition: { type: string }
+        level: { type: string }
+        verifiedOn: { type: string, format: date }
     CatalogDraftSummary:
       allOf:
         - $ref: '#/components/schemas/CatalogSummary'

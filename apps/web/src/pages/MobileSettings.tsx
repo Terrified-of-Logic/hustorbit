@@ -102,7 +102,7 @@ export function MobileSettingsOverview() {
         <SettingsLink to="/app/account/data" label={settingsTitles.data} icon={SlidersHorizontal} />
         <InstallApp settingsRow />
         {(roles.includes('operator') || roles.includes('admin')) && (
-          <SettingsLink to="/app/admin" label="运营后台" icon={SlidersHorizontal} />
+          <SettingsLink to="/app/admin" label="管理后台" icon={SlidersHorizontal} />
         )}
       </SettingsGroup>
 

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { SquarePen } from 'lucide-react';
+import { leadStatuses, type CompetitionLead } from '@/app/competition-leads';
 import { describeError } from '@/app/api';
 import { useResource } from '@/app/resources';
 import { useApp } from '@/app/store';
@@ -9,18 +10,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-
-export interface CompetitionLead {
-  id: string;
-  kind: 'new' | 'correction';
-  title: string;
-  url: string;
-  description: string;
-  status: 'pending' | 'reviewing' | 'resolved' | 'rejected';
-  reply?: string;
-}
-
-export const leadStatuses = { pending: '待处理', reviewing: '核对中', resolved: '已处理', rejected: '未采纳' };
 
 export function CompetitionLeads({ mobile }: { mobile: boolean }) {
   const { account, api } = useApp();

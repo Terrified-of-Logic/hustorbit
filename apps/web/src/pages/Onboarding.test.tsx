@@ -10,13 +10,14 @@ const mocks = vi.hoisted(() => ({
   saveProfile: vi.fn(),
   record: null as ProfileRecord | null,
   busy: false,
+  roles: ['student'],
   returnTo: '/app/home',
 }));
 
 vi.mock('react-router', () => ({ useNavigate: () => mocks.navigate }));
 vi.mock('@/app/store', () => ({
   useProfile: () => ({ record: mocks.record, busy: mocks.busy, saveProfile: mocks.saveProfile }),
-  useApp: () => ({ logout: mocks.logout }),
+  useApp: () => ({ logout: mocks.logout, roles: mocks.roles }),
 }));
 vi.mock('@/app/return-path', () => ({ useReturnPath: () => mocks.returnTo }));
 vi.mock('@/app/resources', () => ({ useResource: () => ({ data: undefined, loading: false }) }));
@@ -46,10 +47,19 @@ describe('OnboardingPage', () => {
     mocks.saveProfile.mockResolvedValue(undefined);
     mocks.record = null;
     mocks.busy = false;
+    mocks.roles = ['student'];
     mocks.returnTo = '/app/home';
   });
   afterEach(() => {
     cleanup();
+  });
+
+  it('运营人员可不填写学生画像直接进入后台', async () => {
+    mocks.roles = ['operator'];
+    render(<OnboardingPage />);
+    await userEvent.setup().click(screen.getByRole('button', { name: '进入管理后台' }));
+    expect(mocks.navigate).toHaveBeenCalledWith('/app/admin');
+    expect(mocks.saveProfile).not.toHaveBeenCalled();
   });
 
   it('必填项为空时显示字段错误、聚焦学院且不保存', async () => {

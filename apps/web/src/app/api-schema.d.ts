@@ -80,6 +80,13 @@ export interface paths {
                 };
                 400: components["responses"]["ValidationFailed"];
                 401: components["responses"]["Unauthorized"];
+                /** @description 账号已停用（ACCOUNT_DISABLED） */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
             };
         };
         delete?: never;
@@ -4034,6 +4041,139 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 站点汇总、近 30 个北京时间自然日趋势与已发布比赛收藏排行 */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 当前库中仍保留的记录，不含对话或成绩内容 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminOverview"];
+                    };
+                };
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 分页查询用户（仅 admin） */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description 昵称、账号 ID、学院或专业 */
+                    q?: string;
+                    role?: components["schemas"]["AccountRole"];
+                    status?: "active" | "disabled";
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 按注册时间倒序返回账号 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AdminUserList"];
+                    };
+                };
+                400: components["responses"]["ValidationFailed"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** 修改其他账号的角色或停用状态（仅 admin） */
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: components["parameters"]["PathId"];
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        version: number;
+                        role?: components["schemas"]["AccountRole"];
+                        disabled?: boolean;
+                    } & (unknown | unknown);
+                };
+            };
+            responses: {
+                /** @description 变更立即生效，原有会话失效 */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                400: components["responses"]["ValidationFailed"];
+                401: components["responses"]["Unauthorized"];
+                403: components["responses"]["Forbidden"];
+                404: components["responses"]["NotFound"];
+                409: components["responses"]["Conflict"];
+            };
+        };
+        trace?: never;
+    };
     "/admin/leads": {
         parameters: {
             query?: never;
@@ -4123,11 +4263,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 内容变更与审核记录 */
+        /** 内容变更与审核记录（仅 admin 可见账号变更） */
         get: {
             parameters: {
                 query?: {
-                    kind?: "competitions" | "curricula" | "policies";
+                    kind?: "competitions" | "curricula" | "policies" | "leads" | "users";
                     id?: string;
                 };
                 header?: never;
@@ -5372,10 +5512,69 @@ export interface components {
             name: string;
             majors: string[];
         };
+        /** @enum {string} */
+        AccountRole: "student" | "operator" | "admin";
+        AdminUser: {
+            id: string;
+            nickname: string;
+            role: components["schemas"]["AccountRole"];
+            disabled: boolean;
+            version: number;
+            college: string;
+            major: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            lastLoginAt: string | null;
+        };
+        AdminUserList: {
+            items: components["schemas"]["AdminUser"][];
+            total: number;
+            page: number;
+            pageSize: number;
+        };
+        AdminOverview: {
+            /** Format: date-time */
+            asOf: string;
+            users: number;
+            disabled: number;
+            profiles: number;
+            connected: number;
+            competitions: number;
+            favorites: number;
+            plans: number;
+            teams: number;
+            curricula: number;
+            policies: number;
+            courses: number;
+            turns: number;
+            pending: {
+                leads: number;
+                competitions: number;
+                curricula: number;
+                policies: number;
+            };
+            trend: {
+                /** Format: date */
+                date: string;
+                users: number;
+                favorites: number;
+                turns: number;
+            }[];
+            popular: {
+                id: string;
+                name: string;
+                favorites: number;
+            }[];
+        };
         CatalogSummary: {
             id: string;
             status: string;
             title: string;
+            edition?: string;
+            level?: string;
+            /** Format: date */
+            verifiedOn?: string;
         };
         CatalogDraftSummary: components["schemas"]["CatalogSummary"] & {
             version: number;

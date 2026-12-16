@@ -135,7 +135,7 @@ function WorkspaceSidebar({ openChat }: WorkspaceOutlet) {
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => navigate('/app/account')}><Settings className="size-3.5" />个人设置</DropdownMenuItem>
           {roles.includes('operator') || roles.includes('admin') ?
-            <DropdownMenuItem onSelect={() => navigate('/app/admin')}><SlidersHorizontal className="size-3.5" />运营后台</DropdownMenuItem> : null}
+            <DropdownMenuItem onSelect={() => navigate('/app/admin')}><SlidersHorizontal className="size-3.5" />管理后台</DropdownMenuItem> : null}
           <DropdownMenuItem
             variant="destructive"
             onSelect={() => {

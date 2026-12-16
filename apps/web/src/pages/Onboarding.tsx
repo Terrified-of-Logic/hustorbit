@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 
 export function OnboardingPage() {
   const { record, busy, saveProfile } = useProfile();
-  const { logout } = useApp();
+  const { logout, roles } = useApp();
   const navigate = useNavigate();
   const returnTo = useReturnPath();
   const { form } = useProfileForm(record);
@@ -50,8 +50,11 @@ export function OnboardingPage() {
           <div className="mb-6 lg:hidden">
             <Logo />
           </div>
-          <div className="border-t border-line-strong pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-strong pt-5">
             <h1 className="h2">完善个人资料</h1>
+            {(roles.includes('admin') || roles.includes('operator')) && (
+              <Button type="button" variant="outline" onClick={() => navigate('/app/admin')}>进入管理后台</Button>
+            )}
           </div>
           <form ref={formRef} noValidate className="mt-5" onSubmit={submit}>
             <ProfileFields form={form} essentialsOnly />
