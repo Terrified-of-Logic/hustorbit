@@ -40,6 +40,7 @@ import { AcademicHeader, MobileAnalysis, StudySheet, TargetButton } from './Mobi
 import { useAcademicDraft } from './use-academic-draft';
 import { FieldSelect } from '@/components/FieldSelect';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Slider } from '@/components/ui/slider';
@@ -297,8 +298,8 @@ function CurriculumCard({ model, mobile }: { model: AcademicModel; mobile: boole
         </div>
       </SectionCard>
 
-      <SectionCard title="培养方案课程" accent="academic">
-        <div className="space-y-4">
+      <Card className="untitled-card">
+        <CardContent className="space-y-4">
         {progress.failed.length > 0 ? (
           <StateBanner
             kind="warning"
@@ -307,12 +308,13 @@ function CurriculumCard({ model, mobile }: { model: AcademicModel; mobile: boole
           />
         ) : null}
 
-        <Tabs defaultValue={curriculum.categories[0]?.name ?? '必修'} className="gap-4">
-          <TabsList className="w-full sm:w-fit">
+        <Tabs defaultValue={curriculum.categories[0]?.name ?? '必修'} className="curriculum-tabs gap-4">
+          <TabsList className="w-full justify-start gap-1 border-0 bg-paper p-1 sm:w-fit">
             {curriculum.categories.map((category) => (
-              <TabsTrigger key={category.name} value={category.name}>
+              <TabsTrigger key={category.name} value={category.name}
+                className="min-h-10 flex-1 rounded-[2px] border-0 px-3.5 py-2 text-base font-medium text-ink-2 hover:bg-card/60 hover:text-ink data-active:bg-academic-soft data-active:text-academic-ink">
                 {category.name}
-                <span className="text-sm text-ink-2 tabular-nums">{byCategory.get(category.name)?.length ?? 0}</span>
+                <span className="text-xs tabular-nums opacity-60">{byCategory.get(category.name)?.length ?? 0}</span>
               </TabsTrigger>
             ))}
           </TabsList>
@@ -347,8 +349,8 @@ function CurriculumCard({ model, mobile }: { model: AcademicModel; mobile: boole
           })}
         </Tabs>
 
-        </div>
-      </SectionCard>
+        </CardContent>
+      </Card>
     </>
   );
 }

@@ -2732,3 +2732,7 @@ html.chat-locked body {
     font-size: 20px;
   }
 }
+
+.curriculum-tabs :is([data-slot='tabs-list'], [data-slot='tabs-trigger']) {
+  border-radius: 2px;
+}
