@@ -59,7 +59,7 @@ export function CompetitionCard({ item, plan, personalized, onOpen }: Props) {
       className={cn('@container/competition transition-transform duration-200 md:hover:-translate-y-0.5',
         !ready && !plan?.inPlan && 'md:opacity-70')}>
       <CardHeader>
-        <CardTitle className="min-w-0 text-base leading-snug text-competition-ink group-data-[size=sm]/card:text-base md:group-data-[size=sm]/card:text-[20px]">
+        <CardTitle className="min-w-0 border-b border-line pb-3 text-base leading-snug text-competition-ink group-data-[size=sm]/card:text-base md:group-data-[size=sm]/card:text-[20px]">
           <h3>{competition.name}</h3>
         </CardTitle>
         <CardDescription className="flex min-w-0 flex-col gap-2.5">
