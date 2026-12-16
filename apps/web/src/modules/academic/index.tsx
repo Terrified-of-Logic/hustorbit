@@ -242,8 +242,8 @@ function CurriculumCard({ model, mobile }: { model: AcademicModel; mobile: boole
         accent="academic"
         actions={curriculum.sourceUrl ? <a href={curriculum.sourceUrl} target="_blank" rel="noreferrer" className="text-sm underline">方案原文</a> : undefined}
       >
-        <div className="grid items-start gap-y-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-x-12">
-          <div className="flex flex-col items-center gap-4 xl:flex-row xl:gap-8">
+        <div className="grid items-start gap-y-6 px-2 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-x-12">
+          <div className="flex flex-col items-center gap-4 pt-6 xl:flex-row xl:gap-x-11">
             <div className="flex shrink-0 items-center justify-center">
               <ScoreRing value={progress.percent} accent="academic" size={124} stroke={11} suffix="%" label={`培养方案完成 ${progress.percent}%`} />
             </div>
@@ -684,7 +684,7 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
 
       {!mobile && published && !published.includedCategories.length ? <p className="meta-zh">站内按已有课程成绩估算学业加权，正式成绩以学院核定为准。</p> : null}
       {view === 'curriculum' ? <div className="space-y-4">
-        {selector ? mobile ? (!details.data ? selector : null) : <section aria-labelledby="curriculum-choice-heading">
+        {selector ? mobile ? (!details.data ? selector : null) : <section aria-labelledby="curriculum-choice-heading" className="bg-card px-4 py-3 sm:px-5">
           <div className="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(14rem,26rem)]">
             <h2 id="curriculum-choice-heading" className="h3">选择培养方案</h2>
             {selector}
