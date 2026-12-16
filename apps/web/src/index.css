@@ -2125,7 +2125,15 @@ html.chat-locked body {
 :root { --workspace-sidebar: 4.5rem; --workspace-sidebar-expanded: 12.5rem; }
 
 .workspace-sidebar { display: none; }
-.workspace-sidebar-logo { display: flex; align-items: center; justify-content: flex-start; min-height: 56px; padding-inline: 8px; color: var(--ink); }
+.workspace-sidebar-logo {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 56px;
+  padding-inline: 8px;
+  color: var(--ink);
+  transition: padding-inline var(--motion-base) var(--ease-out);
+}
 .workspace-sidebar-nav { display: flex; flex-direction: column; gap: 2px; }
 .workspace-sidebar-link,
 .workspace-sidebar-action {
@@ -2140,7 +2148,10 @@ html.chat-locked body {
   font-weight: 600;
   white-space: nowrap;
   text-align: left;
-  transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out);
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out),
+    padding-inline var(--motion-base) var(--ease-out);
 }
 .workspace-sidebar-link:hover,
 .workspace-sidebar-action:hover { background: var(--paper); color: var(--ink); }
@@ -2202,6 +2213,14 @@ html.chat-locked body {
   .workspace-sidebar:hover .workspace-sidebar-brand > span:last-child,
   .workspace-sidebar:has(:focus-visible) .workspace-sidebar-brand > span:last-child {
     opacity: 1;
+  }
+  /* 收起时仅调整内边距让菜单图标和 Logo 居中，过渡中不改变排版结构。 */
+  .workspace-sidebar:not(:hover):not(:has(:focus-visible)) .workspace-sidebar-link,
+  .workspace-sidebar:not(:hover):not(:has(:focus-visible)) .workspace-sidebar-action {
+    padding-inline: 18px;
+  }
+  .workspace-sidebar:not(:hover):not(:has(:focus-visible)) .workspace-sidebar-logo {
+    padding-inline: 4px;
   }
 }
 
