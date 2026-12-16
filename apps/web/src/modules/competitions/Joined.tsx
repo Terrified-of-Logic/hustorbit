@@ -37,7 +37,7 @@ function CompetitionPicker({
     .slice(0, 8);
 
   return <div className="relative">
-    <Input
+    <Input className="border-0"
       value={value}
       maxLength={60}
       placeholder="搜索赛事库，或直接写比赛名"
