@@ -160,7 +160,7 @@ function SummaryMetrics({ model, target, bonus, onTarget, selector }: {
   );
 }
 
-function CurriculumCard({ model, mobile }: { model: AcademicModel; mobile: boolean }) {
+function CurriculumCard({ model, mobile, selector }: { model: AcademicModel; mobile: boolean; selector?: ReactNode }) {
   const { curriculum, progress, byCode } = model;
 
   const byCategory = useMemo(() => {
@@ -241,7 +241,10 @@ function CurriculumCard({ model, mobile }: { model: AcademicModel; mobile: boole
       <SectionCard
         title="培养方案"
         accent="academic"
-        actions={curriculum.sourceUrl ? <a href={curriculum.sourceUrl} target="_blank" rel="noreferrer" className="text-sm underline">方案原文</a> : undefined}
+        actions={selector || curriculum.sourceUrl ? <div className="flex flex-wrap items-center justify-end gap-3">
+          {selector ? <div className="w-72 max-w-full">{selector}</div> : null}
+          {curriculum.sourceUrl ? <a href={curriculum.sourceUrl} target="_blank" rel="noreferrer" className="text-sm underline">方案原文</a> : null}
+        </div> : undefined}
       >
         <div className="grid items-start gap-y-6 px-2 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-x-12">
           <div className="flex flex-col items-center gap-4 pt-6 xl:flex-row xl:gap-x-11">
@@ -423,13 +426,13 @@ function WhatIfCard({
           />
         </div>
 
-        <ul className="mt-2 divide-y border-y border-line/55">
+        <ul className="mx-2 mt-2 divide-y border-y border-line/55">
           {adjustable.map((course) => {
             const value = expected[course.id] ?? estimateScore(course);
             return (
               <li key={course.id} className="grid grid-cols-1 items-center gap-x-4 gap-y-2 py-3.5 sm:grid-cols-[minmax(8rem,1fr)_minmax(16rem,1.2fr)]">
                 <div className="min-w-0">
-                  <p className="text-base leading-6 font-medium wrap-anywhere">{course.name}</p>
+                  <p className="text-xl leading-7 font-medium wrap-anywhere">{course.name}</p>
                   <p className="mt-0.5 text-sm text-ink-2">{course.credits} 学分</p>
                 </div>
                 <ScoreControl label={`${course.name} 预期分`} value={value} onChange={(next) => onExpected(course.id, next)} />
@@ -686,15 +689,11 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
 
       {!mobile && published && !published.includedCategories.length ? <p className="meta-zh">站内按已有课程成绩估算学业加权，正式成绩以学院核定为准。</p> : null}
       {view === 'curriculum' ? <div className="space-y-4">
-        {selector ? mobile ? (!details.data ? selector : null) : <section aria-labelledby="curriculum-choice-heading" className="untitled-card bg-card px-4 py-3 sm:px-5 lg:px-7">
-          <div className="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(14rem,26rem)]">
-            <h2 id="curriculum-choice-heading" className="h3">选择培养方案</h2>
-            {selector}
-          </div>
-        </section> : null}
+        {mobile && selector && !details.data ? selector : null}
         <div id="curriculum" className="space-y-4 scroll-mt-24 lg:space-y-3">
-        {details.data ? <CurriculumCard model={model} mobile={mobile} /> :
-          <SectionCard title="培养方案" accent="academic">
+        {details.data ? <CurriculumCard model={model} mobile={mobile} selector={mobile ? undefined : selector} /> :
+          <SectionCard title="培养方案" accent="academic"
+            actions={!mobile && selector ? <div className="w-72 max-w-full">{selector}</div> : undefined}>
             {catalog.choices.loading || details.loading ? <p role="status">正在读取培养方案…</p> :
               <p className="text-sm">{catalog.choices.error ?? details.error ??
                 (catalog.items.length > 1 ? '选择班型后查看课程和学分进度' : `暂无${record ? ` ${record.enrollmentYear} 级${record.major}` : ''}已发布方案`)}</p>}
