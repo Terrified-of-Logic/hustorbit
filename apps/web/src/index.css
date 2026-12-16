@@ -2339,7 +2339,7 @@ html.chat-locked body {
     position: absolute;
     inset: 3px auto 3px 0;
     width: 4px;
-    border-radius: 2px;
+    border-radius: 0;
     background: var(--course);
     opacity: .8;
   }
