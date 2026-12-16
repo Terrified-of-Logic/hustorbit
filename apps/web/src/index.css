@@ -516,6 +516,13 @@ input[type='checkbox']:focus-visible {
 .score-control-fields { display: grid; gap: 4px; align-items: center; }
 .score-control input[type=number] { appearance: textfield; }
 .score-control input::-webkit-inner-spin-button { appearance: none; }
+/* 复习时长输入只保留键盘上下键，隐藏浏览器自带的上下步进按钮。 */
+#review-hours { appearance: textfield; -moz-appearance: textfield; }
+#review-hours::-webkit-inner-spin-button,
+#review-hours::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
 /* 自绘滑块：不依赖原生 range，Chrome / Firefox / Safari 行为一致 */
 .score-slider {
   position: relative;
