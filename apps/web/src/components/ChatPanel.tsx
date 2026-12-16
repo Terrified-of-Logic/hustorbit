@@ -141,11 +141,11 @@ export function ChatPanel({ modal = false, onExpand, page = false, pageActions, 
           </p> : null}
           {empty && !page ? (
             <div className="space-y-3 py-1">
-              <div className="flex flex-wrap gap-2">
-                {prompts.map(({ question }) => (
-                  <Button key={question} variant="outline" size="sm" className="h-auto justify-start px-2 py-1.5 text-left text-sm whitespace-normal"
+              <div className="chat-prompts chat-prompts-preview">
+                {prompts.map(({ question, id }) => (
+                  <Button key={question} variant="ghost" size="sm" title={question} data-prompt={id}
                     disabled={!canSend} onClick={() => { setInput(question); composer.current?.focus(); }}>
-                    {question}
+                    {id ? promptLabels[id] : question}
                   </Button>
                 ))}
               </div>
@@ -195,10 +195,10 @@ export function ChatPanel({ modal = false, onExpand, page = false, pageActions, 
           {retry ? <Button size="sm" variant="outline" onClick={() => void send(retry, academic)} disabled={!canSend}>重试上一条</Button> : null}
         </div>
 
-        <form className={cn(page ? 'chat-composer-page' : 'flex items-end gap-2', page && editing && 'is-editing')}
+        <form className={cn('chat-composer-page', page && editing && 'is-editing')}
           onSubmit={(event) => { event.preventDefault(); submitInput(); }}>
           <Textarea ref={composer} aria-label="对话消息" value={input} rows={1} maxLength={2000}
-            className={cn('max-h-36 resize-none', page ? 'min-h-12 border-0 bg-transparent px-1 text-base shadow-none outline-none focus:outline-none focus-visible:ring-0' : 'min-h-11 bg-card')}
+            className="max-h-36 min-h-12 resize-none border-0 bg-transparent px-1 text-base shadow-none outline-none focus:outline-none focus-visible:ring-0"
             placeholder={welcome ? '问星伴一个问题…' : page ? '给星伴发送消息' : '输入你的问题'} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => {
               if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && !window.matchMedia('(pointer: coarse)').matches) {
                 event.preventDefault();
@@ -216,8 +216,8 @@ export function ChatPanel({ modal = false, onExpand, page = false, pageActions, 
                   </> : <Button type="submit" size="icon-lg" className="chat-round" aria-label="发送" disabled={!canSend || !input.trim()}><Send /></Button>}
               </div>
             </div>
-          ) : pending ? <Button type="button" variant="outline" size="icon-lg" aria-label="停止" onClick={stop}><Square /></Button>
-            : <Button type="submit" size="icon-lg" aria-label="发送" disabled={!canSend || !input.trim()}><Send /></Button>}
+          ) : pending ? <Button type="button" variant="outline" size="icon-lg" className="chat-round" aria-label="停止" onClick={stop}><Square /></Button>
+            : <Button type="submit" size="icon-lg" className="chat-round" aria-label="发送" disabled={!canSend || !input.trim()}><Send /></Button>}
         </form>
         {welcome ? <div className="chat-prompts">
           {prompts.map(({ question, id }) => (

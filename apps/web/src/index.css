@@ -1442,7 +1442,7 @@ html.chat-locked { scrollbar-gutter: auto; }
   font-size: 16px;
   line-height: 28px;
 }
-.chat-panel-page .chat-composer-page .chat-round { border-radius: 10px; }
+.chat-composer-page .chat-round { border-radius: 10px; }
 .chat-composer-page button[type="submit"]:disabled { opacity: .78; }
 
 .chat-disclaimer {
@@ -1520,14 +1520,19 @@ html.chat-locked { scrollbar-gutter: auto; }
   margin-bottom: auto;
   padding-bottom: 4cqh;
 }
-.chat-panel-page .chat-prompts button {
+.chat-prompts-preview {
+  justify-content: flex-start;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+.chat-prompts button {
   background: #f3efe7;
   border-radius: 8px;
   height: 42px;
   padding-inline: 18px;
   gap: 8px;
 }
-.chat-panel-page .chat-prompts button:hover { background: #e7e1d6; }
+.chat-prompts button:hover { background: #e7e1d6; }
 .chat-prompts button::before { font-size: 11px; }
 .chat-prompts [data-prompt="weighted"]::before { content: "■"; color: var(--course); }
 .chat-prompts [data-prompt="competitions"]::before { content: "▲"; color: var(--competition); }
