@@ -248,11 +248,11 @@ export function JoinedCompetitionsPage() {
       </header>
 
       <div className="workspace-split lg:grid-cols-[minmax(0,3fr)_minmax(17rem,2fr)]">
-        <div className="min-w-0 space-y-2.5 md:space-y-4 lg:col-start-1 lg:row-start-1">
+        <div className="min-w-0 space-y-3 lg:col-start-1 lg:row-start-1">
           <PlanList mobile={mobile} />
         </div>
 
-        <div className="min-w-0 space-y-4 lg:col-start-2 lg:row-start-1">
+        <div className="min-w-0 space-y-3 lg:col-start-2 lg:row-start-1">
           {mobile ? <section id="competition-history" tabIndex={-1} className="scroll-mt-20">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold">参赛记录 <span className="text-sm font-medium tabular text-ink-2">{history.length}</span></h2>
@@ -267,10 +267,10 @@ export function JoinedCompetitionsPage() {
               {history.length ? records : null}
             </div>
           </section> : <>
-            <Card style={{ borderTop: '2px solid var(--competition)' }}>
+            <Card className="untitled-card">
               <CardContent className="flex flex-wrap items-baseline justify-between gap-2 sm:items-end sm:gap-6">
                 <div>
-                  <div className="meta-zh max-sm:inline">合计加分</div>
+                  <div className="meta-zh max-sm:inline text-competition-ink">合计加分</div>
                   <p className="mt-2 flex items-baseline gap-2 leading-none tabular-nums max-sm:ml-2 max-sm:inline-flex">
                     <span className="text-2xl font-normal sm:text-[56px]" style={{ color: 'var(--competition)' }}>{bonus}</span>
                     <span className="text-base text-ink-2">分</span>

@@ -650,6 +650,14 @@ export function mountTrailScene(host: HTMLDivElement): () => void {
   let hovering = false;
   let inView = true;
   let frameCount = 0;
+  const motion = typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-reduced-motion: reduce)')
+    : null;
+
+  function scheduleFrame() {
+    if (disposed || motion?.matches || raf) return;
+    raf = requestAnimationFrame(frame);
+  }
 
   const observer = typeof IntersectionObserver !== 'undefined'
     ? new IntersectionObserver((entries) => { inView = entries[0]?.isIntersecting ?? true; }, { rootMargin: '160px' })
@@ -682,10 +690,11 @@ export function mountTrailScene(host: HTMLDivElement): () => void {
 
   function frame(now: number) {
     if (disposed) return;
+    raf = 0;
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
     if (!inView || document.hidden) {
-      raf = requestAnimationFrame(frame);
+      scheduleFrame();
       return;
     }
     t += dt;
@@ -708,7 +717,17 @@ export function mountTrailScene(host: HTMLDivElement): () => void {
     // 场是按相机投影算的；相机每个周期只挪几个像素，隔几帧更新就够，省下每帧的逐格计算。
     if (frameCount % 3 === 1) updateField();
     draw();
-    raf = requestAnimationFrame(frame);
+    scheduleFrame();
+  }
+
+  function onMotionChange() {
+    if (motion?.matches) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      return;
+    }
+    last = performance.now();
+    scheduleFrame();
   }
 
   const onResize = () => {
@@ -723,11 +742,12 @@ export function mountTrailScene(host: HTMLDivElement): () => void {
   window.addEventListener('resize', onResize);
   window.addEventListener('pointermove', onPointerMove);
   document.addEventListener('pointerleave', onPointerLeave);
+  motion?.addEventListener('change', onMotionChange);
   resize();
   updateCamera(t);
   updateField();
   draw();
-  raf = requestAnimationFrame(frame);
+  scheduleFrame();
 
   return () => {
     disposed = true;
@@ -737,6 +757,7 @@ export function mountTrailScene(host: HTMLDivElement): () => void {
     window.removeEventListener('resize', onResize);
     window.removeEventListener('pointermove', onPointerMove);
     document.removeEventListener('pointerleave', onPointerLeave);
+    motion?.removeEventListener('change', onMotionChange);
     canvas.remove();
   };
 }

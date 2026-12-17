@@ -41,12 +41,12 @@ function SyncPanel({ onChanged }: { onChanged: () => void }) {
     } catch (cause) { setError(describeError(cause)); }
   }
 
-  return <div className="panel-box space-y-2 border border-line border-t-2 border-course bg-card p-4 sm:px-5">
+  return <div className="panel-box space-y-2 border border-line bg-card p-4 sm:px-5">
     {connected ? <>
-      <h2 className="text-base font-semibold">冰岩同步</h2>
+      <h2 className="text-base font-semibold text-course-ink">冰岩同步</h2>
       <BingyanStatus status={status} keyMasked={keyMasked} pending={bindingPending} onDisconnect={() => void changeBinding()} />
     </> : <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); void changeBinding(); }}>
-      <h2 className="text-xl font-semibold">连接冰岩</h2>
+      <h2 className="text-xl font-semibold text-course-ink">连接冰岩</h2>
       <p className="text-sm text-ink-2">同步课表和已修课程，查看课程评价与资料。</p>
       {status === 'expired' ? <StateBanner kind="warning" title="冰岩 Key 已失效" description="输入新 Key 重新连接" /> : null}
       <Label htmlFor="courses-key">冰岩 Key</Label>
@@ -295,7 +295,7 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
     const pickFilter = (value: string) => (current ? setCurrentSort(value as typeof currentSort) : setCompletedTerm(value));
     const filterMenu = <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button type="button" variant="outline" className="h-12 shrink-0 gap-2 px-3">
+        <Button type="button" variant="outline" className="control-dropdown h-12 shrink-0 gap-2 px-3">
           <SlidersHorizontal aria-hidden className="size-4" />
           <span className="max-w-28 truncate">{filterLabel}</span>
           <ChevronDown aria-hidden className="size-4 text-ink-2" />
@@ -383,14 +383,14 @@ export function CoursesPage({ view = 'current' }: { view?: 'current' | 'complete
         action={<Button size="sm" onClick={grades.reload}>重试</Button>} /> : null}
     </div>
     <div className="workspace-split">
-      <div className="min-w-0 lg:space-y-4">
+      <div className="min-w-0 space-y-3">
         {view === 'review'
           ? <section id="courses-review" tabIndex={-1}>
             <ReviewPlan review={review} loading={loading} hours={hours} now={now} onChange={setReviewHours} />
           </section>
           : view === 'pending' ? pendingList(pending) : courseList(view, view === 'completed' ? completed : inProgress)}
       </div>
-      <div className="min-w-0 space-y-4">
+      <div className={mobile ? 'min-w-0 space-y-3' : 'section-group courses-sidebar min-w-0'}>
         <section id="courses-sync" tabIndex={-1}>
           <SyncPanel onChanged={() => { setEvaluation(undefined); setFeedback(''); }} />
         </section>

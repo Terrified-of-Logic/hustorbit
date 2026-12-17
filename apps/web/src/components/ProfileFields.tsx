@@ -119,20 +119,20 @@ export function ProfileFields({ form, essentialsOnly = false }: { form: ProfileF
 
       {!essentialsOnly ? <>
       <fieldset className="space-y-3 border-t border-line pt-5" data-profile-field="interests">
-        <legend className="flex w-full items-center justify-between text-sm font-medium">
+        <legend className="flex w-full items-center justify-between text-sm font-medium lg:text-xl lg:leading-7 lg:font-semibold">
           <span>兴趣</span>
           <span className="meta-zh tabular">已选 {value.interests.length} / 8</span>
         </legend>
         {errors.interests ? <p role="alert" className="text-sm text-destructive">{errors.interests.message}</p> : null}
         <div className="space-y-2">
-          <p className="meta-zh">比赛方向</p>
+          <p className="meta-zh lg:font-semibold! lg:pl-1.5 lg:pb-1">比赛方向</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
             {directionItems.map(renderChip)}
           </div>
         </div>
 
         <details className="border-t border-line pt-4" open={moreSelected > 0 || undefined}>
-          <DisclosureSummary className="text-sm font-medium">更多偏好 素养与发展目标</DisclosureSummary>
+          <DisclosureSummary className="text-sm font-medium lg:font-semibold">更多偏好 素养与发展目标</DisclosureSummary>
           <div className="space-y-2 pt-3">
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
               {moreItems.map(renderChip)}
@@ -153,7 +153,7 @@ export function ProfileFields({ form, essentialsOnly = false }: { form: ProfileF
       </fieldset>
 
       <details className="space-y-4 border-t border-line pt-5">
-        <DisclosureSummary className="text-sm font-medium">补充偏好（选填）</DisclosureSummary>
+        <DisclosureSummary className="text-sm font-medium lg:font-semibold">补充偏好（选填）</DisclosureSummary>
         <div className="grid gap-4 pt-1 sm:grid-cols-2">
           <div className="space-y-2" data-profile-field="weeklyHours">
             <Label htmlFor={`${id}-hours`}>每周可投入小时</Label>

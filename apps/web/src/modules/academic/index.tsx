@@ -40,6 +40,7 @@ import { AcademicHeader, MobileAnalysis, StudySheet, TargetButton } from './Mobi
 import { useAcademicDraft } from './use-academic-draft';
 import { FieldSelect } from '@/components/FieldSelect';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Slider } from '@/components/ui/slider';
@@ -159,7 +160,7 @@ function SummaryMetrics({ model, target, bonus, onTarget, selector }: {
   );
 }
 
-function CurriculumCard({ model, mobile }: { model: AcademicModel; mobile: boolean }) {
+function CurriculumCard({ model, mobile, selector }: { model: AcademicModel; mobile: boolean; selector?: ReactNode }) {
   const { curriculum, progress, byCode } = model;
 
   const byCategory = useMemo(() => {
@@ -236,58 +237,72 @@ function CurriculumCard({ model, mobile }: { model: AcademicModel; mobile: boole
   };
 
   return (
-    <SectionCard
-      title="培养方案"
-      accent="academic"
-      actions={curriculum.sourceUrl ? <a href={curriculum.sourceUrl} target="_blank" rel="noreferrer" className="text-sm underline">方案原文</a> : undefined}
-    >
-      <div className="space-y-6">
-        <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-center sm:gap-[80px] sm:pl-4">
-          <div className="flex shrink-0 flex-col items-center gap-2">
-            <ScoreRing value={progress.percent} accent="academic" size={124} stroke={11} suffix="%" label={`培养方案完成 ${progress.percent}%`} />
-          </div>
-          <dl className="grid w-full grid-cols-2 gap-x-6 gap-y-4 sm:w-auto sm:flex-1 sm:grid-cols-4 sm:gap-x-4 sm:gap-y-2">
-            {(
-              [
-                ['应修', progress.required],
-                ['已修', progress.earned],
-                ['在修', progress.inProgress],
-                ['还差', progress.remaining],
-              ] as const
-            ).map(([label, value]) => (
-              <div key={label}>
-                <dt className="text-sm text-ink-2">{label}</dt>
-                <dd className="text-[30px] leading-9 font-medium whitespace-nowrap tabular"
-                  style={label === '已修' ? { color: 'var(--academic)' }
-                    : label === '在修' ? { color: 'color-mix(in srgb, var(--academic) 62%, var(--paper))' }
-                      : label === '还差' ? { color: 'var(--success-ink)' } : undefined}>
-                  {value}
-                  <span className="ml-1 text-sm font-normal text-ink-2">学分</span>
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-
-        <div className="space-y-6 pt-3 pb-3">
-          {progress.categories.map((item) => (
-            <div key={item.category} className="space-y-2">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                <span className="text-base font-medium">{item.category}</span>
-
-              </div>
-              <div className="flex h-3 w-full overflow-hidden bg-muted" role="progressbar"
-                aria-label={`${item.category} 完成 ${item.percent}%`} aria-valuenow={item.percent} aria-valuemin={0} aria-valuemax={100}>
-                <div className="h-full bg-academic" style={{ width: `${item.percent}%` }} />
-                <div className="h-full" style={{
-                  width: `${Math.min(100 - item.percent, item.required ? (item.inProgress / item.required) * 100 : 0)}%`,
-                  backgroundColor: 'color-mix(in srgb, var(--academic) 62%, var(--paper))',
-                }} />
-              </div>
+    <>
+      <SectionCard
+        title="培养方案"
+        accent="academic"
+        actions={selector || curriculum.sourceUrl ? <div className="flex flex-wrap items-center justify-end gap-3">
+          {selector ? <div className="w-72 max-w-full">{selector}</div> : null}
+          {curriculum.sourceUrl ? <a href={curriculum.sourceUrl} target="_blank" rel="noreferrer" className="text-sm underline">方案原文</a> : null}
+        </div> : undefined}
+      >
+        <div className="grid items-start gap-y-6 px-2 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-x-12">
+          <div className="flex flex-col items-center gap-4 pt-6 xl:flex-row xl:gap-x-11">
+            <div className="flex shrink-0 items-center justify-center">
+              <ScoreRing value={progress.percent} accent="academic" size={144} stroke={12} suffix="%" label={`培养方案完成 ${progress.percent}%`} />
             </div>
-          ))}
-        </div>
+            <dl className="grid w-full grid-cols-2 gap-x-6 gap-y-4 sm:gap-x-4 xl:min-w-0 xl:flex-1">
+              {(
+                [
+                  ['应修', progress.required],
+                  ['已修', progress.earned],
+                  ['在修', progress.inProgress],
+                  ['还差', progress.remaining],
+                ] as const
+              ).map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-sm text-ink-2">{label}</dt>
+                  <dd className="text-[40px] leading-[44px] font-medium whitespace-nowrap tabular"
+                    style={label === '已修' ? { color: 'var(--academic)' }
+                      : label === '在修' ? { color: 'color-mix(in srgb, var(--academic) 62%, var(--paper))' }
+                        : label === '还差' ? { color: 'var(--success-ink)' } : undefined}>
+                    {value}
+                    <span className="ml-1 text-sm font-normal text-ink-2">学分</span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
 
+          <div className="space-y-4 py-1">
+            {progress.categories.map((item) => {
+              const covered = Math.round((item.earned + item.inProgress) * 100) / 100;
+              return (
+                <div key={item.category} className="space-y-1.5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                    <span className="text-base font-medium">{item.category}</span>
+                    <span className="shrink-0 text-sm font-normal tabular-nums text-ink-2"
+                      title={`已修 ${item.earned} + 在修 ${item.inProgress} / 应修 ${item.required}`}>
+                      <span className="text-academic">{covered}</span> / {item.required}
+                    </span>
+                  </div>
+                  <div className="flex h-3 w-full overflow-hidden bg-muted" role="progressbar"
+                    aria-label={`${item.category} 完成 ${item.percent}%`} aria-valuenow={item.percent} aria-valuemin={0} aria-valuemax={100}>
+                    <div className="h-full bg-academic" style={{ width: `${item.percent}%` }} />
+                    <div className="h-full" style={{
+                      width: `${Math.min(100 - item.percent, item.required ? (item.inProgress / item.required) * 100 : 0)}%`,
+                      backgroundColor: 'color-mix(in srgb, var(--academic) 62%, var(--paper))',
+                    }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </SectionCard>
+
+      <Card className="untitled-card">
+        <CardContent className="space-y-4">
         {progress.failed.length > 0 ? (
           <StateBanner
             kind="warning"
@@ -296,12 +311,13 @@ function CurriculumCard({ model, mobile }: { model: AcademicModel; mobile: boole
           />
         ) : null}
 
-        <Tabs defaultValue={curriculum.categories[0]?.name ?? '必修'} className="gap-4">
-          <TabsList className="w-full sm:w-fit">
+        <Tabs defaultValue={curriculum.categories[0]?.name ?? '必修'} className="curriculum-tabs gap-4">
+          <TabsList className="w-full justify-start gap-1 border-0 bg-paper p-1 sm:w-fit">
             {curriculum.categories.map((category) => (
-              <TabsTrigger key={category.name} value={category.name}>
+              <TabsTrigger key={category.name} value={category.name}
+                className="min-h-10 flex-1 rounded-[2px] border-0 px-3.5 py-2 text-base font-medium text-ink-2 hover:bg-card/60 hover:text-ink data-active:bg-academic-soft data-active:text-academic-ink">
                 {category.name}
-                <span className="text-sm text-ink-2 tabular-nums">{byCategory.get(category.name)?.length ?? 0}</span>
+                <span className="text-xs tabular-nums opacity-60">{byCategory.get(category.name)?.length ?? 0}</span>
               </TabsTrigger>
             ))}
           </TabsList>
@@ -312,11 +328,11 @@ function CurriculumCard({ model, mobile }: { model: AcademicModel; mobile: boole
                 {list.length === 0 ? (
                   <p className="py-6 text-sm text-ink-2">该类别暂无课程</p>
                 ) : (
-                  <ul aria-label={`${category.name}课程清单`} className="divide-y">
+                  <ul aria-label={`${category.name}课程清单`} className="grid grid-cols-2 gap-x-10">
                     {list.map((course) => {
                       const state = courseState(byCode.get(course.code));
                       return (
-                        <li key={course.code} className="flex items-center justify-between gap-4 px-1 py-4">
+                        <li key={course.code} className="flex min-w-0 items-center justify-between gap-4 border-b border-line px-1 py-4">
                           <div className="min-w-0 flex-1">
                             <div className="text-[20px] leading-7">{course.name}</div>
                             <div className="mt-1 flex flex-wrap items-baseline gap-x-3 text-sm text-ink-2 tabular-nums">
@@ -336,8 +352,9 @@ function CurriculumCard({ model, mobile }: { model: AcademicModel; mobile: boole
           })}
         </Tabs>
 
-      </div>
-    </SectionCard>
+        </CardContent>
+      </Card>
+    </>
   );
 }
 
@@ -346,19 +363,26 @@ function WhatIfCard({
   target,
   onExpected,
   onSaveCurrent,
+  savedCount,
+  onSaved,
 }: {
   model: AcademicModel;
   target: number;
   onExpected: (id: string, value: number) => void;
   onSaveCurrent: () => void;
+  savedCount: number;
+  onSaved: () => void;
 }) {
   const { adjustable, uncounted, projected, required, expected } = model;
   const gap = projected.weighted === null ? null : projected.weighted - target;
   const inProgressCount = adjustable.length + uncounted.length;
+  const savedButton = <Button variant="outline" onClick={onSaved}>
+    已保存推演{savedCount ? ` ${savedCount}` : ''}
+  </Button>;
 
   if (inProgressCount === 0) {
     return (
-      <SectionCard title="加权推演" accent="academic">
+      <SectionCard title="加权推演" accent="academic" actions={savedButton}>
         <EmptyState
           title="本学期没有在修课程"
           description="连接冰岩或手动添加在修课程后，可在此推演"
@@ -374,7 +398,7 @@ function WhatIfCard({
 
   if (adjustable.length === 0) {
     return (
-      <SectionCard title="加权推演" accent="academic">
+      <SectionCard title="加权推演" accent="academic" actions={savedButton}>
         <EmptyState
           title="暂无可推演课程"
           description={`${inProgressCount} 门在修课程暂未匹配到适用的学分或加权范围。`}
@@ -385,10 +409,14 @@ function WhatIfCard({
 
   return (
     <SectionCard title="加权推演" accent="academic"
-      actions={<Button size="sm" onClick={onSaveCurrent}>保存</Button>}>
+      actions={<div className="flex flex-wrap items-center gap-2">
+        {savedButton}
+        <Button onClick={onSaveCurrent}>保存</Button>
+      </div>}>
       <div className="space-y-6">
         <div className="grid gap-6 sm:grid-cols-2">
           <Metric
+              className="translate-x-2"
               label="推演后加权"
             value={score(projected.weighted, model.precision)}
           />
@@ -399,13 +427,14 @@ function WhatIfCard({
           />
         </div>
 
-        <ul className="mt-2 divide-y border-y border-line/55">
+        <ul className="mx-2 mt-2 divide-y border-y border-line/55">
           {adjustable.map((course) => {
             const value = expected[course.id] ?? estimateScore(course);
             return (
               <li key={course.id} className="grid grid-cols-1 items-center gap-x-4 gap-y-2 py-3.5 sm:grid-cols-[minmax(8rem,1fr)_minmax(16rem,1.2fr)]">
-                <div className="min-w-0">
-                  <p className="text-base leading-6 font-medium wrap-anywhere">{course.name}</p>
+                <div className="relative min-w-0 pl-4">
+                  <span aria-hidden className="absolute inset-y-0 left-0 w-[0.4rem] bg-course opacity-80" />
+                  <p className="text-base leading-6 font-semibold wrap-anywhere">{course.name}</p>
                   <p className="mt-0.5 text-sm text-ink-2">{course.credits} 学分</p>
                 </div>
                 <ScoreControl label={`${course.name} 预期分`} value={value} onChange={(next) => onExpected(course.id, next)} />
@@ -453,8 +482,8 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
   const [savedOpen, setSavedOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
   useEffect(() => {
-    if (mobile && location.hash === '#scenarios') setSavedOpen(true);
-  }, [location, mobile]);
+    if (location.hash === '#scenarios') setSavedOpen(true);
+  }, [location]);
   const catalog = useAcademicCatalog();
   const { policy, curriculum, published, precision, details, assigned, modules } = catalog;
   const scenarios = useResource<{ items: ScenarioRecord[] }>(api, '/scenarios', account?.id ?? null);
@@ -661,22 +690,17 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
 
 
       {!mobile && published && !published.includedCategories.length ? <p className="meta-zh">站内按已有课程成绩估算学业加权，正式成绩以学院核定为准。</p> : null}
-      {!mobile && view === 'analysis' ? <SummaryMetrics model={model} target={target} bonus={bonus} onTarget={changeTarget} selector={selector} /> : null}
-      {view === 'curriculum' && selector ? mobile ? (!details.data ? selector : null) : <section aria-labelledby="curriculum-choice-heading" className="space-y-2 border border-line bg-card px-4 py-3 sm:px-5">
-        <div className="grid items-center gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(14rem,26rem)]">
-          <h2 id="curriculum-choice-heading" className="h3">选择培养方案</h2>
-          {selector}
-        </div>
-      </section> : null}
-
-      {view === 'curriculum' ? <div id="curriculum" className="space-y-4 scroll-mt-24">
-        {details.data ? <CurriculumCard model={model} mobile={mobile} /> :
-          <SectionCard title="培养方案">
+      {view === 'curriculum' ? <div className="space-y-4">
+        {mobile && selector && !details.data ? selector : null}
+        <div id="curriculum" className="space-y-4 scroll-mt-24 lg:space-y-3">
+        {details.data ? <CurriculumCard model={model} mobile={mobile} selector={mobile ? undefined : selector} /> :
+          <SectionCard title="培养方案" accent="academic"
+            actions={!mobile && selector ? <div className="w-72 max-w-full">{selector}</div> : undefined}>
             {catalog.choices.loading || details.loading ? <p role="status">正在读取培养方案…</p> :
               <p className="text-sm">{catalog.choices.error ?? details.error ??
                 (catalog.items.length > 1 ? '选择班型后查看课程和学分进度' : `暂无${record ? ` ${record.enrollmentYear} 级${record.major}` : ''}已发布方案`)}</p>}
           </SectionCard>}
-        {details.data ? <div className={cn('grid items-start gap-4', hasElectiveRules ? 'lg:grid-cols-2' : '')}>
+        {details.data ? <div className={cn('grid items-start gap-x-(--card-gap-x) gap-y-(--card-gap-y)', hasElectiveRules ? 'lg:grid-cols-2' : '')}>
           {mobile && details.data.extracurricular ? <details className="study-disclosure study-extra">
             <DisclosureSummary>课外学分</DisclosureSummary><ExtracurricularCredits />
           </details> : <ExtracurricularCredits />}
@@ -689,9 +713,10 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
               </ul>
             </ElectiveSection> : null}
         </div> : null}
+        </div>
       </div> : null}
 
-      {view === 'analysis' ? <div className="space-y-4">
+      {view === 'analysis' ? <div className="space-y-3">
         {mobile ? <>
           <MobileAnalysis model={model} hasGrades={courses.some((course) => course.status === 'completed' && course.score !== null)}
             target={target} onTarget={changeTarget} onExpected={changeEstimate}
@@ -708,18 +733,26 @@ function AcademicContent({ profile, view = 'analysis' }: { profile: Profile; vie
             <Link to="/app/recommendation" className="text-academic-ink">推免细则 ›</Link>
           </StudySheet>
         </> : <>
-          <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-            <div id="scenarios" className="scroll-mt-18"><SectionCard title="保存的推演" accent="academic" className="h-full" contentClassName="flex flex-1 flex-col">
-              {savedList}
-            </SectionCard></div>
+          <div className="study-analysis space-y-3">
+            <SummaryMetrics model={model} target={target} bonus={bonus} onTarget={changeTarget} selector={selector} />
             <WhatIfCard model={model} target={target} onSaveCurrent={openSaveScenario}
               onExpected={(id, value) => {
                 const course = model.adjustable.find((item) => item.id === id);
                 if (course) changeEstimate(course, value);
-              }} />
+              }} savedCount={scenarioItems.length} onSaved={() => setSavedOpen(true)} />
           </div>
 
-          {published?.termCutoff || published?.gradeScale ? <SectionCard title="口径细节">
+          <Sheet open={savedOpen} onOpenChange={setSavedOpen}>
+            <SheetContent side="right" className="w-full! max-w-[420px]! gap-0 p-0">
+              <SheetHeader className="shrink-0 border-b pr-14">
+                <SheetTitle>已保存的推演</SheetTitle>
+                <SheetDescription className="sr-only">载入、写入课程预估或删除已保存的推演</SheetDescription>
+              </SheetHeader>
+              <div id="scenarios" className="min-h-0 flex-1 scroll-mt-18 overflow-y-auto p-4">{savedList}</div>
+            </SheetContent>
+          </Sheet>
+
+          {published?.termCutoff || published?.gradeScale ? <SectionCard title="口径细节" accent="academic">
             {published.gradeScale ? <p className="text-sm">{published.gradeScale}</p> : null}
             {published.termCutoff ? <p className="text-sm">出分截止 {published.termCutoff}。跨越截止日的学期请补录出分日期。</p> : null}
           </SectionCard> : null}

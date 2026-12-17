@@ -190,7 +190,7 @@ export function RecommendationPage() {
   const composite = compositeScore(target, bonus);
   const cohortSelect = <FieldSelect label="推免届别" value={published?.cohort ? String(published.cohort) : cohort}
     onChange={setSelected} options={cohortOptions} className="h-9 w-32" />;
-  return <div className="study-page space-y-4 lg:space-y-6">
+  return <div className="study-page space-y-4">
     <AcademicHeader settings={mobile ? <>
       <div className="flex items-center justify-between">推免届别 {cohortSelect}</div>
       <TargetButton target={target} onTarget={changeTarget} />
@@ -206,7 +206,7 @@ export function RecommendationPage() {
     </div> : null}
     {rec.loading ? <p role="status">正在查询推免认定…</p> : null}
     {rec.error ? <p role="alert">{rec.error} <Button size="sm" onClick={rec.reload}>重试</Button></p> : null}
-    {rec.data ? <>
+    {rec.data ? <div className="space-y-3">
       <div id="rec-rules" className="scroll-mt-28">
         {mobile ? <>
           <div className="brief-heading"><h2>推免细则</h2>{cohortSelect}</div>
@@ -254,6 +254,6 @@ export function RecommendationPage() {
           </details>)}
         </div>
       </SectionCard> : null}
-    </> : null}
+    </div> : null}
   </div>;
 }

@@ -22,7 +22,7 @@ import { CompetitionLeads } from './CompetitionLeads';
 const batchSize = 6;
 
 /** 比赛卡比通用网格更宽松：列宽下限 24rem，行列间距放大。 */
-const competitionGrid = 'competition-grid gap-x-8 gap-y-6 grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))]';
+const competitionGrid = 'competition-grid grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))]';
 
 export function CompetitionsPage() {
   const { account, personalization } = useApp();
@@ -142,7 +142,7 @@ export function CompetitionsPage() {
     const show = isExpanded(group);
     const shown = !mobile && !show ? [] : items.length > limit ? items.slice(0, limit) : items;
     const cards = <>
-      <div className={mobile ? 'grid min-w-0 gap-2.5' : competitionGrid}>
+      <div className={mobile ? 'grid min-w-0 gap-x-(--card-gap-x) gap-y-(--card-gap-y)' : competitionGrid}>
         {shown.map((item) => {
           const id = item.competition.id;
           const props = { item, plan: planFor(id), onOpen: (trigger: HTMLButtonElement) => openDetail(id, trigger) };
@@ -298,7 +298,7 @@ export function PlanDeadlines() {
 export function PlanSection() {
   return (
     <div className="workspace-split">
-      <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-1"><PlanList /></div>
+      <div className="min-w-0 space-y-3 lg:col-start-1 lg:row-start-1"><PlanList /></div>
       <PlanDeadlines />
     </div>
   );
@@ -315,7 +315,7 @@ function GroupTitle({ title, count, incomplete }: { title: string; count: number
 
 function ListSkeleton({ mobile = false }: { mobile?: boolean }) {
   return (
-    <div className={mobile ? 'grid gap-2.5 pt-11' : competitionGrid} aria-busy="true" aria-label="正在加载竞赛数据">
+    <div className={mobile ? 'grid gap-x-(--card-gap-x) gap-y-(--card-gap-y) pt-11' : competitionGrid} aria-busy="true" aria-label="正在加载竞赛数据">
       {[0, 1, 2, 3].map((index) => (
         <Skeleton key={index} className={mobile ? 'h-24 w-full rounded-lg' : 'h-52 w-full rounded-xl'} />
       ))}

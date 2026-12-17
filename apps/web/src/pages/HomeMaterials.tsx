@@ -71,18 +71,18 @@ export function HomeMaterials({ groups, hidden, hideButton, mobile }: {
     </section>;
   }
 
-  return <section key="all" className={mobile ? 'material-view text-sm' : 'mt-4 border-t border-line/45 pt-3 text-sm'}>
+  return <section key="all" className={mobile ? 'material-view text-sm' : 'home-materials-desktop text-sm'}>
     {mobile ? <div className="brief-heading">
       <h2>学习资源</h2>
       <button type="button" aria-expanded onClick={() => setExpanded(false)}>收起 <ChevronRight className="-rotate-90" /></button>
-    </div> : <h3 className="font-semibold">本学期资料</h3>}
-    {!mobile ? <p className="mt-1 text-ink-2" role="status">{groups.some(group => group.id)
-      ? `${ready.length} 门有推荐 · 共 ${groups.length} 门${pending ? ` · 正在查找 ${pending} 门` : ''}`
-      : '按课程名在 1037wiki 查找资料'}</p> : null}
+    </div> : null}
+    {!mobile && groups.some(group => group.id) ? <p className="mt-1 text-ink-2" role="status">
+      {`${ready.length} 门有推荐 · 共 ${groups.length} 门${pending ? ` · 正在查找 ${pending} 门` : ''}`}
+    </p> : null}
     {retry}
     {visible.map(({ group, items, result }) => <div key={group.name} className="mt-2">
       <div className="flex items-center justify-between gap-2">
-        <h4 className="min-w-0 wrap-anywhere font-medium">{group.name}</h4>
+        <h4 className="min-w-0 wrap-anywhere font-medium lg:text-base">{group.name}</h4>
         {group.id ? <CourseMaterialBrowser id={group.id} name={group.name} manual={group.manual} backLabel="返回学习资源"
           trigger={<Button type="button" size="sm" variant="ghost" aria-label={`查看${group.name}全部资料`} className="min-h-11 gap-1 lg:min-h-8">
             <span className="lg:hidden">全部资料</span>
@@ -104,7 +104,7 @@ export function HomeMaterials({ groups, hidden, hideButton, mobile }: {
       </li>)}</ul> : group.id ? <p className="text-ink-2">{!result ? '正在查找…' : result.failed ? '暂时无法获取资料' :
         result.items.length ? '推荐已隐藏' : '暂无匹配推荐'}</p> : null}
     </div>)}
-    {!mobile && rows.length > 3 ? <Button variant="outline" size="sm" className="mt-3 w-full" aria-expanded={expanded}
+    {!mobile && rows.length > 3 ? <Button variant="outline" size="sm" className="mt-4 w-full" aria-expanded={expanded}
       onClick={() => setExpanded(value => !value)}>{expanded ? '收起' : `展开全部 ${rows.length} 门课程`}</Button> : null}
   </section>;
 }

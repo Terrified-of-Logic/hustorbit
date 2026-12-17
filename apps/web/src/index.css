@@ -106,6 +106,9 @@
   --site-gutter: clamp(24px, 3vw, 40px);
   --control-row: 40px;
   --mobile-nav-inset: env(safe-area-inset-bottom, 0px);
+  /* 卡片间距：所有页面统一横向 12、纵向 12；组内分段仍为 0 + 细线。 */
+  --card-gap-x: 12px;
+  --card-gap-y: 12px;
 
   /* 动效：短、轻、只做位移和淡入；导航选中例外 */
   --motion-fast: 120ms;
@@ -301,8 +304,8 @@
   .card-grid,
   .competition-grid {
     display: grid;
-    row-gap: 20px;
-    column-gap: 28px;
+    row-gap: var(--card-gap-y);
+    column-gap: var(--card-gap-x);
   }
 
   .workspace-split { grid-template-columns: minmax(0, 1fr); align-items: start; }
@@ -513,6 +516,13 @@ input[type='checkbox']:focus-visible {
 .score-control-fields { display: grid; gap: 4px; align-items: center; }
 .score-control input[type=number] { appearance: textfield; }
 .score-control input::-webkit-inner-spin-button { appearance: none; }
+/* 复习时长输入只保留键盘上下键，隐藏浏览器自带的上下步进按钮。 */
+#review-hours { appearance: textfield; -moz-appearance: textfield; }
+#review-hours::-webkit-inner-spin-button,
+#review-hours::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
 /* 自绘滑块：不依赖原生 range，Chrome / Firefox / Safari 行为一致 */
 .score-slider {
   position: relative;
@@ -690,7 +700,6 @@ input[type='checkbox']:focus-visible {
   .site-main [data-slot='card-title'] { font-size: 1.0625rem; line-height: 1.4; }
   .site-main .subnav { max-width: 100%; overflow-x: auto; white-space: nowrap; }
   .site-main .subnav-item { margin-bottom: 0; }
-  .site-main .competition-grid, .site-main .card-grid { row-gap: 16px; }
   .site-main .dashboard-row { min-height: 52px; }
 }
 
@@ -935,7 +944,6 @@ input[type='checkbox']:focus-visible {
 .dashboard-metric {
   display: block;
   padding: 12px clamp(8px, 2vw, 20px) 16px;
-  border-top: 2px solid var(--panel-accent);
   color: var(--ink);
 }
 
@@ -947,14 +955,14 @@ input[type='checkbox']:focus-visible {
 
 .dashboard-columns {
   display: grid;
-  gap: 32px;
+  gap: var(--card-gap-y) var(--card-gap-x);
 }
 
 .dashboard-column {
   display: grid;
   align-content: start;
   min-width: 0;
-  gap: 24px;
+  gap: var(--card-gap-y) var(--card-gap-x);
 }
 
 .dashboard-panel-header {
@@ -964,7 +972,7 @@ input[type='checkbox']:focus-visible {
   gap: 8px;
   padding: 16px 20px;
   border-bottom: 1px solid color-mix(in srgb, var(--line) 48%, var(--card));
-  background: color-mix(in srgb, var(--panel-accent) 5%, var(--card));
+  background: transparent;
 }
 
 .dashboard-panel-body { padding: 16px 20px; }
@@ -972,7 +980,7 @@ input[type='checkbox']:focus-visible {
 /* 首页综合成绩卡：和右侧三个方块同一行，拉伸等高，数字底部对齐 */
 .dashboard-top {
   display: grid;
-  gap: 32px;
+  gap: var(--card-gap-y) var(--card-gap-x);
 }
 
 .dashboard-panel-stretch {
@@ -1042,6 +1050,7 @@ input[type='checkbox']:focus-visible {
 }
 
 .chat-panel .dashboard-panel-header { padding-block: 16px; }
+.chat-panel .dashboard-panel-header h2 { color: var(--warning-ink); }
 
 .chat-dialog {
   width: min(944px, calc(100% - 32px));
@@ -1086,9 +1095,11 @@ input[type='checkbox']:focus-visible {
   background: var(--brand-deep);
 }
 
-.chat-writing .chat-markdown > :last-child::after,
-.chat-writing .chat-markdown > :last-child > li:last-child::after {
-  animation: chat-pulse 0.8s ease-in-out infinite alternate;
+@media (prefers-reduced-motion: no-preference) {
+  .chat-writing .chat-markdown > :last-child::after,
+  .chat-writing .chat-markdown > :last-child > li:last-child::after {
+    animation: chat-pulse 0.8s ease-in-out infinite alternate;
+  }
 }
 
 @keyframes chat-pulse { to { opacity: 0.3; } }
@@ -1217,7 +1228,8 @@ html.landing-scroll::-webkit-scrollbar {
 /* SubNav measures the active tab, including after font or viewport changes. */
 .subnav-indicator {
   position: absolute;
-  background: linear-gradient(var(--ink), var(--ink)) bottom / 100% 2px no-repeat;
+  border-bottom: 2px solid var(--ink);
+  background: transparent;
   pointer-events: none;
   transform-origin: left center;
 }
@@ -1515,14 +1527,19 @@ html.chat-locked { scrollbar-gutter: auto; }
   margin-bottom: auto;
   padding-bottom: 4cqh;
 }
-.chat-panel-page .chat-prompts button {
+.chat-prompts-preview {
+  justify-content: flex-start;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+.chat-prompts button {
   background: #f3efe7;
   border-radius: 8px;
   height: 42px;
   padding-inline: 18px;
   gap: 8px;
 }
-.chat-panel-page .chat-prompts button:hover { background: #e7e1d6; }
+.chat-prompts button:hover { background: #e7e1d6; }
 .chat-prompts button::before { font-size: 11px; }
 .chat-prompts [data-prompt="weighted"]::before { content: "■"; color: var(--course); }
 .chat-prompts [data-prompt="competitions"]::before { content: "▲"; color: var(--competition); }
@@ -2104,33 +2121,59 @@ html.chat-locked body {
 }
 
 /* ---- 工作区侧栏（桌面端主导航；窄屏仍用顶部栏 + 底部导航） ---- */
-/* 收起时是图标栏（洛谷那种），hover / 键盘聚焦时展开成文字栏，展开浮在内容之上、不推内容。 */
-:root { --workspace-sidebar: 4.5rem; --workspace-sidebar-expanded: 9rem; }
+/* 收起时是图标栏，hover / 键盘聚焦时展开成文字栏，展开浮在内容之上、不推内容。 */
+:root { --workspace-sidebar: 4.5rem; --workspace-sidebar-expanded: 12.5rem; }
 
 .workspace-sidebar { display: none; }
-.workspace-sidebar-logo { display: flex; align-items: center; justify-content: center; min-height: 56px; color: var(--ink); }
+.workspace-sidebar-logo {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 56px;
+  padding-inline: 8px;
+  color: var(--ink);
+  transition: padding-inline var(--motion-base) var(--ease-out);
+}
 .workspace-sidebar-nav { display: flex; flex-direction: column; gap: 2px; }
 .workspace-sidebar-link,
 .workspace-sidebar-action {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
   min-height: 44px;
-  padding-inline: 14px;
+  padding-inline: 12px;
   color: var(--ink-2);
   font-weight: 600;
   white-space: nowrap;
   text-align: left;
-  transition: background-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out);
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out),
+    padding-inline var(--motion-base) var(--ease-out);
 }
 .workspace-sidebar-link:hover,
 .workspace-sidebar-action:hover { background: var(--paper); color: var(--ink); }
 .workspace-sidebar-link[aria-current='page'] {
-  background: color-mix(in srgb, var(--nav-accent) 14%, transparent);
+  background: color-mix(in srgb, var(--nav-accent) 13%, var(--card));
+  color: var(--ink);
+}
+.workspace-sidebar-link[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  inset: 8px auto 8px 0;
+  width: 4px;
+  background: var(--nav-accent);
+}
+.workspace-sidebar-link[aria-current='page'] svg {
   color: var(--nav-accent);
 }
 .workspace-sidebar-label {
+  opacity: 0;
+  transition: opacity var(--motion-fast) var(--ease-out);
+}
+.workspace-sidebar-brand > span:last-child {
   opacity: 0;
   transition: opacity var(--motion-fast) var(--ease-out);
 }
@@ -2154,19 +2197,31 @@ html.chat-locked body {
     display: flex;
     width: var(--workspace-sidebar);
     flex-direction: column;
-    gap: 12px;
+    gap: 8px;
     overflow: hidden;
-    border-right: 1px solid var(--line);
+    border-right: 1px solid color-mix(in srgb, var(--line) 42%, transparent);
     background: var(--card);
-    padding: 12px;
+    padding: 8px;
     transition: width var(--motion-base) var(--ease-out);
   }
-  /* 只用 hover 展开；键盘聚焦（:focus-visible）也展开，鼠标点完不会卡在展开态 */
   .workspace-sidebar:hover,
-  .workspace-sidebar:has(:focus-visible) { width: var(--workspace-sidebar-expanded); }
+  .workspace-sidebar:has(:focus-visible) {
+    width: var(--workspace-sidebar-expanded);
+  }
   .workspace-sidebar:hover .workspace-sidebar-label,
-  .workspace-sidebar:has(:focus-visible) .workspace-sidebar-label { opacity: 1; }
-
+  .workspace-sidebar:has(:focus-visible) .workspace-sidebar-label,
+  .workspace-sidebar:hover .workspace-sidebar-brand > span:last-child,
+  .workspace-sidebar:has(:focus-visible) .workspace-sidebar-brand > span:last-child {
+    opacity: 1;
+  }
+  /* 收起时仅调整内边距让菜单图标和 Logo 居中，过渡中不改变排版结构。 */
+  .workspace-sidebar:not(:hover):not(:has(:focus-visible)) .workspace-sidebar-link,
+  .workspace-sidebar:not(:hover):not(:has(:focus-visible)) .workspace-sidebar-action {
+    padding-inline: 18px;
+  }
+  .workspace-sidebar:not(:hover):not(:has(:focus-visible)) .workspace-sidebar-logo {
+    padding-inline: 4px;
+  }
 }
 
 @media (width < 64rem) {
@@ -2424,4 +2479,465 @@ html.chat-locked body {
   height: 40px;
   padding: 8px;
   stroke-width: 1.5;
+}
+
+/* 减少动效：CSS 动画与过渡压到瞬时；Web Animations、canvas 和指针插画在 JS 侧读取同一媒体查询。 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .fade-rise,
+  .reveal-enter {
+    animation: none !important;
+  }
+
+  .control-button:active:not(:disabled),
+  [data-slot='button']:active:not(:disabled),
+  .dashboard-panel:not(.chat-panel):hover,
+  .chat-teaser:hover,
+  .dashboard-metric:hover,
+  .dashboard-metric-square:hover {
+    transform: none;
+  }
+
+  .search-select-menu[data-open='false'] {
+    display: none;
+  }
+}
+
+/* ---------- 工作区表面：同一语义组共用一个连续面，组间留白 ---------- */
+.section-group {
+  min-width: 0;
+  background: var(--card);
+}
+.section-group [data-slot='card'] {
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.section-group > * + * {
+  border-top: 1px solid color-mix(in srgb, var(--line) 38%, var(--card)) !important;
+}
+
+.courses-sidebar > section > .panel-box {
+  padding: 20px 28px;
+  border: 0 !important;
+  background: transparent;
+}
+
+.competition-leads {
+  margin-top: 4px;
+  padding: 8px 4px 0;
+  border-top: 1px solid color-mix(in srgb, var(--line) 36%, transparent);
+}
+
+/* ---------- 桌面首页：与移动端同内容，按桌面直角语言排版 ---------- */
+.dashboard-overview-content {
+  display: grid;
+  grid-template-columns: minmax(14rem, 0.9fr) minmax(0, 1.65fr);
+  align-items: stretch;
+}
+.dashboard-academic-figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: center;
+  gap: 12px 24px;
+  min-width: 0;
+  padding: 4px 24px 4px 0;
+  border-right: 1px solid color-mix(in srgb, var(--line) 38%, var(--card));
+}
+.dashboard-academic-figures.dashboard-academic-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.dashboard-academic-figures.dashboard-academic-single .dashboard-figure-value {
+  font-size: 40px;
+  line-height: 44px;
+}
+.dashboard-figure {
+  min-width: 0;
+}
+.dashboard-figure-label {
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+.dashboard-figure-value {
+  margin-top: 4px;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 32px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dashboard-figure-summary {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 24px;
+}
+.dashboard-figure-actions {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
+.dashboard-stat-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.dashboard-stat-strip .dashboard-metric {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: 8px 16px 8px 24px;
+  border-top: 0;
+  background: transparent;
+}
+.dashboard-stat-strip .dashboard-metric + .dashboard-metric {
+  border-left: 1px solid color-mix(in srgb, var(--line) 38%, var(--card));
+}
+.dashboard-stat-strip .dashboard-metric > div:last-child {
+  margin-top: 8px;
+  font-size: 30px;
+  line-height: 32px;
+  letter-spacing: normal;
+}
+
+.home-agenda-list {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  list-style: none;
+}
+.home-agenda-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+.home-agenda-row + .home-agenda-row,
+.home-agenda-more > .home-agenda-row:first-child {
+  border-top: 1px solid color-mix(in srgb, var(--line) 34%, var(--card));
+}
+.home-agenda-link {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 16px;
+  padding-block: 12px;
+  color: var(--ink);
+}
+.home-agenda-link:hover .home-agenda-title {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.home-agenda-label {
+  width: 11rem;
+  flex: none;
+  color: var(--competition-ink);
+  font-size: 14px;
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.home-agenda-row[data-urgent='true'] .home-agenda-label {
+  color: var(--destructive-ink);
+}
+.home-agenda-title {
+  min-width: 0;
+  flex: 1;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+.home-agenda-link > svg {
+  flex: none;
+  color: var(--ink-2);
+}
+.home-agenda-action {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+.home-agenda-action button {
+  color: var(--ink-2);
+}
+.home-agenda-toggle {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 4px;
+  color: var(--brand-deep);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 24px;
+  cursor: pointer;
+}
+.home-agenda-toggle:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.home-agenda-toggle svg {
+  transition: rotate var(--motion-base) var(--ease-out);
+}
+
+.home-materials-desktop {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.home-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(19rem, 1fr);
+  align-items: start;
+  gap: var(--card-gap-y) var(--card-gap-x);
+}
+.home-primary,
+.home-rail {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: var(--card-gap-y) var(--card-gap-x);
+}
+.home-cards {
+  display: grid;
+  gap: var(--card-gap-y) var(--card-gap-x);
+}
+.chat-panel-preview {
+  min-height: 0;
+  height: 340px;
+  padding-block: 20px;
+  gap: 20px;
+}
+.chat-panel-preview .dashboard-panel-header {
+  padding: 0 28px;
+  border-bottom: 0;
+  background: transparent;
+}
+.chat-panel-preview .dashboard-panel-header h2 {
+  font-size: 20px;
+  line-height: 28px;
+}
+.chat-panel-preview .chat-panel-content {
+  padding: 0 28px;
+}
+.chat-panel-preview .chat-transcript button {
+  max-width: 100%;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* 无标题卡片：只保留卡片底色，无边框，2px 微圆角；与带标题的 SectionCard 区分。 */
+.untitled-card,
+[data-slot='card'].untitled-card {
+  border: 0;
+  border-radius: 2px;
+}
+
+/* 电脑端卡片左右留白在原有基础上各加 4px。 */
+@media (width >= 64rem) {
+  [data-slot='card'] {
+    --card-px: calc(var(--card-spacing) + 8px);
+  }
+  .subnav-item {
+    font-size: 20px;
+  }
+}
+
+.curriculum-tabs :is([data-slot='tabs-list'], [data-slot='tabs-trigger']) {
+  border-radius: 2px;
+}
+
+/* 电脑端输入框与下拉框统一为 5px 圆角矩形。 */
+@media (width >= 64rem) {
+  .control-field,
+  [data-slot='select-content'],
+  [data-slot='dropdown-menu-content'],
+  .control-menu {
+    border-radius: 5px;
+  }
+  button[aria-haspopup='menu'] {
+    border-radius: 5px;
+  }
+}
+
+/* 以下控件样式只作用于电脑端，移动端保持原来的圆角和状态样式。 */
+@media (width >= 64rem) {
+  /* 输入框和下拉框统一灰色 1px 边框；聚焦/展开时只变成黑色 1px。 */
+  .control-field,
+  .control-dropdown {
+    border: 1px solid var(--input);
+    border-radius: 5px;
+    outline: none;
+    box-shadow: none;
+  }
+  .control-dropdown,
+  .control-dropdown:hover:not(:disabled),
+  .control-dropdown[aria-expanded='true'] {
+    background-color: var(--card);
+    color: var(--ink);
+  }
+  .control-field:focus,
+  .control-field:focus-visible,
+  .control-field[aria-expanded='true'],
+  .control-dropdown:focus,
+  .control-dropdown:focus-visible,
+  .control-dropdown[aria-expanded='true'] {
+    border-color: var(--ink);
+    outline: none;
+    box-shadow: none;
+  }
+  .control-field[aria-invalid='true'] {
+    border-color: var(--input);
+  }
+  .control-field[aria-invalid='true']:focus,
+  .control-field[aria-invalid='true']:focus-visible {
+    border-color: var(--ink);
+  }
+  [data-slot='select-content'],
+  [data-slot='dropdown-menu-content'],
+  .control-menu {
+    border: 1px solid var(--input);
+    outline: none;
+    box-shadow: none;
+  }
+  [data-slot='dialog-content'],
+  [data-slot='sheet-content'],
+  [data-slot='sheet-content'][data-side='right'] {
+    border: 0;
+    outline: none;
+    box-shadow: none;
+  }
+  .chat-composer-page { border-radius: 0; }
+  .chat-panel .chat-composer-page .chat-round { border-radius: 0; }
+  .chat-prompts button {
+    background: transparent;
+    border: 1px solid var(--input);
+    border-radius: 0;
+  }
+  .chat-prompts button:hover { background: transparent; border-color: var(--ink); }
+}
+
+/* 星伴输入区自带外层容器，内部 textarea 不再显示独立边框。 */
+.chat-composer-page textarea,
+.chat-composer-page textarea:focus,
+.chat-composer-page textarea:focus-visible {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}
+
+/* 电脑端弹层使用独立的一套字号：正文、控件与标题都比常规内容大一档。 */
+@media (width >= 64rem) {
+  [data-slot='dialog-content'],
+  [data-slot='sheet-content'] {
+    font-size: 16px;
+    line-height: 24px;
+  }
+  [data-slot='dialog-content'] :is(
+    .text-sm,
+    [data-slot='label'],
+    [data-slot='input'],
+    [data-slot='textarea'],
+    [data-slot='select-trigger'],
+    [data-slot='button']
+  ),
+  [data-slot='sheet-content'] :is(
+    .text-sm,
+    [data-slot='label'],
+    [data-slot='input'],
+    [data-slot='textarea'],
+    [data-slot='select-trigger'],
+    [data-slot='button']
+  ) {
+    font-size: 16px;
+    line-height: 24px;
+  }
+  [data-slot='dialog-title'],
+  [data-slot='sheet-title'] {
+    font-size: 20px;
+    line-height: 28px;
+  }
+  [data-slot='dialog-description'],
+  [data-slot='sheet-description'] {
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  /* 弹层整体比常规卡片再宽一档；不改变移动端的底部弹层。 */
+  [data-slot='dialog-content'] {
+    min-width: 32rem;
+    padding: 24px;
+  }
+  [data-slot='dialog-footer'] {
+    margin-inline: -24px;
+    margin-bottom: -24px;
+    padding: 24px;
+  }
+  [data-slot='sheet-content'][data-side='right'] {
+    min-width: 36rem;
+  }
+  [data-slot='sheet-content'] {
+    padding: 8px;
+  }
+
+  /* 下拉菜单同样使用无边框、放大字号与留白的弹层样式。 */
+  [data-slot='dropdown-menu-content'],
+  [data-slot='dropdown-menu-sub-content'] {
+    border: 0;
+    outline: none;
+    box-shadow: none;
+    font-size: 16px;
+    line-height: 24px;
+  }
+  [data-slot='dropdown-menu-content'] {
+    min-width: 14rem;
+    padding: 16px;
+  }
+  [data-slot='dropdown-menu-sub-content'] {
+    min-width: 12rem;
+    padding: 12px;
+  }
+  [data-slot='dropdown-menu-item'],
+  [data-slot='dropdown-menu-checkbox-item'],
+  [data-slot='dropdown-menu-radio-item'] {
+    min-height: 44px;
+    padding-inline: 12px;
+    font-size: 16px;
+    line-height: 24px;
+  }
+  [data-slot='dropdown-menu-item'] svg,
+  [data-slot='dropdown-menu-checkbox-item'] svg,
+  [data-slot='dropdown-menu-radio-item'] svg {
+    width: 18px;
+    height: 18px;
+  }
+  [data-slot='dropdown-menu-label'] {
+    padding: 6px 12px 8px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  [data-slot='dropdown-menu-separator'] {
+    margin-inline: -16px;
+  }
 }

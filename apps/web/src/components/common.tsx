@@ -8,12 +8,23 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { shortDate } from '@/lib/format';
 
 export type Accent = 'brand' | 'competition' | 'course' | 'academic';
+export type SectionAccent = Accent | 'home' | 'star' | 'notice';
 
 const ACCENT_VAR: Record<Accent, string> = {
   brand: 'var(--brand)',
   competition: 'var(--competition)',
   course: 'var(--course)',
   academic: 'var(--academic)',
+};
+
+const SECTION_ACCENT_TEXT_VAR: Record<SectionAccent, string> = {
+  brand: 'var(--brand)',
+  competition: 'var(--competition)',
+  course: 'var(--course-ink)',
+  academic: 'var(--academic)',
+  home: 'var(--home)',
+  star: 'var(--warning-ink)',
+  notice: 'var(--notice)',
 };
 
 /** 页面级色边：组队并入比赛后沿用比赛色，通知才用朱红。 */
@@ -107,6 +118,7 @@ export function SectionCard({
   className,
   contentClassName,
   accent,
+  icon,
 }: {
   title: string;
   titleClassName?: string;
@@ -116,16 +128,23 @@ export function SectionCard({
   headerClassName?: string;
   actions?: ReactNode;
   /** 传了就画一个小形状，颜色和形状都跟着模块走。 */
-  accent?: Accent;
+  accent?: SectionAccent;
+  /** 首页沿用原来的专属图标；其他 SectionCard 不传，继续用 AccentGlyph。 */
+  icon?: ReactNode;
   children: ReactNode;
   className?: string;
   contentClassName?: string;
 }) {
+  const glyph = accent === 'brand' || accent === 'competition' || accent === 'course' || accent === 'academic'
+    ? accent : null;
   return (
-    <Card className={className} style={accent ? { borderTop: `2px solid ${ACCENT_VAR[accent]}` } : undefined}>
+    <Card className={className}>
       <CardHeader className={headerClassName}>
-        <CardTitle style={titleStyle} className={cn('flex items-center gap-2 text-xl leading-7', titleClassName)}>
-          {accent ? <AccentGlyph accent={accent} /> : null}
+        <CardTitle
+          style={accent ? { color: SECTION_ACCENT_TEXT_VAR[accent], ...titleStyle } : titleStyle}
+          className={cn('flex items-center gap-2 text-xl leading-7', titleClassName)}
+        >
+          {icon ?? (glyph ? <AccentGlyph accent={glyph} /> : null)}
           {title}
         </CardTitle>
         {description ? <CardDescription className={cn('body-text text-ink-2', descriptionClassName)}>{description}</CardDescription> : null}
@@ -134,6 +153,11 @@ export function SectionCard({
       <CardContent className={contentClassName}>{children}</CardContent>
     </Card>
   );
+}
+
+/** 同一语义组里的 SectionCard 共用一张连续表面，段与段之间只用细线分隔。 */
+export function SectionGroup({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn('section-group', className)}>{children}</div>;
 }
 
 export function Metric({

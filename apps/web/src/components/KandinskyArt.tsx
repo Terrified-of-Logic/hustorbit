@@ -33,6 +33,7 @@ const DOTS: { x: number; y: number; r: number; color: string; opacity?: number }
 ];
 
 import { useEffect, useRef } from 'react';
+import { useReducedMotion } from '@/app/use-reduced-motion';
 
 /**
  * 纸面色卡（Composition VIII 的逻辑）：一块暖白圆盘，几条钴蓝弧，
@@ -42,11 +43,12 @@ import { useEffect, useRef } from 'react';
 export function KandinskyArt({ className, magnetic = false }: { className?: string; magnetic?: boolean }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const dotRefs = useRef<Array<SVGGElement | null>>([]);
+  const reducedMotion = useReducedMotion();
 
   // 登录页插画交互：整幅绕白色圆盘中心左右旋转（最多 ±5°），
   // 同时保留实心圆球磁吸（最大实心圆的 4R 内朝光标偏，最多 0.5R）。
   useEffect(() => {
-    if (!magnetic) return;
+    if (!magnetic || reducedMotion) return;
     const svg = svgRef.current;
     if (!svg) return;
 
@@ -163,7 +165,7 @@ export function KandinskyArt({ className, magnetic = false }: { className?: stri
       svg.style.transform = '';
       for (const node of dotRefs.current) node?.removeAttribute('transform');
     };
-  }, [magnetic]);
+  }, [magnetic, reducedMotion]);
 
   return (
     <svg ref={svgRef} viewBox="0 0 760 760" aria-hidden="true" className={className}

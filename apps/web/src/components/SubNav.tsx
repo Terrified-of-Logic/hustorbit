@@ -2,6 +2,7 @@ import { useContext, useLayoutEffect, useRef } from 'react';
 import { Link, matchPath, useLocation } from 'react-router';
 import { cn } from 'cn';
 import { LastSubNav, useDestination } from '@/app/workspace-navigation';
+import { prefersReducedMotion } from '@/app/use-reduced-motion';
 
 type Item = { to: string; label: string; compactLabel?: string; end?: boolean; mobileOnly?: boolean };
 
@@ -52,7 +53,7 @@ export function SubNav({ group, currentCount }: { group: keyof typeof GROUPS; cu
     measure();
     // Measure both tabs on the new page: counts, font sizes and widths may have changed.
     const from = previous?.group === group ? linkRefs.current[previous.index] : null;
-    if (from && from !== link && from.offsetWidth && link.offsetWidth) {
+    if (from && from !== link && from.offsetWidth && link.offsetWidth && !prefersReducedMotion()) {
       const dx = from.offsetLeft - link.offsetLeft;
       const dy = from.offsetTop - link.offsetTop;
       bar.animate?.([

@@ -19,6 +19,37 @@ export const settingsTitles = {
 
 export type SettingsSection = keyof typeof settingsTitles;
 
+export interface SettingsGroupItem {
+  id: SettingsSection;
+  label: string;
+  icon: LucideIcon;
+}
+
+/** 桌面侧栏与移动端总览共用的分组，避免两个设置入口各起一套名字。 */
+export const settingsGroups: Array<{ title: string; sections: SettingsGroupItem[] }> = [
+  {
+    title: '账号与资料',
+    sections: [
+      { id: 'profile', label: settingsTitles.profile, icon: User },
+      { id: 'connect', label: settingsTitles.connect, icon: Link2 },
+    ],
+  },
+  {
+    title: '使用偏好',
+    sections: [
+      { id: 'courses', label: settingsTitles.courses, icon: BookOpen },
+      { id: 'preferences', label: settingsTitles.preferences, icon: Sparkles },
+      { id: 'ai', label: settingsTitles.ai, icon: Shield },
+    ],
+  },
+  {
+    title: '应用与隐私',
+    sections: [
+      { id: 'data', label: settingsTitles.data, icon: SlidersHorizontal },
+    ],
+  },
+];
+
 export function MobileSettingsHeader({ section }: { section?: SettingsSection }) {
   const { state, key } = useLocation();
   const navigate = useNavigate();
@@ -76,6 +107,11 @@ export function MobileSettingsOverview() {
   else if (pending) preferenceSummary = `${pending} 项待确认`;
 
   const yearLabel = [record?.grade, record?.targetCohort && `${record.targetCohort} 届`].filter(Boolean).join(' · ');
+  const summaries: Partial<Record<SettingsSection, string>> = {
+    profile: '学院、专业',
+    connect: '冰岩',
+    preferences: preferenceSummary,
+  };
 
   return (
     <div className="settings-overview">
@@ -87,24 +123,19 @@ export function MobileSettingsOverview() {
         </div>
       </div>
 
-      <SettingsGroup title="账号与资料">
-        <SettingsLink to="/app/account/profile" label={settingsTitles.profile} icon={User} summary="学院、专业" />
-        <SettingsLink to="/app/account/connect" label={settingsTitles.connect} icon={Link2} summary="冰岩" />
-      </SettingsGroup>
-
-      <SettingsGroup title="使用偏好">
-        <SettingsLink to="/app/account/courses" label={settingsTitles.courses} icon={BookOpen} />
-        <SettingsLink to="/app/account/preferences" label={settingsTitles.preferences} icon={Sparkles} summary={preferenceSummary} />
-        <SettingsLink to="/app/account/ai" label={settingsTitles.ai} icon={Shield} />
-      </SettingsGroup>
-
-      <SettingsGroup title="应用与隐私">
-        <SettingsLink to="/app/account/data" label={settingsTitles.data} icon={SlidersHorizontal} />
-        <InstallApp settingsRow />
-        {(roles.includes('operator') || roles.includes('admin')) && (
-          <SettingsLink to="/app/admin" label="管理后台" icon={SlidersHorizontal} />
-        )}
-      </SettingsGroup>
+      {settingsGroups.map((group) => (
+        <SettingsGroup key={group.title} title={group.title}>
+          {group.sections.map(({ id, label, icon }) => (
+            <SettingsLink key={id} to={`/app/account/${id}`} label={label} icon={icon} summary={summaries[id]} />
+          ))}
+          {group.title === '应用与隐私' ? <>
+            <InstallApp settingsRow />
+            {(roles.includes('operator') || roles.includes('admin')) && (
+              <SettingsLink to="/app/admin" label="运营后台" icon={SlidersHorizontal} />
+            )}
+          </> : null}
+        </SettingsGroup>
+      ))}
 
       <button type="button" className="settings-row settings-logout control-focus" onClick={() => {
         logout();

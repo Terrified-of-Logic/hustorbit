@@ -20,7 +20,6 @@ import {
   initialCourseValues,
   type CourseFormValues,
 } from './course-form';
-import { CREDIT_SOURCES } from './CourseResources';
 
 const categoryOptions = COURSE_CATEGORIES.map((value) => ({ value, label: value }));
 export type EditorTarget = CourseRecord | 'current' | 'completed';
@@ -90,11 +89,11 @@ export function CourseEditor({ target, feedback, onClose, onSaved, restoreFocus 
   } = useForm<CourseFormValues>({ defaultValues: initial, resolver, shouldFocusError: false });
 
   const values = watch();
-  const { name, credits, code, category, gradeLabel, term, completed, retake } = values;
+  const { name, code, category, gradeLabel, term, completed, retake } = values;
   const busy = saving;
   const dirty = (Object.keys(initial) as (keyof CourseFormValues)[]).some((field) => values[field] !== initial[field]);
   const terms = useMemo(() => semesterOptions(now, initial.term, year), [now, initial.term, year]);
-  const { matched, original, planCredits } = useMemo(
+  const { matched, planCredits } = useMemo(
     () => courseMatch(curriculum, { name, code }, course),
     [curriculum, name, code, course],
   );
@@ -107,8 +106,6 @@ export function CourseEditor({ target, feedback, onClose, onSaved, restoreFocus 
       .sort((a, b) => (a.semester || 99) - (b.semester || 99) || a.name.localeCompare(b.name, 'zh'))
       .slice(0, 8);
   }, [curriculum.courses, name]);
-  const source = course && original && course.creditSource ? CREDIT_SOURCES[course.creditSource] : undefined;
-  const reference = course && original && !course.credits ? course.creditCandidate : undefined;
   const gradeLabels = Object.keys(published?.gradeScaleValues ?? {});
   if (initial.gradeLabel && !gradeLabels.includes(initial.gradeLabel)) gradeLabels.push(initial.gradeLabel);
 
@@ -252,7 +249,7 @@ export function CourseEditor({ target, feedback, onClose, onSaved, restoreFocus 
             <Label htmlFor="course-credits" className="flex min-w-0 flex-col items-start">学分
               <Controller control={control} name="credits" render={({ field }) => (
                 <Input id="course-credits" type="number" inputMode="decimal" min={0.01} max={60} step="any" required
-                  aria-describedby="course-credit-source" readOnly={planCredits !== undefined}
+                  readOnly={planCredits !== undefined}
                   {...field} value={planCredits ?? field.value}
                   onChange={(event) => { field.onChange(event); clearError(); }} />
               )} />
@@ -262,12 +259,6 @@ export function CourseEditor({ target, feedback, onClose, onSaved, restoreFocus 
               <FieldSelect id="course-category" label="类别" value={category} placeholder="请选择"
                 onChange={(value) => { setValue('category', value); clearError(); }} options={categoryOptions} />
             </div>
-            <p id="course-credit-source" className="col-span-2 text-sm text-ink-2">
-              {planCredits !== undefined ? '学分来自培养方案，已自动填写并锁定。'
-                : reference !== undefined ? `冰岩课程库参考 ${reference} 学分，请核对后填写。`
-                  : original && initial.credits && credits === initial.credits ? `学分来源：${source ?? (course?.gradeId ? '成绩记录' : '手动录入')}`
-                    : '手动填写学分，以教务系统为准。'}
-            </p>
           </div>
           <div className="space-y-2">
             <Label htmlFor="course-term">学期</Label>

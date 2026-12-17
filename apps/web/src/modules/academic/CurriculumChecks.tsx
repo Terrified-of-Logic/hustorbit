@@ -20,13 +20,13 @@ export function CurriculumMemberships() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<string>();
   const pending = courses.filter((course) => !course.moduleId);
-  if (!details.data) return <SectionCard title="课程归属">
+  if (!details.data) return <SectionCard title="课程归属" accent="academic">
     {details.loading ? <p role="status">正在读取培养方案…</p> : <div className="space-y-2">
       <p className="text-sm text-muted-foreground">{details.error ?? '需要匹配培养方案后才能调整课程所属模块。'}</p>
       <Button asChild size="sm" variant="outline"><Link to="/app/academic/curriculum">查看培养方案</Link></Button>
     </div>}
   </SectionCard>;
-  return <SectionCard title="课程归属">
+  return <SectionCard title="课程归属" accent="academic">
     {memberships.error || error ? <p role="alert">{error || memberships.error} <Button size="sm" onClick={memberships.reload}>重试</Button></p> : null}
     {courses.length > 0 ? <details className="space-y-2" open={pending.length > 0 || undefined}>
       <DisclosureSummary>展开课程</DisclosureSummary>
@@ -78,7 +78,7 @@ export function ExtracurricularCredits() {
     } catch (cause) { setError(describeError(cause)); }
     finally { setBusy(false); }
   }
-  return <SectionCard title="课外学分" description="仅填写已认定的活动或实践学分">
+  return <SectionCard title="课外学分" description="仅填写已认定的活动或实践学分" accent="academic">
     <p className="text-sm">必修 {total('required')}/{required.requiredCredits} 学分 选修 {total('elective')}/{required.electiveMinCredits} 学分</p>
     <form className="mt-3 space-y-2" onSubmit={(event) => { event.preventDefault(); void save(); }}>
       <fieldset className="grid min-w-0 gap-3 sm:grid-cols-3" disabled={busy}>
